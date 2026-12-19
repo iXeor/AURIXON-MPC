@@ -11,28 +11,45 @@ import subprocess
 
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-ACCENT = "#44e6d2"
-PURPLE = "#a36be8"
-MUTED = "#898b98"
-TEXT = "#f3f2f7"
-PANEL = "#20212a"
-PANEL_DARK = "#191a22"
-EDGE = "#343643"
+ACCENT = "#b5ff3b"
+PURPLE = "#b5ff3b"
+MUTED = "#929a92"
+TEXT = "#eef2ed"
+PANEL = "#141714"
+PANEL_DARK = "#0c0f0c"
+EDGE = "#303830"
 FONT = "Roboto, Arial, sans-serif"
 
 PARAMS = {
     "volume": 0,
     "macros": list(range(1048, 1056)),
-    "osc1_switch": 1390, "osc1_level": 1386, "osc1_pan": 1391,
-    "osc1_tune": 1404, "osc1_frame": 1409,
-    "osc2_switch": 1422, "osc2_level": 1418, "osc2_pan": 1423,
-    "osc2_tune": 1436, "osc2_frame": 1441,
+    "oscillators": [
+        {"switch": 1390, "level": 1386, "pan": 1391, "tune": 1404, "frame": 1409,
+         "transpose": 1402, "unison_voices": 1407, "unison_detune": 1406, "distortion_amount": 1381},
+        {"switch": 1422, "level": 1418, "pan": 1423, "tune": 1436, "frame": 1441,
+         "transpose": 1434, "unison_voices": 1439, "unison_detune": 1438, "distortion_amount": 1413},
+        {"switch": 1454, "level": 1450, "pan": 1455, "tune": 1468, "frame": 1473,
+         "transpose": 1466, "unison_voices": 1471, "unison_detune": 1470, "distortion_amount": 1445},
+        {"switch": 1486, "level": 1482, "pan": 1487, "tune": 1500, "frame": 1505,
+         "transpose": 1498, "unison_voices": 1503, "unison_detune": 1502, "distortion_amount": 1477},
+        {"switch": 1518, "level": 1514, "pan": 1519, "tune": 1532, "frame": 1537,
+         "transpose": 1530, "unison_voices": 1535, "unison_detune": 1534, "distortion_amount": 1509},
+    ],
     "env1": [528, 530, 536, 534], "env1_delay": 532, "env1_hold": 533,
     "env2": [537, 539, 545, 543], "env2_delay": 541, "env2_hold": 542,
     "env3": [546, 548, 554, 552], "env3_delay": 550, "env3_hold": 551,
     "lfo_groups": [
         [953, 960, 962, 952], [965, 972, 974, 964],
         [977, 984, 986, 976], [989, 996, 998, 988],
+    ],
+    "lfo_plot": [1836, 1837, 1838, 1839],
+    "osc_wave_plot": [1840, 1846, 1852, 1858, 1864],
+    "osc_surface": [
+        [1841, 1842, 1843, 1844, 1845],
+        [1847, 1848, 1849, 1850, 1851],
+        [1853, 1854, 1855, 1856, 1857],
+        [1859, 1860, 1861, 1862, 1863],
+        [1865, 1866, 1867, 1868, 1869],
     ],
     "random_groups": [[1626, 1631, 1633, 1630], [1634, 1639, 1641, 1638]],
     "chorus_mix": 124, "chorus_switch": 128,
@@ -69,7 +86,7 @@ def text(x, y, value, size=13, color=TEXT, weight=500, anchor="start", spacing=0
     )
 
 
-def rect(x, y, w, h, fill=PANEL, stroke=EDGE, radius=8):
+def rect(x, y, w, h, fill=PANEL, stroke=EDGE, radius=0):
     return (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" '
         f'fill="{fill}" stroke="{stroke}" stroke-width="1"/>'
@@ -90,37 +107,40 @@ def module(x, y, w, h, title, caption=""):
 
 
 def wave_plot(x, y, w, h, title, color=ACCENT):
-    parts = [rect(x, y, w, h, PANEL_DARK, EDGE, 5), text(x + 10, y + 17, title, 9, MUTED, 600, spacing=.7)]
+    parts = [rect(x, y, w, h, PANEL_DARK, EDGE), text(x + 10, y + 17, title, 9, MUTED, 600, spacing=.7)]
     for i in range(1, 5):
         gy = y + 20 + i * (h - 28) / 5
-        parts.append(line(x + 2, gy, x + w - 2, gy, "#2a2c36", 1))
+        parts.append(line(x + 2, gy, x + w - 2, gy, "#202620", 1))
     for i in range(1, 9):
         gx = x + i * w / 9
-        parts.append(line(gx, y + 21, gx, y + h - 4, "#262832", 1))
-    parts.append(line(x + 3, y + h / 2, x + w - 3, y + h / 2, "#454754", 1))
+        parts.append(line(gx, y + 21, gx, y + h - 4, "#1c211c", 1))
+    parts.append(line(x + 3, y + h / 2, x + w - 3, y + h / 2, "#424a42", 1))
     return "".join(parts)
 
 
 def background(page, body):
     nav = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY"]
-    x_positions = [138, 240, 360, 468, 594]
+    nav_left, nav_right = 138, 798
+    nav_cell = (nav_right - nav_left) / len(nav)
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-        f'<rect width="1280" height="628" fill="#15161c"/>',
-        '<rect width="1280" height="46" fill="#1d1e26"/>',
-        line(0, 45, 1280, 45, "#363844"),
+        '<rect width="1280" height="628" fill="#090b09"/>',
+        '<rect width="1280" height="46" fill="#111411"/>',
+        line(0, 45, 1280, 45, "#2a302b"),
         '<image href="aurixon-wordmark.png" x="14" y="7" width="104" height="32" preserveAspectRatio="xMidYMid meet"/>',
         line(126, 8, 126, 38, EDGE),
     ]
-    for name, x in zip(nav, x_positions):
+    for i, name in enumerate(nav):
+        x = nav_left + nav_cell * (i + 0.5)
         color = ACCENT if name == page else MUTED
-        parts.append(text(x, 28, name, 12, color, 700, spacing=1.1))
+        parts.append(text(f"{x:.1f}", 26, name, 12, color, 700, "middle", 1.1))
         if name == page:
-            parts.append(f'<rect x="{x}" y="41" width="{len(name) * 7 + 4}" height="3" rx="1.5" fill="{ACCENT}"/>')
+            underline_width = len(name) * 7 + 4
+            parts.append(f'<rect x="{x - underline_width / 2:.1f}" y="41" width="{underline_width}" height="3" rx="1.5" fill="{ACCENT}"/>')
     parts.extend([
-        text(677, 28, "INIT", 12, TEXT, 650, spacing=.8),
-        text(724, 28, "FACTORY", 9, MUTED, 500, spacing=.9),
-        line(780, 11, 780, 35, EDGE),
+        rect(808, 6, 284, 34, "#171b17", EDGE),
+        text(820, 27, "PRESET", 8, MUTED, 650, spacing=.7),
+        line(887, 13, 887, 33, EDGE),
         text(1132, 14, "MASTER", 8, MUTED, 600, spacing=.8),
         line(1110, 8, 1110, 37, EDGE),
         body,
@@ -130,30 +150,28 @@ def background(page, body):
 
 
 def voice_art():
-    parts = [module(10, 55, 152, 520, "Macro Controls", "8 assignable")]
+    parts = [module(10, 55, 205, 520, "Macro Controls")]
     for i in range(8):
-        col, row = i % 2, i // 2
-        x, y = 31 + col * 70, 105 + row * 111
-        parts.append(text(x + 24, y - 5, f"MACRO {i + 1}", 9, MUTED, 650, "middle", .7))
-        parts.append(f'<circle cx="{x + 24}" cy="{y + 28}" r="22" fill="#17181e" stroke="#373945" stroke-width="2"/>')
-        parts.append(f'<circle cx="{x + 24}" cy="{y + 28}" r="15" fill="#242630" stroke="#4b4d59" stroke-width="1"/>')
-        parts.append(line(x + 24, y + 28, x + 24, y + 15, ACCENT, 2))
-    parts.append(module(173, 55, 654, 281, "Oscillator 1", "wavetable"))
-    parts.append(text(190, 101, "WAVETABLE", 9, MUTED, 600, spacing=.8))
-    parts.append(wave_plot(190, 108, 620, 118, "OSC 1 / FRAME VIEW"))
-    parts.append(text(190, 254, "FRAME", 9, MUTED, 600, spacing=.8))
-    for i, label in enumerate(["LEVEL", "PAN", "TUNE"]):
-        parts.append(text(230 + i * 150, 282, label, 9, MUTED, 600, "middle", .7))
-    parts.append(text(680, 282, "POWER", 9, MUTED, 600, "middle", .7))
-    parts.append(module(173, 347, 654, 240, "Oscillator 2", "wavetable"))
-    parts.append(wave_plot(190, 397, 620, 84, "OSC 2 / FRAME VIEW", "#9d75ed"))
-    for i, label in enumerate(["FRAME", "LEVEL", "PAN", "TUNE"]):
-        parts.append(text(230 + i * 145, 526, label, 9, MUTED, 600, "middle", .7))
-    parts.append(text(767, 526, "POWER", 9, MUTED, 600, "middle", .7))
+        cy = 119 + i * 59
+        parts.append(f'<circle cx="175" cy="{cy}" r="22" fill="#17181e" stroke="#373945" stroke-width="2"/>')
+        parts.append(f'<circle cx="175" cy="{cy}" r="15" fill="#171b17" stroke="#4b5449" stroke-width="1"/>')
+        parts.append(line(175, cy, 175, cy - 13, ACCENT, 2))
+    parts.append(module(228, 55, 599, 520, "Oscillator"))
+    parts.append(wave_plot(245, 108, 565, 126, "WAVETABLE FRAME VIEW"))
+    parts.append(text(245, 251, "FRAME", 9, MUTED, 600, spacing=.8))
+    parts.append(text(290, 365, "LEVEL", 9, MUTED, 600, "middle", .7))
+    parts.append(text(403, 365, "PAN", 9, MUTED, 600, "middle", .7))
+    parts.append(text(516, 365, "TUNE", 9, MUTED, 600, "middle", .7))
+    parts.append(text(629, 365, "TRANSPOSE", 9, MUTED, 600, "middle", .7))
+    parts.append(text(767, 365, "POWER", 9, MUTED, 600, "middle", .7))
+    for x, label in [(378, "UNISON VOICES"), (508, "DETUNE"), (638, "DISTORTION")]:
+        parts.append(text(x, 468, label, 8, MUTED, 600, "middle", .35))
+    for i, label in enumerate(["OSC 1", "OSC 2", "OSC 3", "OSC 4", "+"]):
+        parts.append(text(572 + i * 48, 77, label, 7, MUTED, 650, "middle", .2))
     parts.append(module(839, 55, 431, 234, "Envelope", ""))
     for i, label in enumerate(["ENV 1", "ENV 2", "ENV 3"]):
         parts.append(text(1074 + i * 61, 77, label, 8, MUTED, 650, "middle", .3))
-    parts.append(rect(850, 91, 409, 126, PANEL_DARK, EDGE, 5))
+    parts.append(rect(850, 91, 409, 126, PANEL_DARK, EDGE))
     parts.append(text(861, 108, "ADSR", 9, MUTED, 600, spacing=.8))
     parts.append(line(861, 202, 1248, 202, "#343641"))
     parts.append(line(861, 130, 1248, 130, "#2a2c35"))
@@ -162,8 +180,7 @@ def voice_art():
     parts.append(module(839, 300, 431, 275, "Low Frequency Oscillator", ""))
     for i in range(4):
         parts.append(text(1049 + i * 52, 322, f"LFO {i + 1}", 8, MUTED, 650, "middle", .2))
-    parts.append(wave_plot(850, 344, 409, 105, "MODULATION SHAPE", "#a674eb"))
-    parts.append(f'<path d="M864 427 L928 367 L991 427 L1054 367 L1117 427 L1180 367 L1244 427" fill="none" stroke="#a674eb" stroke-width="2"/>')
+    parts.append(wave_plot(850, 344, 409, 105, "MODULATION SHAPE", ACCENT))
     for i, label in enumerate(["RATE", "SYNC", "TEMPO", "FADE"]):
         parts.append(text(895 + i * 91, 548, label, 8, MUTED, 600, "middle", .4))
     return "".join(parts)
@@ -211,14 +228,14 @@ def matrix_art():
     for i in range(8):
         x = 672 + (i % 4) * 142
         y = 383 + (i // 4) * 76
-        parts.append(rect(x, y, 126, 55, "#1a1b23", "#363844", 6))
+        parts.append(rect(x, y, 126, 55, "#101410", "#303830"))
         parts.append(text(x + 12, y + 20, f"MACRO {i + 1}", 9, MUTED, 650, spacing=.6))
         parts.append(line(x + 12, y + 37, x + 112, y + 37, "#343642", 3))
     for i, (source, target) in enumerate([
         ("ENV", "AMPLITUDE"), ("LFO", "FILTER"), ("RAND", "WAVETABLE"), ("MACRO", "EFFECTS"),
     ]):
         y = 382 + i * 43
-        parts.append(rect(28, y - 16, 568, 34, "#191a22", "#30323d", 5))
+        parts.append(rect(28, y - 16, 568, 34, "#0c0f0c", "#303830"))
         parts.append(text(44, y + 6, source, 10, ACCENT, 650, spacing=.7))
         parts.append(line(125, y + 1, 393, y + 1, "#454754", 2))
         parts.append(text(408, y + 6, ">", 14, MUTED, 500))
@@ -237,7 +254,7 @@ def advance_art():
     for x in (24, 660):
         parts.append(wave_plot(x, 104, 593, 93, "FILTER RESPONSE"))
     parts.append(f'<path d="M35 183 C130 182 173 180 224 145 S287 108 339 105 S417 182 471 183 S535 181 605 183" fill="none" stroke="{ACCENT}" stroke-width="2"/>')
-    parts.append(f'<path d="M671 183 C760 182 800 164 837 141 S906 119 955 125 S1024 151 1065 159 S1144 180 1248 183" fill="none" stroke="#a674eb" stroke-width="2"/>')
+    parts.append(f'<path d="M671 183 C760 182 800 164 837 141 S906 119 955 125 S1024 151 1065 159 S1144 180 1248 183" fill="none" stroke="{ACCENT}" stroke-width="2"/>')
     return "".join(parts)
 
 
@@ -246,7 +263,7 @@ def legacy_art():
     categories = ["INIT", "LEADS", "PLUCKS", "BASSES", "CLASSIC"]
     for i, category in enumerate(categories):
         x = 35 + i * 245
-        parts.append(rect(x, 102, 222, 34, "#252630", "#3b3d49", 14))
+        parts.append(rect(x, 102, 222, 34, "#171b17", "#303830"))
         parts.append(text(x + 111, 124, category, 10, ACCENT if i == 0 else MUTED, 650, "middle", 1))
     presets = [
         "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
@@ -256,7 +273,7 @@ def legacy_art():
     for i, preset in enumerate(presets):
         col, row = i % 5, i // 5
         x, y = 35 + col * 244, 159 + row * 112
-        parts.append(rect(x, y, 222, 82, "#191a22", "#30323d", 7))
+        parts.append(rect(x, y, 222, 82, "#0c0f0c", "#303830"))
         parts.append(text(x + 15, y + 29, f"{i + 1:02d}", 10, ACCENT, 650))
         parts.append(text(x + 15, y + 54, preset.upper(), 12, TEXT, 650, spacing=.4))
     return "".join(parts)
@@ -265,7 +282,7 @@ def legacy_art():
 def mpe_art():
     parts = [
         module(12, 57, 1256, 511, "MPE Performance", "multidimensional expression"),
-        rect(34, 111, 360, 405, "#191a22", "#30323d", 8),
+        rect(34, 111, 360, 405, "#0c0f0c", "#303830"),
         text(58, 147, "MPE ZONE", 10, MUTED, 650, spacing=.9),
         text(58, 196, "Lower / Upper", 18, TEXT, 650),
         text(58, 244, "CHANNELS", 10, MUTED, 650, spacing=.9),
@@ -275,13 +292,13 @@ def mpe_art():
         text(58, 425, "Slide", 12, TEXT, 500),
         text(58, 456, "Parameter lock", 12, TEXT, 500),
         text(58, 487, "Performance lock", 12, TEXT, 500),
-        rect(430, 111, 812, 405, "#191a22", "#30323d", 8),
+        rect(430, 111, 812, 405, "#0c0f0c", "#303830"),
         text(456, 147, "MPE NOTE EXPRESSION", 10, MUTED, 650, spacing=.9),
     ]
     for i in range(12):
         x = 456 + i * 62
-        parts.append(rect(x, 190, 46, 234 - (i % 5) * 24, "#252631", "#353743", 3))
-        parts.append(rect(x + 5, 414 - (i % 5) * 24, 36, 10, ACCENT if i in (3, 7, 10) else "#555866", "none", 2))
+        parts.append(rect(x, 190, 46, 234 - (i % 5) * 24, "#191d19", "#303830"))
+        parts.append(rect(x + 5, 414 - (i % 5) * 24, 36, 10, ACCENT if i in (3, 7, 10) else "#555c55", "none"))
     return "".join(parts)
 
 
@@ -313,7 +330,7 @@ def wave_svg(frame_count=32, width=620, height=126, color=ACCENT, variant=0):
             py = frame * height + height / 2 - v * (height * .29)
             points.append(f"{px:.1f},{py:.1f}")
         y = frame * height
-        parts.append(f'<rect x="0" y="{y}" width="{width}" height="{height}" fill="#191a22"/>')
+        parts.append(f'<rect x="0" y="{y}" width="{width}" height="{height}" fill="#0c0f0c"/>')
         for i in range(1, 5):
             gy = y + i * height / 5
             parts.append(f'<path d="M0 {gy:.1f} H{width}" stroke="#2b2d37" stroke-width="1"/>')
@@ -338,9 +355,9 @@ def knob_svg(frame_count=64, size=56):
         pointer_y = cy + math.sin(angle) * 14 + yoff
         parts.extend([
             f'<circle cx="{cx}" cy="{cy + yoff}" r="{radius + 2}" fill="#12131a" stroke="#373945" stroke-width="1"/>',
-            f'<circle cx="{cx}" cy="{cy + yoff}" r="{radius - 2}" fill="#292b35" stroke="#4c4e5a" stroke-width="1"/>',
+            f'<circle cx="{cx}" cy="{cy + yoff}" r="{radius - 2}" fill="#191d19" stroke="#4b5449" stroke-width="1"/>',
             f'<path d="M{cx} {cy - 22 + yoff} A22 22 0 0 1 {cx + 15} {cy + 16 + yoff}" fill="none" stroke="{ACCENT}" stroke-width="2" opacity=".8"/>',
-            f'<circle cx="{pointer_x:.1f}" cy="{pointer_y:.1f}" r="2.4" fill="#f3f2f7"/>',
+            f'<circle cx="{pointer_x:.1f}" cy="{pointer_y:.1f}" r="2.4" fill="#eef2ed"/>',
         ])
     parts.append("</svg>")
     return "".join(parts)
@@ -354,7 +371,7 @@ def switch_svg(on):
         '<svg xmlns="http://www.w3.org/2000/svg" width="68" height="32" viewBox="0 0 68 32">'
         '<rect x="1" y="1" width="66" height="30" rx="15" fill="#17181f" stroke="#3b3d48" stroke-width="2"/>'
         f'<circle cx="{x}" cy="16" r="10" fill="{color}"/>'
-        f'<text x="{55 if on else 37}" y="20" fill="#f3f2f7" font-family="{FONT}" font-size="8" font-weight="700" text-anchor="middle">{label}</text>'
+        f'<text x="{55 if on else 37}" y="20" fill="#eef2ed" font-family="{FONT}" font-size="8" font-weight="700" text-anchor="middle">{label}</text>'
         '</svg>'
     )
 
@@ -378,7 +395,7 @@ def preset_svg(on):
     border = ACCENT if on else "#444652"
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="222" height="82" viewBox="0 0 222 82">'
-        f'<rect x="1" y="1" width="220" height="80" rx="7" fill="none" stroke="{border}" stroke-width="3"/>'
+        f'<rect x="1" y="1" width="220" height="80" rx="0" fill="none" stroke="{border}" stroke-width="3"/>'
         '</svg>'
     )
 
@@ -432,8 +449,8 @@ def slider(name, index, x, y, w, h, direction="Horizontal", bipolar=False):
     return [
         image_entry(name + "-art", "aurixon-track.png", bounds, index, 32),
         entry(name, "Slider", {"version": 2, "sliderType": "ColourBar", "direction": direction,
-                               "backgroundColour": "0", "outlineColour": "0",
-                               "valueColour": "0", "isBipolar": bipolar,
+                               "backgroundColour": "ff171b17", "outlineColour": "ff303830",
+                               "valueColour": "ffb5ff3b", "isBipolar": bipolar,
                                "handleName": f"Parameter {index}"}, bounds),
     ]
 
@@ -452,6 +469,51 @@ def value_label(name, index, x, y, w=88, h=24, size=22):
                       "colour": "ffe5e5eb", "justification": "horizontallyCentred verticallyCentred",
                       "case": "Original"},
         "type": "Value", "handleName": f"Parameter {index}",
+    }, (x, y, w, h), focus="No")
+
+
+def plotter(name, index, bounds, data_min=0.0, data_max=1.0, color=ACCENT, alpha="ff"):
+    colour = alpha + color.lstrip("#")
+    return entry(name, "Plotter", {
+        "version": 2, "backgroundColour": "00000000", "drawLine": False,
+        "lineDirection": "Right", "tightClip": True,
+        "lineColourStart": colour, "lineColourEnd": colour,
+        "horizLineGradient": False, "lineWidth": 2.0,
+        "fillColourStart": "35" + color.lstrip("#"), "fillColourEnd": "00" + color.lstrip("#"),
+        "horizFillGradient": False, "fillZero": 0.0,
+        "dataHandle": f"Parameter {index}", "dataMin": data_min, "dataMax": data_max,
+        "drawHistory": True, "historyDirection": "Left",
+        "historyColour1": colour, "historyColour2": "00" + color.lstrip("#"),
+        "historyTime": 1.0, "historySkipFrames": 1,
+    }, bounds, focus="No")
+
+
+def wave_preview_entry(index, oscillator):
+    component_name = f"osc-wave-preview-{index + 1}"
+    return {
+        "version": 2,
+        "componentData": {
+            "version": 1, "name": component_name, "type": component_name,
+            "data": {"version": 1, "handleName": "Data"},
+        },
+        "handle remapping": {
+            "version": 1, "map": [{"key": "Data", "value": f"Parameter {oscillator['frame']}"}],
+        },
+        "bounds": {
+            "version": 1, "acceptsHWFocus": "Yes", "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always", "boundsType": "Absolute",
+            "bounds": "245 108 565 126",
+        },
+    }
+
+
+def name_label(name, index, x, y, w, h, size=9):
+    return entry(name, "Label", {
+        "version": 1,
+        "textStyle": {"version": 1, "font": {"version": 1, "name": "Roboto", "style": "Regular", "height": float(size)},
+                      "colour": "ffe5e5eb", "justification": "left verticallyCentred",
+                      "case": "Upper Case"},
+        "type": "Name", "handleName": f"Parameter {index}",
     }, (x, y, w, h), focus="No")
 
 
@@ -482,14 +544,14 @@ def local_tabs(name, local_name, count, xs, y):
 def envelope_data(handles, name):
     return {
         "version": 1, "envelopeType": "ADSR", "envelopeStyle": "WithoutHeader", "envelopeName": name,
-        "backgroundColour": "ff191a22", "scaleColour": "ff353743", "lineColour": "ff44e6d2",
-        "fillColour": "3544e6d2", "highlightColour": "ffffffff", "lineWidth": 2,
+        "backgroundColour": "ff0c0f0c", "scaleColour": "ff303830", "lineColour": "ffb5ff3b",
+        "fillColour": "35b5ff3b", "highlightColour": "ffffffff", "lineWidth": 2,
         "handleWidth": 14, "handleHeight": 10, "handleShape": "Circle", "handleLineWidth": 2,
-        "handleLineColour": "ff44e6d2", "handleFillColour": "ff20212a",
+        "handleLineColour": "ffb5ff3b", "handleFillColour": "ff141714",
         "handleTextColour": "ffffffff", "handleLineWidthOnPressed": 2,
-        "handleLineColourOnPressed": "ffffffff", "handleFillColourOnPressed": "ff44e6d2",
+        "handleLineColourOnPressed": "ffffffff", "handleFillColourOnPressed": "ffb5ff3b",
         "handleTextColourOnPressed": "ffffffff", "handleArrowLineColourOnPressed": "ffffffff",
-        "handleArrowFillColourOnPressed": "ff44e6d2", "attackHandle": f"Parameter {handles[0]}",
+        "handleArrowFillColourOnPressed": "ffb5ff3b", "attackHandle": f"Parameter {handles[0]}",
         "decayHandle": f"Parameter {handles[1]}", "sustainHandle": f"Parameter {handles[2]}",
         "releaseHandle": f"Parameter {handles[3]}", "attackShapeHandle": "Invalid",
         "decayShapeHandle": "Invalid", "releaseShapeHandle": "Invalid", "forceHideShapeHandles": True,
@@ -508,26 +570,190 @@ def root_component(filename, components):
     }
 
 
+def waveform_overlay_art(oscillator, mode):
+    view_names = {"2d": "2D", "3d": "3D", "sample": "SAMPLE"}
+    graph_titles = {
+        "2d": "WAVEFORM / FRAME ANALYSIS",
+        "3d": "WAVETABLE / FRAME STACK",
+        "sample": "DISCRETE SAMPLE VIEW",
+    }
+    parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="800" viewBox="0 0 1280 800">',
+        '<rect width="1280" height="800" fill="#090b09"/>',
+        '<rect width="1280" height="102" fill="#111411"/>',
+        line(0, 101, 1280, 101, EDGE),
+        text(50, 62, f"OSC {oscillator + 1} / WAVETABLE EDITOR", 22, TEXT, 700, spacing=1.2),
+        text(580, 79, view_names["2d"], 13, TEXT, 650, "middle", .8),
+        text(644, 79, view_names["3d"], 13, TEXT, 650, "middle", .8),
+        text(708, 79, view_names["sample"], 13, TEXT, 650, "middle", .8),
+        rect(100, 133, 1080, 520, PANEL_DARK, EDGE),
+        text(120, 159, graph_titles[mode], 10, MUTED, 650, spacing=1.0),
+        rect(100, 680, 1080, 78, PANEL, EDGE),
+        text(124, 728, "FRAME", 10, MUTED, 650, spacing=.9),
+        text(1140, 728, "TAP OUTSIDE TO CLOSE", 9, MUTED, 550, "end", .6),
+    ]
+
+    left, top, width, height = (190, 188, 900, 410) if mode != "3d" else (220, 190, 830, 420)
+    if mode in ("2d", "sample"):
+        divisions = 32 if mode == "sample" else 9
+        for i in range(1, divisions):
+            x = left + i * width / divisions
+            parts.append(line(x, top, x, top + height, "#1c211c"))
+        for i in range(1, 7):
+            y = top + i * height / 7
+            parts.append(line(left, y, left + width, y, "#202620"))
+        parts.append(line(left, top + height / 2, left + width, top + height / 2, "#424a42"))
+    else:
+        for i in range(9):
+            x = left + i * width / 8
+            back_x = left + width / 2 + (x - left) * .55
+            parts.append(line(back_x, top, x, top + height, "#202620"))
+        for i in range(8):
+            y = top + i * height / 7
+            near_y = top + height * .42 + i * height * .58 / 7
+            parts.append(line(left + (y - top) * .55, y, left + width - (y - top) * .55, y, "#202620"))
+            parts.append(line(left, near_y, left + width, near_y, "#202620"))
+        parts.append(text(1080, 620, "FRAME DEPTH", 9, MUTED, 550, "end", .7))
+
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def custom_component_entry(name, component_name, bounds, handle_index):
+    return {
+        "version": 2,
+        "componentData": {
+            "version": 1, "name": name, "type": component_name,
+            "data": {"version": 1, "handleName": "Data"},
+        },
+        "handle remapping": {
+            "version": 1, "map": [{"key": "Data", "value": f"Parameter {handle_index}"}],
+        },
+        "bounds": {
+            "version": 1, "acceptsHWFocus": "Yes", "showWhenDataModelInvalid": "Hide",
+            "whenVisible": "Always", "boundsType": "Absolute",
+            "bounds": " ".join(str(value) for value in bounds),
+        },
+    }
+
+
+def waveform_component_definitions():
+    definitions = []
+    for oscillator in range(len(PARAMS["oscillators"])):
+        number = oscillator + 1
+        preview_name = f"osc-wave-preview-{number}"
+        overlay_name = f"osc-wave-overlay-{number}"
+        preview_plot = plotter(
+            f"osc{number}-live-wave", PARAMS["osc_wave_plot"][oscillator],
+            (0, 0, 565, 126), -1.0, 1.0,
+        )
+        definitions.append({
+            "key": preview_name,
+            "value": {
+                "version": 2,
+                "actions": [
+                    {"version": 1, "onAction": "Double Click", "handler": "Show Overlay",
+                     "handleName": "Data", "additionalData": overlay_name},
+                    {"version": 1, "onAction": "Enter Pressed", "handler": "Show Overlay",
+                     "handleName": "Data", "additionalData": overlay_name},
+                ],
+                "backgroundData": {
+                    "version": 1,
+                    "focussed": {"version": 1, "colour": "0", "image": ""},
+                    "unfocussed": {"version": 1, "colour": "0", "image": ""},
+                },
+                "ignoreMousePresses": False, "disableCoarseDataWheel": False,
+                "componentsData": [preview_plot],
+            },
+        })
+
+        mode_name = f"oscWaveView{number}"
+        overlay_components = [
+            image_entry(f"osc{number}-overlay-2d-bg", f"osc-wave-{number}-2d.png",
+                        (0, 0, 1280, 800)),
+            image_entry(f"osc{number}-overlay-3d-bg", f"osc-wave-{number}-3d.png",
+                        (0, 0, 1280, 800)),
+            image_entry(f"osc{number}-overlay-sample-bg", f"osc-wave-{number}-sample.png",
+                        (0, 0, 1280, 800)),
+        ]
+        overlay_components = gated([overlay_components[0]], mode_name, 0, 3) + \
+                             gated([overlay_components[1]], mode_name, 1, 3) + \
+                             gated([overlay_components[2]], mode_name, 2, 3)
+        overlay_components.extend(gated([
+            plotter(f"osc{number}-editor-2d-wave", PARAMS["osc_wave_plot"][oscillator],
+                    (190, 188, 900, 410), -1.0, 1.0),
+        ], mode_name, 0, 3))
+        surface = []
+        for slice_index, parameter in enumerate(PARAMS["osc_surface"][oscillator]):
+            surface.append(plotter(
+                f"osc{number}-editor-3d-frame-{slice_index + 1}", parameter,
+                (220 + slice_index * 20, 190 + slice_index * 32,
+                 830 - slice_index * 20, 300),
+                -1.0, 1.0, color=ACCENT, alpha=("45", "65", "85", "b0", "ff")[slice_index],
+            ))
+        overlay_components.extend(gated(surface, mode_name, 1, 3))
+        overlay_components.extend(gated([
+            plotter(f"osc{number}-editor-sample-wave", PARAMS["osc_wave_plot"][oscillator],
+                    (190, 188, 900, 410), -1.0, 1.0),
+        ], mode_name, 2, 3))
+        overlay_components.extend(local_tabs(
+            f"osc{number}-wave-view", mode_name, 3, [556, 620, 684], 48,
+        ))
+        overlay_components.append(entry(
+            f"osc{number}-wave-frame", "Slider", {
+                "version": 2, "sliderType": "ColourBar", "direction": "Horizontal",
+                "backgroundColour": "ff171b17", "outlineColour": "ff303830",
+                "valueColour": "ffb5ff3b", "isBipolar": False, "handleName": "Data",
+            }, (220, 696, 840, 48),
+        ))
+        overlay_components.append(entry(
+            f"osc{number}-wave-frame-value", "Label", {
+                "version": 1,
+                "textStyle": {
+                    "version": 1,
+                    "font": {"version": 1, "name": "Roboto", "style": "Regular", "height": 22.0},
+                    "colour": "ffeef2ed",
+                    "justification": "horizontallyCentred verticallyCentred",
+                    "case": "Original",
+                },
+                "type": "Value", "handleName": "Data",
+            }, (1080, 700, 80, 36), focus="No",
+        ))
+        definitions.append({
+            "key": overlay_name,
+            "value": {
+                "version": 2, "actions": [],
+                "backgroundData": {
+                    "version": 1,
+                    "focussed": {"version": 1, "colour": "0", "image": ""},
+                    "unfocussed": {"version": 1, "colour": "0", "image": ""},
+                },
+                "ignoreMousePresses": True, "disableCoarseDataWheel": False,
+                "componentsData": overlay_components,
+            },
+        })
+    return definitions
+
+
 def make_voice():
-    c = [image_entry("osc1-waveform", "wave-osc1.png", (190, 108, 620, 126), PARAMS["osc1_frame"], 32),
-         image_entry("osc2-waveform", "wave-osc2.png", (190, 397, 620, 84), PARAMS["osc2_frame"], 32)]
+    c = []
     c.extend(knob("master-volume-ratio", 0, 1227, 0, 48))
     c.append(value_label("master-volume-value", 0, 1132, 17, 88, 24, 22))
     for i, index in enumerate(PARAMS["macros"]):
-        col, row = i % 2, i // 2
-        add_knob(c, f"macro-{i + 1}", index, 7 + col * 70, 111 + row * 111, 48)
-    c.extend(slider("osc1-frame", PARAMS["osc1_frame"], 190, 238, 620, 48))
-    c.append(switch("osc1-power", PARAMS["osc1_switch"], 646, 288))
-    for name, index, x in [("osc1-level", PARAMS["osc1_level"], 204),
-                           ("osc1-pan", PARAMS["osc1_pan"], 351),
-                           ("osc1-tune", PARAMS["osc1_tune"], 501)]:
-        add_knob(c, name, index, x, 286, 52)
-    c.append(switch("osc2-power", PARAMS["osc2_switch"], 733, 536))
-    c.extend(slider("osc2-frame", PARAMS["osc2_frame"], 190, 488, 620, 48))
-    for name, index, x in [("osc2-level", PARAMS["osc2_level"], 194),
-                           ("osc2-pan", PARAMS["osc2_pan"], 339),
-                           ("osc2-tune", PARAMS["osc2_tune"], 482)]:
-        add_knob(c, name, index, x, 526, 48)
+        y = 95 + i * 59
+        add_knob(c, f"macro-{i + 1}", index, 151, y, 48)
+        c.append(name_label(f"macro-{i + 1}-name", index, 20, y, 124, 48, 22))
+
+    for i, oscillator in enumerate(PARAMS["oscillators"]):
+        group = [wave_preview_entry(i, oscillator)]
+        group.extend(slider(f"osc{i + 1}-frame", oscillator["frame"], 245, 258, 565, 48))
+        for key, x in (("level", 262), ("pan", 375), ("tune", 488), ("transpose", 601)):
+            add_knob(group, f"osc{i + 1}-{key}", oscillator[key], x, 370, 56)
+        group.append(switch(f"osc{i + 1}-power", oscillator["switch"], 733, 370))
+        for key, x in (("unison_voices", 350), ("unison_detune", 480), ("distortion_amount", 610)):
+            add_knob(group, f"osc{i + 1}-{key}", oscillator[key], x, 473, 56)
+        c.extend(gated(group, "voiceOscillator", i, len(PARAMS["oscillators"])))
+    c.extend(local_tabs("voice-osc", "voiceOscillator", 5, [548, 596, 644, 692, 740], 47))
     env_positions = [848, 922, 996, 1070, 1144, 1218]
     env_sets = [
         (PARAMS["env1"], PARAMS["env1_delay"], PARAMS["env1_hold"]),
@@ -551,7 +777,8 @@ def make_voice():
 
     lfo_positions = [864, 956, 1048, 1140]
     for i, parameters in enumerate(PARAMS["lfo_groups"]):
-        group = []
+        group = [plotter(f"lfo{i + 1}-waveform", PARAMS["lfo_plot"][i],
+                         (862, 365, 385, 76))]
         for label, index, x in zip(("rate", "sync", "tempo", "fade"), parameters, lfo_positions):
             add_knob(group, f"lfo{i + 1}-{label}", index, x, 499, 52)
         c.extend(gated(group, "voiceLfo", i, 4))
@@ -686,13 +913,17 @@ def build():
     ]
     tabs = []
     for i, (name, image, controls) in enumerate(pages):
+        controls = [value_label("preset-display", PARAMS["preset"], 896, 10, 188, 26, 22)] + controls
         tabs.append({
             "version": 1, "tabName": name, "fnKeyIndex": i, "fnKeySubIndex": 0,
             "qlinkBoundsData": [], "componentDefinition": root_component(image, controls),
         })
     tui = {"pageData": {
         "version": 1,
-        "componentDefinitions": {"version": 2, "importFiles": [], "localComponentDefinitions": []},
+        "componentDefinitions": {
+            "version": 2, "importFiles": [],
+            "localComponentDefinitions": waveform_component_definitions(),
+        },
         "replacementStrings": [
             {"key": f"Parameter {PARAMS['preset']}", "value": FACTORY_PRESETS},
         ],
@@ -700,7 +931,9 @@ def build():
         "tabs": tabs,
     }}
     tabs_params = [
-        [*PARAMS["macros"], 0, 1409, 1386, 1441, 1418, 528, 953],
+        [*PARAMS["macros"], PARAMS["volume"],
+         *[PARAMS["oscillators"][0][key] for key in
+           ("frame", "level", "pan", "tune", "transpose", "unison_voices", "unison_detune")]],
         [128, 124, 385, 380, 451, 445, 1615, 1611, 1758, 1753, 1751, 291],
         [*PARAMS["lfo_groups"][0], *PARAMS["random_groups"][0], *PARAMS["macros"]],
         [701, 688, 702, 689, 700, 703, 698, 699, 719, 706, 720, 707, 1825],
@@ -716,8 +949,9 @@ def build():
         "info": {"version": 1, "type": "CompleteDescription"},
         "Screen Mode Q-Links": {"version": 4, "map": screen_links},
         "Program Mode Q-Links": qlink_map([
-            0, 1409, 1386, 1391, 1404, 1441, 1418, 1423,
-            1436, 528, 530, 536, 534, 953, 960, 962,
+            PARAMS["volume"], *[PARAMS["oscillators"][0][key] for key in
+                                ("frame", "level", "pan", "tune", "transpose", "unison_voices", "unison_detune")],
+            *PARAMS["env1"], *PARAMS["lfo_groups"][0],
         ]),
     }
     with open(os.path.join(ROOT, "TUI.json"), "w", encoding="utf-8") as file:
@@ -735,7 +969,7 @@ def build():
         "aurixon-legacy.svg": background("LEGACY", legacy_art()),
         "aurixon-mpe.svg": background("ADVANCE", mpe_art()),
         "wave-osc1.svg": wave_svg(color=ACCENT, variant=1),
-        "wave-osc2.svg": wave_svg(color="#a674eb", variant=2),
+        "wave-osc2.svg": wave_svg(color=ACCENT, variant=2),
         "aurixon-knob.svg": knob_svg(),
         "switch-on.svg": switch_svg(True),
         "switch-off.svg": switch_svg(False),
@@ -745,6 +979,11 @@ def build():
         "preset-on.svg": preset_svg(True),
         "preset-off.svg": preset_svg(False),
     }
+    for oscillator in range(len(PARAMS["oscillators"])):
+        number = oscillator + 1
+        artworks[f"osc-wave-{number}-2d.svg"] = waveform_overlay_art(oscillator, "2d")
+        artworks[f"osc-wave-{number}-3d.svg"] = waveform_overlay_art(oscillator, "3d")
+        artworks[f"osc-wave-{number}-sample.svg"] = waveform_overlay_art(oscillator, "sample")
     for name, svg in artworks.items():
         write_svg(name, svg)
     return list(artworks)
@@ -755,7 +994,7 @@ def render(names):
     if not chrome:
         raise SystemExit("Install Google Chrome or Chromium to rasterize the SVG skin assets.")
     for name in names:
-        size = {
+        size = (1280, 800) if name.startswith("osc-wave-") and name.endswith(".svg") else {
             "aurixon-voice.svg": (1280, 628), "aurixon-effects.svg": (1280, 628),
             "aurixon-matrix.svg": (1280, 628), "aurixon-advance.svg": (1280, 628),
             "aurixon-legacy.svg": (1280, 628), "aurixon-mpe.svg": (1280, 628),

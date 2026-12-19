@@ -4,13 +4,23 @@ This MPC plugin embeds AURIXON's original Vital-derived `HeadlessSynth` and
 `SoundEngine`; it is not a replacement oscillator or a separate MPC-native
 sound engine. The adapter exposes the engine's controls as MPC parameters,
 routes MIDI through AURIXON's MIDI manager (including MPE zones), and packages
-the original Factory library. The touchscreen pages use AURIXON's dark violet
-and teal palette with a hand-authored screen layout, custom waveform displays,
-and skinned controls. The master Volume control is displayed as a linear gain
-ratio (`0x` to `2x`) rather than exposing the engine's internal dB-scaled value.
-The custom pages omit the piano-key strip; on-screen spatial tabs switch among
-the three envelopes, four LFOs, and two random LFOs without duplicating their
-modules.
+the original Factory library. The touchscreen pages use a near-black, fine-grid
+layout with white typography, neon-green accents, square-corner panels, and
+skinned controls. Double-tap an oscillator waveform to open its expanded
+editor: the 2D view plots the selected live wavetable frame, the 3D view stacks
+five live frame slices, and Sample view presents the same frame against a
+denser sample grid. The shared frame slider edits the oscillator's actual frame
+selection. The envelope graph is bound to the active ADSR values, and each LFO
+graph renders the selected AURIXON curve as a live rolling preview. The master
+Volume control is displayed as a linear gain ratio (`0x` to `2x`) rather than
+exposing the engine's internal dB-scaled value.
+The VOICE page shows one oscillator at a time: four direct tabs select
+Oscillators 1–4, and the `+` tab opens the engine's fifth oscillator slot.
+Macro labels follow the names stored in the loaded AURIXON preset. The selected
+preset is shown in the header, in the space formerly occupied by the duplicate
+logo. The custom pages omit the piano-key strip; on-screen spatial tabs switch
+among the three envelopes, four LFOs, and two random LFOs without duplicating
+their modules.
 
 The port targets MPC One and other MPC Plugin SDK hosts. It includes the
 synthesis, modulation, effects, and factory sounds provided by the headless

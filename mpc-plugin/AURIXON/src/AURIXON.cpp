@@ -4,6 +4,7 @@
 #include "synth_base.h"
 #include "load_save.h"
 #include "sound_engine.h"
+#include "synth_constants.h"
 #include "synth_parameters.h"
 #include "synth_strings.h"
 
@@ -234,8 +235,10 @@ public:
             synth_->initEngine();
         }
         declareEngineParameters();
+        updateMacroParameterNames(*synth_);
         declareFactoryPresetParameter();
         enableMpe();
+        declareVisualizationParameters();
         factoryStateDirty_.store(false, std::memory_order_relaxed);
         factoryPresetRequested_.store(false, std::memory_order_relaxed);
     }
@@ -266,6 +269,7 @@ public:
         synth_->setMpcMpe(mpe());
         synth_->getEngine()->updateAllModulationSwitches();
         engineTime_ = 0.0;
+        nextGraphUpdate_ = 0.1;
     }
 
     void parameterChanged(int index, float plainValue) override
@@ -315,6 +319,7 @@ public:
             copyOutput(context, blockOffset, count, engine);
 
             engineTime_ += count / sampleRate_;
+            updateGraphParameters();
             blockOffset += count;
         }
     }
@@ -360,6 +365,7 @@ public:
 
         applyEngineRate(*candidate);
         pendingFactoryState_ = isFactoryPresetState(selectedFactoryPreset_.load(std::memory_order_relaxed), state);
+        updateMacroParameterNames(*candidate);
         stagedSynth_ = std::move(candidate);
     }
 
@@ -381,6 +387,29 @@ private:
             mpc::log("AURIXON: the original engine exposed no automatable controls.");
     }
 
+    void updateMacroParameterNames(MpcHeadlessSynth& source)
+    {
+        bool changed = false;
+        for (int macro = 0; macro < vital::kNumMacros; ++macro)
+        {
+            const std::string id = "macro_control_" + std::to_string(macro + 1);
+            const auto control = std::find(controlNames_.begin(), controlNames_.end(), id);
+            if (control == controlNames_.end())
+                continue;
+
+            const size_t index = static_cast<size_t>(std::distance(controlNames_.begin(), control));
+            const std::string name = source.getMacroName(macro).toStdString();
+            if (params_[index].name != name)
+            {
+                params_[index].name = name;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            requestDisplayUpdate();
+    }
+
     void declareFactoryPresetParameter()
     {
         std::vector<std::string> names;
@@ -392,6 +421,120 @@ private:
             "factory_preset", "Factory Preset", std::move(names), 0);
         parameter.automatable = false;
         factoryPresetParam_ = addParam(parameter);
+    }
+
+    int addVisualizationParameter(const std::string& id, const std::string& name)
+    {
+        mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), -1.0f, 1.0f, 0.0f);
+        parameter.automatable = false;
+        return addParam(parameter);
+    }
+
+    void declareVisualizationParameters()
+    {
+        for (int i = 0; i < 4; ++i)
+            lfoPlotParameters_.push_back(addVisualizationParameter(
+                "ui_lfo_plot_" + std::to_string(i + 1),
+                "LFO " + std::to_string(i + 1) + " Shape"));
+
+        constexpr int kNumOscillators = 5;
+        constexpr int kSurfaceSlices = 5;
+        oscWaveParameters_.reserve(kNumOscillators);
+        oscFrameParameters_.reserve(kNumOscillators);
+        oscSurfaceParameters_.resize(kNumOscillators);
+        for (int oscillator = 0; oscillator < kNumOscillators; ++oscillator)
+        {
+            const std::string suffix = std::to_string(oscillator + 1);
+            oscWaveParameters_.push_back(addVisualizationParameter(
+                "ui_osc_wave_" + suffix, "OSC " + suffix + " Wave"));
+            const std::string frameControl = "osc_" + suffix + "_wave_frame";
+            const auto frame = std::find(controlNames_.begin(), controlNames_.end(), frameControl);
+            oscFrameParameters_.push_back(frame == controlNames_.end()
+                ? -1 : static_cast<int>(std::distance(controlNames_.begin(), frame)));
+
+            oscSurfaceParameters_[static_cast<size_t>(oscillator)].reserve(kSurfaceSlices);
+            for (int slice = 0; slice < kSurfaceSlices; ++slice)
+            {
+                const std::string id = "ui_osc_surface_" + suffix + "_" +
+                                       std::to_string(slice + 1);
+                const std::string name = "OSC " + suffix + " Surface " +
+                                         std::to_string(slice + 1);
+                oscSurfaceParameters_[static_cast<size_t>(oscillator)].push_back(
+                    addVisualizationParameter(id, name));
+            }
+        }
+    }
+
+    void updateGraphParameter(int index, float value)
+    {
+        if (std::abs(get(index) - value) <= 0.001f)
+            return;
+
+        set(index, value);
+        notifyHostParameterChanged(index);
+    }
+
+    void updateGraphParameters()
+    {
+        if (engineTime_ < nextGraphUpdate_)
+            return;
+
+        const float phase = static_cast<float>(std::fmod(engineTime_, 1.0));
+        for (size_t i = 0; i < lfoPlotParameters_.size(); ++i)
+        {
+            const float value = synth_->getLfoSource(static_cast<int>(i))->getValueAtPhase(phase);
+            updateGraphParameter(lfoPlotParameters_[i], value);
+        }
+
+        for (size_t oscillator = 0; oscillator < oscWaveParameters_.size(); ++oscillator)
+        {
+            vital::Wavetable* wavetable = synth_->getWavetable(static_cast<int>(oscillator));
+            const vital::Wavetable::WavetableData* data =
+                wavetable == nullptr ? nullptr : wavetable->getAllActiveData();
+            if (data == nullptr || data->num_frames <= 0)
+                continue;
+
+            const int frameParameter = oscFrameParameters_[oscillator];
+            int currentFrame = 0;
+            if (frameParameter >= 0)
+            {
+                const mpc::Param& frameParam = param(frameParameter);
+                const float range = frameParam.max - frameParam.min;
+                const float normalized = range > 0.0f
+                    ? mpc::clamp((get(frameParameter) - frameParam.min) / range, 0.0f, 1.0f)
+                    : 0.0f;
+                currentFrame = static_cast<int>(std::lround(normalized * (data->num_frames - 1)));
+            }
+
+            updateGraphParameter(oscWaveParameters_[oscillator],
+                                 sampleWavetable(wavetable, currentFrame, phase));
+            for (size_t slice = 0; slice < oscSurfaceParameters_[oscillator].size(); ++slice)
+            {
+                const float position = static_cast<float>(slice) /
+                                       (oscSurfaceParameters_[oscillator].size() - 1);
+                const int surfaceFrame = static_cast<int>(
+                    std::lround(position * (data->num_frames - 1)));
+                updateGraphParameter(oscSurfaceParameters_[oscillator][slice],
+                                     sampleWavetable(wavetable, surfaceFrame, phase));
+            }
+        }
+        nextGraphUpdate_ = engineTime_ + (1.0 / 30.0);
+    }
+
+    static float sampleWavetable(vital::Wavetable* wavetable, int frame, float phase)
+    {
+        if (wavetable == nullptr)
+            return 0.0f;
+
+        const vital::Wavetable::WavetableData* data = wavetable->getAllActiveData();
+        if (data == nullptr || data->num_frames <= 0 || !data->wave_data)
+            return 0.0f;
+
+        frame = mpc::clamp(frame, 0, data->num_frames - 1);
+        const int sample = mpc::clamp(
+            static_cast<int>(phase * vital::Wavetable::kWaveformSize),
+            0, vital::Wavetable::kWaveformSize - 1);
+        return data->wave_data[frame][sample];
     }
 
     bool writeFactoryPresetState(int index, std::vector<uint8_t>& out) const
@@ -515,6 +658,10 @@ private:
     std::vector<std::unique_ptr<MpcHeadlessSynth>> retiredSynths_;
     std::vector<std::string> controlNames_;
     std::vector<float> controlMinimums_;
+    std::vector<int> lfoPlotParameters_;
+    std::vector<int> oscWaveParameters_;
+    std::vector<int> oscFrameParameters_;
+    std::vector<std::vector<int>> oscSurfaceParameters_;
     std::unordered_map<std::string, int> displayNameCounts_;
     int factoryPresetParam_ = -1;
     std::atomic<int> selectedFactoryPreset_ { 0 };
@@ -523,6 +670,7 @@ private:
     bool pendingFactoryState_ = false;
     double sampleRate_ = 44100.0;
     double engineTime_ = 0.0;
+    double nextGraphUpdate_ = 0.0;
 };
 
 MPC_PLUGIN_ENTRY(AurixonPlugin)
