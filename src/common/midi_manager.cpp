@@ -49,6 +49,7 @@ MidiManager::MidiManager(SynthBase* synth, MidiKeyboardState* keyboard_state,
   }
 
   mpe_enabled_ = false;
+  mpe_bend_range_ = 48;
   mpe_zone_layout_.setLowerZone(vital::kNumMidiChannels - 1);
 }
 
@@ -190,7 +191,7 @@ void MidiManager::processPitchBend(const MidiMessage& midi_message, int sample_p
     listener_->pitchWheelMidiChanged(value);
   }
   else if (mpe_enabled_)
-    engine_->setPitchWheel(value, channel);
+    engine_->setPitchWheel(value * (mpe_bend_range_ / 48.0f), channel);
   else {
     engine_->setZonedPitchWheel(value, channel, channel);
     listener_->pitchWheelMidiChanged(value);

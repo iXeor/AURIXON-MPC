@@ -9,11 +9,20 @@
 #include "synth_strings.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <bitset>
+#include <cctype>
+#include <chrono>
 #include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <iterator>
 #include <memory>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -44,6 +53,11 @@ constexpr FactoryPreset kFactoryPresets[] = {
     {"Triangle", "Factory/Presets/Triangle.aurixon"},
 };
 
+constexpr double kGraphPeriod = 2.0;
+constexpr double kGraphRate = 30.0;
+constexpr int kEffectTypes = vital::constants::kNumEffects;
+constexpr int kMaxEffectSlots = vital::constants::kMaxEffectSlots;
+
 size_t stringTableSize(const std::string* table)
 {
 #define MPC_STRING_TABLE_SIZE(name) \
@@ -69,8 +83,10 @@ size_t stringTableSize(const std::string* table)
     MPC_STRING_TABLE_SIZE(kRackTypeNames);
     MPC_STRING_TABLE_SIZE(kArpShapeNames);
     MPC_STRING_TABLE_SIZE(kArpRateNames);
+    MPC_STRING_TABLE_SIZE(kNoteNames);
     MPC_STRING_TABLE_SIZE(kScaleNames);
     MPC_STRING_TABLE_SIZE(kSyncedFrequencyNames);
+    MPC_STRING_TABLE_SIZE(kStereoModeNames);
     MPC_STRING_TABLE_SIZE(kSmoothModeNames);
     MPC_STRING_TABLE_SIZE(kSyncShortNames);
     MPC_STRING_TABLE_SIZE(kSyncNames);
@@ -82,6 +98,7 @@ size_t stringTableSize(const std::string* table)
     MPC_STRING_TABLE_SIZE(kEqHighModeNames);
     MPC_STRING_TABLE_SIZE(kEqBandModeNames);
     MPC_STRING_TABLE_SIZE(kEqLowModeNames);
+    MPC_STRING_TABLE_SIZE(kDestinationNames);
     MPC_STRING_TABLE_SIZE(kPhaseDistortionNames);
     MPC_STRING_TABLE_SIZE(kSpectralMorphNames);
 #undef MPC_STRING_TABLE_SIZE
@@ -103,10 +120,72 @@ float engineVolumeFromRatio(float ratio, const vital::ValueDetails& details)
     return mpc::clamp(scaled * scaled, details.min, details.max);
 }
 
+std::string tidyText(const std::string& text, size_t limit)
+{
+    std::string out;
+    bool pendingSpace = false;
+    for (unsigned char character : text)
+    {
+        if (std::isspace(character))
+        {
+            pendingSpace = !out.empty();
+            continue;
+        }
+        if (character < 32 || character == 127)
+            continue;
+        if (pendingSpace && out.size() < limit)
+        {
+            out.push_back(' ');
+            pendingSpace = false;
+        }
+        if (out.size() < limit)
+            out.push_back(static_cast<char>(character));
+    }
+    return out;
+}
+
+std::string macroNameOrDefault(const std::string& raw, int index)
+{
+    std::string name = tidyText(raw, 15);
+    if (name.empty())
+        name = "MACRO " + std::to_string(index + 1);
+    return name;
+}
+
+std::string compactUnits(const std::string& units)
+{
+    // The MPC preview gives a value about 146 px beside its knob.  "semitones"
+    // is the only engine unit that does not fit; "st" is the conventional
+    // abbreviation and keeps the value readable at 22 px.
+    if (units == " semitones")
+        return " st";
+    return units;
+}
+
+void traceLog(const char* format, ...)
+{
+    static const bool enabled = std::getenv("AURIXON_TRACE") != nullptr;
+    if (!enabled)
+        return;
+    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    std::fprintf(stderr, "[AURIXON %lld] ", static_cast<long long>(now));
+    va_list args;
+    va_start(args, format);
+    std::vfprintf(stderr, format, args);
+    va_end(args);
+    std::fprintf(stderr, "\n");
+}
+
 class MpcHeadlessSynth final : public HeadlessSynth
 {
 public:
-    MpcHeadlessSynth() : HeadlessSynth(false) {}
+    MpcHeadlessSynth() : HeadlessSynth(false)
+    {
+        auto control = getControls().find("pitch_bend_range");
+        if (control != getControls().end())
+            pitchBendRange_ = control->second;
+    }
 
     json saveStateForMpc()
     {
@@ -125,22 +204,55 @@ public:
 
     void dispatchMidi(const mpc::MidiEvent& event, int sampleOffset)
     {
+        if (mpeEnabled_)
+        {
+            const uint8_t status = event.data[0] & 0xF0;
+            if (status == 0xD0 && !pressOn_)
+                return;
+            if (status == 0xB0 && event.data[1] == 74 && !slideOn_)
+                return;
+        }
         MidiMessage message(event.data, event.size, 0.0);
         midi_manager_->processMidiMessage(message, sampleOffset);
     }
 
-    void setMpcMpe(const mpc::MpeSettings& settings)
+    void setMpcMpe(const mpc::MpeSettings& settings, const mpc::MpePerformance& performance,
+                   float normalBendRange)
     {
+        mpeEnabled_ = settings.enabled;
+        pressOn_ = performance.pressOn;
+        slideOn_ = performance.slideOn;
         midi_manager_->setMpeSettings(
-            settings.enabled,
-            settings.zone == mpc::MpeZone::Upper,
-            settings.clampedChannels());
+            settings.enabled, settings.zone == mpc::MpeZone::Upper,
+            settings.clampedChannels(), settings.bendRange);
+
+        const float wantedRange = settings.enabled ? static_cast<float>(settings.bendRange)
+                                                   : normalBendRange;
+        if (pitchBendRange_ != nullptr && std::abs(lastBendRange_ - wantedRange) > 0.001f)
+        {
+            pitchBendRange_->set(wantedRange);
+            lastBendRange_ = wantedRange;
+        }
     }
 
     void updateModulationChanges()
     {
         processModulationChanges();
     }
+
+    // The headless synth has no GUI. SynthBase's MIDI listener methods otherwise
+    // allocate and post GUI callback messages from the audio thread.
+    void pitchWheelMidiChanged(vital::mono_float) override { }
+    void modWheelMidiChanged(vital::mono_float) override { }
+    void valueChangedThroughMidi(const std::string&, vital::mono_float) override { }
+    void presetChangedThroughMidi(File) override { }
+
+private:
+    vital::Value* pitchBendRange_ = nullptr;
+    float lastBendRange_ = -1000.0f;
+    bool mpeEnabled_ = false;
+    bool pressOn_ = true;
+    bool slideOn_ = true;
 };
 
 mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& details,
@@ -169,10 +281,8 @@ mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& detai
         for (int i = first; i <= last; ++i)
             choices.push_back(details.string_lookup[i]);
 
-        mpc::Param parameter = mpc::choiceParam(
-            id.c_str(), displayName.c_str(), std::move(choices),
-            static_cast<int>(std::lround(defaultValue - minimum)));
-        return parameter;
+        return mpc::choiceParam(id.c_str(), displayName.c_str(), std::move(choices),
+                                static_cast<int>(std::lround(defaultValue - minimum)));
     }
 
     if (details.value_scale == vital::ValueDetails::kIndexed)
@@ -180,7 +290,7 @@ mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& detai
                              static_cast<int>(std::lround(minimum)),
                              static_cast<int>(std::lround(maximum)),
                              static_cast<int>(std::lround(defaultValue)),
-                             details.display_units.c_str());
+                             compactUnits(details.display_units).c_str());
 
     float skew = 1.0f;
     switch (details.value_scale)
@@ -192,10 +302,9 @@ mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& detai
         default: break;
     }
 
-    mpc::Param parameter = mpc::floatParam(
+    return mpc::floatParam(
         id.c_str(), displayName.c_str(), minimum, maximum, defaultValue,
-        details.display_units.c_str(), 2, skew);
-    return parameter;
+        compactUnits(details.display_units).c_str(), 2, skew);
 }
 
 } // namespace
@@ -218,90 +327,144 @@ public:
 
     AurixonPlugin() : mpc::Plugin(makeInfo())
     {
+        for (auto& slot : retiredSynths_)
+            slot.store(nullptr, std::memory_order_relaxed);
+
         const File contentDirectory(mpc::contentFolder());
         LoadSave::setDataDirectoryOverride(contentDirectory);
-        synth_ = std::make_unique<MpcHeadlessSynth>();
-        synth_->initEngine();
+        factoryPaths_.reserve(std::size(kFactoryPresets));
+        for (const FactoryPreset& preset : kFactoryPresets)
+            factoryPaths_.push_back(mpc::contentPath(preset.path));
+
+        try
+        {
+            synth_ = std::make_unique<MpcHeadlessSynth>();
+            synth_->initEngine();
+        }
+        catch (const std::bad_alloc&)
+        {
+            mpc::log("AURIXON: no memory for the synthesis engine.");
+            return;
+        }
+
         try
         {
             std::string error;
-            if (!synth_->loadFactoryInit(
-                    mpc::contentPath("Factory/Init/default.aurixon"), error))
+            if (!synth_->loadFactoryInit(factoryPaths_[0], error))
                 mpc::log("AURIXON: factory initialization state unavailable: %s", error.c_str());
         }
         catch (const std::bad_alloc&)
         {
             mpc::log("AURIXON: factory initialization state exceeded available memory; using engine defaults.");
-            synth_->initEngine();
+            try { synth_->initEngine(); } catch (const std::bad_alloc&) { }
         }
+        catch (const std::exception& error)
+        {
+            mpc::log("AURIXON: could not initialize factory state: %s", error.what());
+        }
+
         declareEngineParameters();
+        buildControlCaches();
         updateMacroParameterNames(*synth_);
         declareFactoryPresetParameter();
-        enableMpe();
         declareVisualizationParameters();
-        factoryStateDirty_.store(false, std::memory_order_relaxed);
-        factoryPresetRequested_.store(false, std::memory_order_relaxed);
+        // MPE parameters must stay last: the MPC's MPE extension and the
+        // generated MPE settings page look for them after all other parameters.
+        enableMpe();
+
+        lastNotified_.resize(static_cast<size_t>(numParams()));
+        for (int i = 0; i < numParams(); ++i)
+            lastNotified_[static_cast<size_t>(i)] = getNormalised(i);
+
+        writeManifestIfRequested();
+
+        loaderThread_ = std::thread([this] { loaderLoop(); });
+        traceLog("constructor done address=%p stop=%d", static_cast<void*>(this),
+                 loaderStop_.load(std::memory_order_relaxed) ? 1 : 0);
+    }
+
+    ~AurixonPlugin() override
+    {
+        traceLog("destructor address=%p", static_cast<void*>(this));
+        loaderStop_.store(true, std::memory_order_release);
+        if (loaderThread_.joinable())
+            loaderThread_.join();
+
+        drainRetired();
+        if (MpcHeadlessSynth* incoming = incomingSynth_.exchange(nullptr, std::memory_order_acq_rel))
+            delete incoming;
+        synth_.reset();
     }
 
     void prepare(double sampleRate, int) override
     {
-        sampleRate_ = std::max(1.0, sampleRate);
+        sampleRate_.store(std::max(1.0, sampleRate), std::memory_order_relaxed);
         applyEngineRate(*synth_);
-        if (stagedSynth_)
-            applyEngineRate(*stagedSynth_);
     }
 
     void reset() override
     {
-        if (stagedSynth_)
-        {
-            const bool restoredFactoryState = pendingFactoryState_;
-            retiredSynths_.push_back(std::move(synth_));
-            synth_ = std::move(stagedSynth_);
-            applyEngineRate(*synth_);
-            synchronizeParameters();
-            factoryStateDirty_.store(!restoredFactoryState, std::memory_order_relaxed);
-            factoryPresetRequested_.store(false, std::memory_order_relaxed);
-            pendingFactoryState_ = false;
-        }
+        applyIncomingSynth();
+        if (!synth_)
+            return;
 
         synth_->getEngine()->allSoundsOff();
-        synth_->setMpcMpe(mpe());
+        synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
         synth_->getEngine()->updateAllModulationSwitches();
-        if (macroNamesNeedDisplayUpdate_.exchange(false, std::memory_order_acq_rel))
-            requestDisplayUpdate();
         engineTime_ = 0.0;
-        nextGraphUpdate_ = 0.1;
+        graphTime_ = 0.0;
+        nextGraphUpdate_ = 0.0;
     }
 
     void parameterChanged(int index, float plainValue) override
     {
         if (index == factoryPresetParam_)
         {
-            selectedFactoryPreset_.store(
-                mpc::clamp(static_cast<int>(std::lround(plainValue)), 0,
-                           static_cast<int>(std::size(kFactoryPresets)) - 1),
-                std::memory_order_relaxed);
-            factoryPresetRequested_.store(true, std::memory_order_relaxed);
+            if (syncing_.load(std::memory_order_acquire))
+                return;
+            const int preset = mpc::clamp(
+                static_cast<int>(std::lround(plainValue)), 0,
+                static_cast<int>(std::size(kFactoryPresets)) - 1);
+            factoryRawPending_.store(true, std::memory_order_relaxed);
+            factoryRawIndex_.store(preset, std::memory_order_relaxed);
+            requestFactoryPreset(preset);
             return;
         }
 
-        if (index >= 0 && static_cast<size_t>(index) < controlNames_.size())
+        if (syncing_.load(std::memory_order_acquire) || !synth_ ||
+            index < 0 || static_cast<size_t>(index) >= controlNames_.size())
+            return;
+
+        parameterEpoch_.fetch_add(1, std::memory_order_release);
+        factoryRawPending_.store(false, std::memory_order_relaxed);
+        synth_->valueChanged(controlNames_[static_cast<size_t>(index)], toEngineValue(index, plainValue));
+        refreshRequested_.store(true, std::memory_order_relaxed);
+
+        if (static_cast<size_t>(index) < effectOnSlotIds_.size())
         {
-            synth_->valueChanged(controlNames_[static_cast<size_t>(index)], toEngineValue(index, plainValue));
-            factoryPresetRequested_.store(false, std::memory_order_relaxed);
-            factoryStateDirty_.store(true, std::memory_order_relaxed);
+            const int slotId = effectOnSlotIds_[static_cast<size_t>(index)];
+            if (slotId > 0 && plainValue >= 0.5f)
+                ensureEffectInChain(slotId);
         }
     }
 
     void process(mpc::ProcessContext& context) override
     {
+        applyIncomingSynth();
+        if (!synth_)
+            return;
+
         vital::SoundEngine* engine = synth_->getEngine();
-        synth_->setMpcMpe(mpe());
+        synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
         synth_->updateModulationChanges();
 
         if (context.transport.tempoValid && context.transport.bpm > 0.0)
             engine->setBpm(static_cast<float>(context.transport.bpm));
+
+        const bool transportDriven = context.transport.valid && context.transport.playing &&
+                                     context.transport.ppqValid && context.transport.bpm > 0.0;
+        if (transportDriven)
+            engineTime_ = context.transport.ppqPos * 60.0 / context.transport.bpm;
 
         int eventIndex = 0;
         int blockOffset = 0;
@@ -313,33 +476,72 @@ public:
             {
                 const mpc::MidiEvent& event = context.midi[eventIndex++];
                 if (event.sampleOffset >= blockOffset)
+                {
+                    updateActiveNotes(event);
                     synth_->dispatchMidi(event, event.sampleOffset - blockOffset);
+                }
             }
 
             engine->correctToTime(engineTime_);
             engine->process(count);
             copyOutput(context, blockOffset, count, engine);
 
-            engineTime_ += count / sampleRate_;
-            updateGraphParameters();
+            const double seconds = count / sampleRate_.load(std::memory_order_relaxed);
+            engineTime_ += seconds;
+            graphTime_ += seconds;
             blockOffset += count;
         }
+
+        const bool graphActive = context.transport.playing || activeNotes_.any();
+        if (refreshRequested_.exchange(false, std::memory_order_relaxed))
+            refreshRemaining_ = 3.0;
+        else if (graphActive)
+            refreshRemaining_ = std::max(refreshRemaining_, 0.5);
+
+        if (graphActive || refreshRemaining_ > 0.0)
+            updateGraphParameters();
+        refreshRemaining_ = std::max(0.0, refreshRemaining_ -
+            context.numFrames / sampleRate_.load(std::memory_order_relaxed));
     }
 
     void saveExtraState(std::vector<uint8_t>& out) override
     {
-        retiredSynths_.clear();
-        const int factoryPreset = selectedFactoryPreset_.load(std::memory_order_relaxed);
-        if (factoryPresetRequested_.load(std::memory_order_relaxed) ||
-            !factoryStateDirty_.load(std::memory_order_relaxed))
+        if (!synth_)
         {
-            if (writeFactoryPresetState(factoryPreset, out))
-                return;
-            mpc::log("AURIXON: factory preset content is missing; saving the current engine state.");
+            out.clear();
+            return;
         }
+        try
+        {
+            // The MPC preset builder sets every parameter to its default and
+            // then selects a factory preset, without running audio. In that
+            // one case write the original preset file into the chunk so the
+            // preset picks up the complete original sound (not only parameter
+            // values). Normal project saves always serialise the live engine.
+            const int rawIndex = factoryRawIndex_.load(std::memory_order_relaxed);
+            if (factoryRawPending_.load(std::memory_order_relaxed) &&
+                rawIndex >= 0 && rawIndex < static_cast<int>(factoryPaths_.size()) &&
+                controlsAreAtDefaults())
+            {
+                std::vector<uint8_t> raw;
+                if (mpc::readFile(factoryPaths_[static_cast<size_t>(rawIndex)], raw))
+                {
+                    out = std::move(raw);
+                    return;
+                }
+            }
 
-        const std::string state = synth_->saveStateForMpc().dump();
-        out.assign(state.begin(), state.end());
+            // Always save the sound that is actually loaded. The previous
+            // implementation wrote raw preset bytes before applying the preset,
+            // so a save could restore a different sound from the one on screen.
+            const std::string state = synth_->saveStateForMpc().dump();
+            out.assign(state.begin(), state.end());
+        }
+        catch (const std::exception& error)
+        {
+            mpc::log("AURIXON: could not save engine state: %s", error.what());
+            out.clear();
+        }
     }
 
     void loadExtraState(const uint8_t* data, size_t size) override
@@ -347,17 +549,17 @@ public:
         if (data == nullptr || size == 0)
             return;
 
-        retiredSynths_.clear();
-        retiredSynths_.reserve(retiredSynths_.size() + 1);
-        const std::string state(reinterpret_cast<const char*>(data), size);
-        auto candidate = std::make_unique<MpcHeadlessSynth>();
+        std::unique_ptr<MpcHeadlessSynth> candidate;
         try
         {
+            candidate = std::make_unique<MpcHeadlessSynth>();
+            const std::string state(reinterpret_cast<const char*>(data), size);
             if (!candidate->loadStateForMpc(state))
             {
                 mpc::log("AURIXON: saved engine state is not compatible; keeping the current sound.");
                 return;
             }
+            applyEngineRate(*candidate);
         }
         catch (const std::exception& error)
         {
@@ -365,13 +567,30 @@ public:
             return;
         }
 
-        applyEngineRate(*candidate);
-        pendingFactoryState_ = isFactoryPresetState(selectedFactoryPreset_.load(std::memory_order_relaxed), state);
-        updateMacroParameterNames(*candidate);
-        stagedSynth_ = std::move(candidate);
+        // This callback is made on the host's UI thread. Update the macro
+        // parameter names here, before the audio thread swaps the synth in.
+        const std::array<std::string, vital::kNumMacros> names = readMacroNames(*candidate);
+        const bool namesChanged = applyMacroNames(names);
+        if (namesChanged || factoryRawPending_.load(std::memory_order_relaxed))
+            requestDisplayUpdate();
+
+        cancelFactoryLoad();
+        publishIncoming(std::move(candidate));
     }
 
 private:
+    static constexpr int kNumOscillators = vital::kNumOscillators;
+    static constexpr int kNumLfos = vital::kNumLfos;
+    static constexpr int kNumFilters = vital::kNumFilters;
+
+    struct FilterGraphIndices
+    {
+        int cutoff = -1;
+        int resonance = -1;
+        int model = -1;
+        int style = -1;
+    };
+
     void declareEngineParameters()
     {
         const vital::control_map& controls = synth_->getControls();
@@ -389,183 +608,69 @@ private:
             mpc::log("AURIXON: the original engine exposed no automatable controls.");
     }
 
-    void updateMacroParameterNames(MpcHeadlessSynth& source)
+    void buildControlCaches()
     {
-        bool changed = false;
+        for (size_t i = 0; i < controlNames_.size(); ++i)
+            controlIndex_[controlNames_[i]] = static_cast<int>(i);
+
+        const vital::control_map& controls = synth_->getControls();
+        effectSlotControls_.reserve(kMaxEffectSlots);
+        for (int slot = 0; slot < kMaxEffectSlots; ++slot)
+        {
+            auto control = controls.find(vital::constants::effectSlotControlName(slot));
+            effectSlotControls_.push_back(control == controls.end() ? nullptr : control->second);
+        }
+
+        effectOnSlotIds_.assign(controlNames_.size(), 0);
+        for (int type = 0; type < kEffectTypes; ++type)
+        {
+            const std::string id = std::string(strings::kEffectOrder[type]) + "_on";
+            auto index = controlIndex_.find(id);
+            if (index != controlIndex_.end())
+                effectOnSlotIds_[static_cast<size_t>(index->second)] = type + 1;
+        }
+
+        pitchBendRangeParameter_ = controlIndexOr("-1", "pitch_bend_range");
+        oscFrameParameters_.reserve(kNumOscillators);
+        for (int oscillator = 0; oscillator < kNumOscillators; ++oscillator)
+        {
+            const std::string frame = "osc_" + std::to_string(oscillator + 1) + "_wave_frame";
+            oscFrameParameters_.push_back(controlIndexOr("-1", frame.c_str()));
+        }
+
+        filterGraphs_.reserve(kNumFilters);
+        for (int filter = 0; filter < kNumFilters; ++filter)
+        {
+            const std::string prefix = "filter_" + std::to_string(filter + 1) + "_";
+            FilterGraphIndices graph;
+            graph.cutoff = controlIndexOr("-1", (prefix + "cutoff").c_str());
+            graph.resonance = controlIndexOr("-1", (prefix + "resonance").c_str());
+            graph.model = controlIndexOr("-1", (prefix + "model").c_str());
+            graph.style = controlIndexOr("-1", (prefix + "style").c_str());
+            filterGraphs_.push_back(graph);
+        }
+
         for (int macro = 0; macro < vital::kNumMacros; ++macro)
         {
             const std::string id = "macro_control_" + std::to_string(macro + 1);
-            const auto control = std::find(controlNames_.begin(), controlNames_.end(), id);
-            if (control == controlNames_.end())
-                continue;
-
-            const size_t index = static_cast<size_t>(std::distance(controlNames_.begin(), control));
-            const std::string name = source.getMacroName(macro).toStdString();
-            if (params_[index].name != name)
-            {
-                params_[index].name = name;
-                changed = true;
-            }
+            macroParamIndices_.push_back(controlIndexOr("-1", id.c_str()));
         }
-
-        if (changed)
-            macroNamesNeedDisplayUpdate_.store(true, std::memory_order_release);
     }
 
-    void declareFactoryPresetParameter()
+    int controlIndexOr(const char* fallback, const char* id) const
     {
-        std::vector<std::string> names;
-        names.reserve(std::size(kFactoryPresets));
-        for (const FactoryPreset& preset : kFactoryPresets)
-            names.emplace_back(preset.name);
-
-        mpc::Param parameter = mpc::choiceParam(
-            "factory_preset", "Factory Preset", std::move(names), 0);
-        parameter.automatable = false;
-        factoryPresetParam_ = addParam(parameter);
-    }
-
-    int addVisualizationParameter(const std::string& id, const std::string& name)
-    {
-        mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), 0.0f, 1.0f, 0.5f);
-        parameter.automatable = false;
-        return addParam(parameter);
-    }
-
-    void declareVisualizationParameters()
-    {
-        for (int i = 0; i < 4; ++i)
-            lfoPlotParameters_.push_back(addVisualizationParameter(
-                "ui_lfo_plot_" + std::to_string(i + 1),
-                "LFO " + std::to_string(i + 1) + " Shape"));
-
-        constexpr int kNumOscillators = 5;
-        constexpr int kSurfaceSlices = 5;
-        oscWaveParameters_.reserve(kNumOscillators);
-        oscFrameParameters_.reserve(kNumOscillators);
-        oscSurfaceParameters_.resize(kNumOscillators);
-        for (int oscillator = 0; oscillator < kNumOscillators; ++oscillator)
+        auto found = controlIndex_.find(id);
+        if (found == controlIndex_.end())
         {
-            const std::string suffix = std::to_string(oscillator + 1);
-            oscWaveParameters_.push_back(addVisualizationParameter(
-                "ui_osc_wave_" + suffix, "OSC " + suffix + " Wave"));
-            const std::string frameControl = "osc_" + suffix + "_wave_frame";
-            const auto frame = std::find(controlNames_.begin(), controlNames_.end(), frameControl);
-            oscFrameParameters_.push_back(frame == controlNames_.end()
-                ? -1 : static_cast<int>(std::distance(controlNames_.begin(), frame)));
-
-            oscSurfaceParameters_[static_cast<size_t>(oscillator)].reserve(kSurfaceSlices);
-            for (int slice = 0; slice < kSurfaceSlices; ++slice)
-            {
-                const std::string id = "ui_osc_surface_" + suffix + "_" +
-                                       std::to_string(slice + 1);
-                const std::string name = "OSC " + suffix + " Surface " +
-                                         std::to_string(slice + 1);
-                oscSurfaceParameters_[static_cast<size_t>(oscillator)].push_back(
-                    addVisualizationParameter(id, name));
-            }
+            std::fprintf(stderr, "AURIXON: missing engine control %s\n", fallback);
+            return -1;
         }
+        return found->second;
     }
 
-    void updateGraphParameter(int index, float value)
+    float currentPitchBendRange() const
     {
-        if (std::abs(get(index) - value) <= 0.001f)
-            return;
-
-        set(index, value);
-        notifyHostParameterChanged(index);
-    }
-
-    void updateGraphParameters()
-    {
-        if (engineTime_ < nextGraphUpdate_)
-            return;
-
-        const float phase = static_cast<float>(std::fmod(engineTime_, 1.0));
-        for (size_t i = 0; i < lfoPlotParameters_.size(); ++i)
-        {
-            const float value = synth_->getLfoSource(static_cast<int>(i))->getValueAtPhase(phase);
-            updateGraphParameter(lfoPlotParameters_[i], graphValue(value));
-        }
-
-        for (size_t oscillator = 0; oscillator < oscWaveParameters_.size(); ++oscillator)
-        {
-            vital::Wavetable* wavetable = synth_->getWavetable(static_cast<int>(oscillator));
-            const vital::Wavetable::WavetableData* data =
-                wavetable == nullptr ? nullptr : wavetable->getAllActiveData();
-            if (data == nullptr || data->num_frames <= 0)
-                continue;
-
-            const int frameParameter = oscFrameParameters_[oscillator];
-            int currentFrame = 0;
-            if (frameParameter >= 0)
-            {
-                const mpc::Param& frameParam = param(frameParameter);
-                const float range = frameParam.max - frameParam.min;
-                const float normalized = range > 0.0f
-                    ? mpc::clamp((get(frameParameter) - frameParam.min) / range, 0.0f, 1.0f)
-                    : 0.0f;
-                currentFrame = static_cast<int>(std::lround(normalized * (data->num_frames - 1)));
-            }
-
-            updateGraphParameter(oscWaveParameters_[oscillator],
-                                 graphValue(sampleWavetable(wavetable, currentFrame, phase)));
-            for (size_t slice = 0; slice < oscSurfaceParameters_[oscillator].size(); ++slice)
-            {
-                const float position = static_cast<float>(slice) /
-                                       (oscSurfaceParameters_[oscillator].size() - 1);
-                const int surfaceFrame = static_cast<int>(
-                    std::lround(position * (data->num_frames - 1)));
-                updateGraphParameter(oscSurfaceParameters_[oscillator][slice],
-                                     graphValue(sampleWavetable(wavetable, surfaceFrame, phase)));
-            }
-        }
-        nextGraphUpdate_ = engineTime_ + (1.0 / 30.0);
-    }
-
-    static float sampleWavetable(vital::Wavetable* wavetable, int frame, float phase)
-    {
-        if (wavetable == nullptr)
-            return 0.0f;
-
-        const vital::Wavetable::WavetableData* data = wavetable->getAllActiveData();
-        if (data == nullptr || data->num_frames <= 0 || !data->wave_data)
-            return 0.0f;
-
-        frame = mpc::clamp(frame, 0, data->num_frames - 1);
-        const int sample = mpc::clamp(
-            static_cast<int>(phase * vital::Wavetable::kWaveformSize),
-            0, vital::Wavetable::kWaveformSize - 1);
-        return data->wave_data[frame][sample];
-    }
-
-    static float graphValue(float value)
-    {
-        return mpc::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f);
-    }
-
-    bool writeFactoryPresetState(int index, std::vector<uint8_t>& out) const
-    {
-        if (index < 0 || index >= static_cast<int>(std::size(kFactoryPresets)))
-            return false;
-
-        std::vector<uint8_t> data;
-        if (!mpc::readFile(mpc::contentPath(kFactoryPresets[index].path), data))
-            return false;
-        out = std::move(data);
-        return true;
-    }
-
-    bool isFactoryPresetState(int index, const std::string& state) const
-    {
-        if (index < 0 || index >= static_cast<int>(std::size(kFactoryPresets)))
-            return false;
-
-        std::vector<uint8_t> original;
-        if (!mpc::readFile(mpc::contentPath(kFactoryPresets[index].path), original))
-            return false;
-        return state.size() == original.size() &&
-               std::equal(state.begin(), state.end(), original.begin());
+        return pitchBendRangeParameter_ >= 0 ? get(pitchBendRangeParameter_) : 2.0f;
     }
 
     void addEngineParameter(const std::string& id, vital::Value* control)
@@ -596,11 +701,207 @@ private:
         mpc::Param parameter = makeParameter(id, details, currentValue, name);
         const int index = addParam(parameter);
         controlNames_.push_back(id);
+        controlPointers_.push_back(control);
         controlMinimums_.push_back(details.min);
         if (param(index).kind == mpc::Param::Kind::Choice)
             set(index, currentValue - details.min);
         else
             set(index, parameterValueFromEngine(index, currentValue));
+    }
+
+    std::array<std::string, vital::kNumMacros> readMacroNames(MpcHeadlessSynth& source) const
+    {
+        std::array<std::string, vital::kNumMacros> names;
+        for (int macro = 0; macro < vital::kNumMacros; ++macro)
+            names[static_cast<size_t>(macro)] =
+                macroNameOrDefault(source.getMacroName(macro).toStdString(), macro);
+        return names;
+    }
+
+    bool applyMacroNames(const std::array<std::string, vital::kNumMacros>& names)
+    {
+        bool changed = false;
+        for (int macro = 0; macro < vital::kNumMacros; ++macro)
+        {
+            const int index = macroParamIndices_[static_cast<size_t>(macro)];
+            if (index < 0 || static_cast<size_t>(index) >= params_.size())
+                continue;
+            if (params_[static_cast<size_t>(index)].name != names[static_cast<size_t>(macro)])
+            {
+                params_[static_cast<size_t>(index)].name = names[static_cast<size_t>(macro)];
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    void updateMacroParameterNames(MpcHeadlessSynth& source)
+    {
+        applyMacroNames(readMacroNames(source));
+    }
+
+    void declareFactoryPresetParameter()
+    {
+        std::vector<std::string> names;
+        names.reserve(std::size(kFactoryPresets));
+        for (const FactoryPreset& preset : kFactoryPresets)
+            names.emplace_back(preset.name);
+
+        mpc::Param parameter = mpc::choiceParam(
+            "factory_preset", "Preset", std::move(names), 0);
+        parameter.automatable = false;
+        factoryPresetParam_ = addParam(parameter);
+    }
+
+    int addVisualizationParameter(const std::string& id, const std::string& name)
+    {
+        mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), 0.0f, 1.0f, 0.5f);
+        parameter.automatable = false;
+        return addParam(parameter);
+    }
+
+    void declareVisualizationParameters()
+    {
+        for (int i = 0; i < kNumLfos; ++i)
+        {
+            lfoPlotParameters_.push_back(addVisualizationParameter(
+                "ui_lfo_plot_" + std::to_string(i + 1),
+                "LFO " + std::to_string(i + 1) + " Shape"));
+        }
+
+        for (int oscillator = 0; oscillator < kNumOscillators; ++oscillator)
+        {
+            oscWaveParameters_.push_back(addVisualizationParameter(
+                "ui_osc_wave_" + std::to_string(oscillator + 1),
+                "OSC " + std::to_string(oscillator + 1) + " Wave"));
+        }
+
+        for (int filter = 0; filter < kNumFilters; ++filter)
+        {
+            filterPlotParameters_.push_back(addVisualizationParameter(
+                "ui_filter_plot_" + std::to_string(filter + 1),
+                "Filter " + std::to_string(filter + 1) + " Response"));
+        }
+    }
+
+    void ensureEffectInChain(int slotId)
+    {
+        for (vital::Value* slot : effectSlotControls_)
+        {
+            if (slot != nullptr && std::lround(slot->value()) == slotId)
+                return;
+        }
+        for (vital::Value* slot : effectSlotControls_)
+        {
+            if (slot == nullptr)
+                continue;
+            if (std::lround(slot->value()) <= 0)
+            {
+                slot->set(static_cast<float>(slotId));
+                return;
+            }
+        }
+    }
+
+    void updateGraphParameter(int index, float value)
+    {
+        if (index < 0)
+            return;
+        if (std::abs(get(index) - value) <= 0.0005f)
+            return;
+
+        set(index, value);
+        notifyHostParameterChanged(index);
+    }
+
+    void updateGraphParameters()
+    {
+        if (graphTime_ < nextGraphUpdate_)
+            return;
+
+        const float phase = static_cast<float>(std::fmod(graphTime_ / kGraphPeriod, 1.0));
+        for (size_t i = 0; i < lfoPlotParameters_.size(); ++i)
+        {
+            LineGenerator* lfo = synth_->getLfoSource(static_cast<int>(i));
+            const float value = lfo == nullptr ? 0.0f : lfo->valueAtPhase(phase);
+            updateGraphParameter(lfoPlotParameters_[i], mpc::clamp(value, 0.0f, 1.0f));
+        }
+
+        for (size_t oscillator = 0; oscillator < oscWaveParameters_.size(); ++oscillator)
+        {
+            vital::Wavetable* wavetable = synth_->getWavetable(static_cast<int>(oscillator));
+            const vital::Wavetable::WavetableData* data =
+                wavetable == nullptr ? nullptr : wavetable->getAllData();
+            if (data == nullptr || data->num_frames <= 0 || !data->wave_data)
+                continue;
+
+            int currentFrame = 0;
+            const int frameParameter = oscFrameParameters_[oscillator];
+            if (frameParameter >= 0)
+            {
+                const mpc::Param& frame = param(frameParameter);
+                currentFrame = static_cast<int>(std::lround(mpc::clamp(get(frameParameter), frame.min, frame.max)));
+            }
+            updateGraphParameter(oscWaveParameters_[oscillator],
+                                 graphValue(sampleWavetable(data, currentFrame, phase)));
+        }
+
+        for (size_t filter = 0; filter < filterPlotParameters_.size(); ++filter)
+            updateGraphParameter(filterPlotParameters_[filter],
+                                 filterResponseValue(filterGraphs_[filter], phase));
+
+        nextGraphUpdate_ = graphTime_ + 1.0 / kGraphRate;
+    }
+
+    static float sampleWavetable(const vital::Wavetable::WavetableData* data, int frame, float phase)
+    {
+        if (data == nullptr || data->num_frames <= 0 || !data->wave_data)
+            return 0.0f;
+
+        frame = mpc::clamp(frame, 0, data->num_frames - 1);
+        const int sample = mpc::clamp(
+            static_cast<int>(phase * vital::Wavetable::kWaveformSize),
+            0, vital::Wavetable::kWaveformSize - 1);
+        return data->wave_data[frame][sample];
+    }
+
+    float filterResponseValue(const FilterGraphIndices& graph, float phase) const
+    {
+        const float cutoff = graph.cutoff >= 0 ? get(graph.cutoff) : 60.0f;
+        const float resonance = graph.resonance >= 0 ? get(graph.resonance) : 0.5f;
+        const int model = graph.model >= 0 ? static_cast<int>(std::lround(get(graph.model))) : 0;
+        const int style = graph.style >= 0 ? static_cast<int>(std::lround(get(graph.style))) : 0;
+        // Sweep the frequency axis logarithmically over the same two seconds
+        // as the Plotter history, giving a scrolling filter response curve.
+        const float frequency = 20.0f * std::pow(1000.0f, phase);
+        const float cutoffHz = 440.0f * std::pow(2.0f, (cutoff - 69.0f) / 12.0f);
+        const float w = frequency / std::max(cutoffHz, 20.0f);
+        const float w2 = w * w;
+        const float q = 0.55f + 9.0f * resonance * resonance;
+        const float denominator = std::sqrt((1.0f - w2) * (1.0f - w2) + (w / q) * (w / q));
+        float magnitude = 1.0f;
+
+        if (model == 6) // comb: soft periodic ripple around the cutoff
+            magnitude = 0.5f + 0.5f / (1.0f + w2) + 0.25f * std::cos(w * 2.5f);
+        else if (model == 7) // phaser: notches that track cutoff
+            magnitude = std::abs(1.0f - w2) / std::max(denominator, 0.001f);
+        else if (style == 2 || style == 3) // notch blend / notch spread
+            magnitude = std::abs(1.0f - w2) / std::max(denominator, 0.001f);
+        else if (style == 4) // band-pass / notch blend
+            magnitude = (w / q) / std::max(denominator, 0.001f);
+        else
+        {
+            magnitude = 1.0f / std::max(denominator, 0.001f);
+            if (style == 1)
+                magnitude *= magnitude;
+        }
+        const float decibels = 20.0f * std::log10(std::max(magnitude, 0.0001f));
+        return mpc::clamp(0.5f + decibels / 60.0f, 0.0f, 1.0f);
+    }
+
+    static float graphValue(float value)
+    {
+        return mpc::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f);
     }
 
     float parameterValueFromEngine(int index, float value) const
@@ -619,26 +920,266 @@ private:
         return value;
     }
 
-    void synchronizeParameters()
+    void synchronizeFromSynth()
+    {
+        if (!synth_)
+            return;
+        syncing_.store(true, std::memory_order_release);
+        for (size_t i = 0; i < controlPointers_.size(); ++i)
+        {
+            const vital::Value* control = controlPointers_[i];
+            if (control == nullptr)
+                continue;
+            const float value = control->value();
+            const mpc::Param& p = param(static_cast<int>(i));
+            set(static_cast<int>(i), p.kind == mpc::Param::Kind::Choice
+                ? value - controlMinimums_[i]
+                : parameterValueFromEngine(static_cast<int>(i), value));
+        }
+        syncing_.store(false, std::memory_order_release);
+    }
+
+    void rebindControls()
     {
         const vital::control_map& controls = synth_->getControls();
         for (size_t i = 0; i < controlNames_.size(); ++i)
         {
             auto control = controls.find(controlNames_[i]);
-            if (control != controls.end())
+            controlPointers_[i] = control == controls.end() ? nullptr : control->second;
+        }
+        for (int slot = 0; slot < kMaxEffectSlots; ++slot)
+        {
+            auto control = controls.find(vital::constants::effectSlotControlName(slot));
+            effectSlotControls_[static_cast<size_t>(slot)] = control == controls.end() ? nullptr : control->second;
+        }
+    }
+
+    void applyIncomingSynth()
+    {
+        MpcHeadlessSynth* incoming = incomingSynth_.exchange(nullptr, std::memory_order_acq_rel);
+        if (incoming == nullptr)
+            return;
+
+        MpcHeadlessSynth* old = synth_.release();
+        synth_.reset(incoming);
+        rebindControls();
+        applyEngineRate(*synth_);
+        synchronizeFromSynth();
+        synth_->getEngine()->allSoundsOff();
+        synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
+        synth_->getEngine()->updateAllModulationSwitches();
+        engineTime_ = 0.0;
+        graphTime_ = 0.0;
+        nextGraphUpdate_ = 0.0;
+        activeNotes_.reset();
+        refreshRequested_.store(false, std::memory_order_relaxed);
+        refreshRemaining_ = 0.0;
+        factoryRawPending_.store(false, std::memory_order_relaxed);
+        appliedSerial_.store(requestedSerial_.load(std::memory_order_acquire), std::memory_order_release);
+        retireSynth(old);
+    }
+
+    void publishIncoming(std::unique_ptr<MpcHeadlessSynth> candidate)
+    {
+        MpcHeadlessSynth* raw = candidate.release();
+        MpcHeadlessSynth* old = incomingSynth_.exchange(raw, std::memory_order_acq_rel);
+        delete old;
+    }
+
+    void retireSynth(MpcHeadlessSynth* synth)
+    {
+        if (synth == nullptr)
+            return;
+        for (auto& slot : retiredSynths_)
+        {
+            MpcHeadlessSynth* expected = nullptr;
+            if (slot.compare_exchange_strong(expected, synth, std::memory_order_acq_rel))
+                return;
+        }
+        // All retirement slots are occupied. Leaking an old engine is better
+        // than freeing it on the audio thread; the next drain will catch up.
+    }
+
+    void drainRetired()
+    {
+        for (auto& slot : retiredSynths_)
+        {
+            MpcHeadlessSynth* synth = slot.exchange(nullptr, std::memory_order_acq_rel);
+            delete synth;
+        }
+    }
+
+    void requestFactoryPreset(int preset)
+    {
+        traceLog("request preset=%d epoch=%llu", preset,
+                 static_cast<unsigned long long>(parameterEpoch_.load(std::memory_order_acquire)));
+        requestedFactory_.store(preset, std::memory_order_relaxed);
+        requestedSerial_.fetch_add(1, std::memory_order_release);
+    }
+
+    void cancelFactoryLoad()
+    {
+        requestedFactory_.store(-1, std::memory_order_relaxed);
+        requestedSerial_.fetch_add(1, std::memory_order_release);
+    }
+
+    std::unique_ptr<MpcHeadlessSynth> loadFactoryCandidate(int preset, uint64_t serial)
+    {
+        if (preset < 0 || preset >= static_cast<int>(factoryPaths_.size()))
+            return nullptr;
+        try
+        {
+            auto candidate = std::make_unique<MpcHeadlessSynth>();
+            std::string error;
+            if (!candidate->loadFactoryInit(factoryPaths_[static_cast<size_t>(preset)], error))
             {
-                const float value = control->second->value();
-                set(static_cast<int>(i), param(static_cast<int>(i)).kind == mpc::Param::Kind::Choice
-                    ? value - controlMinimums_[i]
-                    : parameterValueFromEngine(static_cast<int>(i), value));
+                traceLog("factory load failed preset=%d path=%s error=%s", preset,
+                         factoryPaths_[static_cast<size_t>(preset)].c_str(), error.c_str());
+                mpc::log("AURIXON: factory preset %d unavailable: %s", preset, error.c_str());
+                return nullptr;
+            }
+            if (requestedSerial_.load(std::memory_order_acquire) != serial)
+                return nullptr;
+            applyEngineRate(*candidate);
+            return candidate;
+        }
+        catch (const std::exception& error)
+        {
+            traceLog("factory load exception preset=%d error=%s", preset, error.what());
+            mpc::log("AURIXON: could not load factory preset %d: %s", preset, error.what());
+            return nullptr;
+        }
+    }
+
+    void loaderLoop()
+    {
+        uint64_t lastSerial = 0;
+        while (!loaderStop_.load(std::memory_order_acquire))
+        {
+            drainRetired();
+
+            const uint64_t serial = requestedSerial_.load(std::memory_order_acquire);
+            if (serial != lastSerial)
+            {
+                lastSerial = serial;
+                const int preset = requestedFactory_.load(std::memory_order_relaxed);
+                if (preset >= 0)
+                {
+                    // A real preset choice changes only this selector. A host
+                    // that is loading a chunk or sweeping parameters changes
+                    // other controls immediately; do not race it by loading a
+                    // factory preset underneath that state.
+                    const uint64_t epoch = parameterEpoch_.load(std::memory_order_acquire);
+                    traceLog("loader sleep preset=%d serial=%llu epoch=%llu", preset,
+                             static_cast<unsigned long long>(serial),
+                             static_cast<unsigned long long>(epoch));
+                    std::this_thread::sleep_for(std::chrono::milliseconds(140));
+                    if (loaderStop_.load(std::memory_order_acquire) ||
+                        requestedSerial_.load(std::memory_order_acquire) != serial ||
+                        parameterEpoch_.load(std::memory_order_acquire) != epoch)
+                    {
+                        traceLog("loader aborted preset=%d stop=%d serial=now %llu epoch=now %llu", preset,
+                                 loaderStop_.load(std::memory_order_relaxed) ? 1 : 0,
+                                 static_cast<unsigned long long>(requestedSerial_.load(std::memory_order_acquire)),
+                                 static_cast<unsigned long long>(parameterEpoch_.load(std::memory_order_acquire)));
+                        continue;
+                    }
+                    std::unique_ptr<MpcHeadlessSynth> candidate = loadFactoryCandidate(preset, serial);
+                    traceLog("loader candidate preset=%d ok=%d serial_now=%llu", preset, candidate ? 1 : 0,
+                             static_cast<unsigned long long>(requestedSerial_.load(std::memory_order_acquire)));
+                    if (candidate && requestedSerial_.load(std::memory_order_acquire) == serial)
+                    {
+                        const std::array<std::string, vital::kNumMacros> names = readMacroNames(*candidate);
+                        pendingNames_ = names;
+                        publishIncoming(std::move(candidate));
+
+                        // Wait until the audio thread has swapped the engine in
+                        // and synchronised the host parameters.
+                        for (int wait = 0; wait < 400 && !loaderStop_.load(std::memory_order_acquire); ++wait)
+                        {
+                            if (appliedSerial_.load(std::memory_order_acquire) == serial)
+                                break;
+                            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                        }
+
+                        if (appliedSerial_.load(std::memory_order_acquire) == serial)
+                        {
+                            traceLog("loader applied preset=%d", preset);
+                            const bool namesChanged = applyMacroNames(pendingNames_);
+                            notifyHostAfterLoad();
+                            refreshRequested_.store(true, std::memory_order_relaxed);
+                            if (namesChanged)
+                                requestDisplayUpdate();
+                        }
+                        else
+                            traceLog("loader not applied preset=%d applied=%llu", preset,
+                                     static_cast<unsigned long long>(appliedSerial_.load(std::memory_order_acquire)));
+                    }
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(12));
+        }
+    }
+
+    void notifyHostAfterLoad()
+    {
+        // The engine swap replaced all values in one step. Tell the host once
+        // about every parameter whose value differs from what it last saw.
+        const int count = std::min(numParams(), static_cast<int>(controlNames_.size()));
+        for (int i = 0; i < count; ++i)
+        {
+            const float normalised = getNormalised(i);
+            if (std::abs(normalised - lastNotified_[static_cast<size_t>(i)]) > 0.00001f)
+            {
+                notifyHostParameterChanged(i);
+                lastNotified_[static_cast<size_t>(i)] = normalised;
             }
         }
     }
 
+    bool controlsAreAtDefaults() const
+    {
+        const int count = std::min(numParams(), static_cast<int>(controlNames_.size()));
+        for (int i = 0; i < count; ++i)
+        {
+            const mpc::Param& p = param(i);
+            if (std::abs(get(i) - p.def) > 1.0e-4f)
+                return false;
+        }
+        return true;
+    }
+
+    void updateActiveNotes(const mpc::MidiEvent& event)
+    {
+        const uint8_t status = event.data[0] & 0xF0;
+        const int channel = event.data[0] & 0x0F;
+        const int note = event.data[1] & 0x7F;
+        if (status == 0x90 && event.data[2] != 0)
+            activeNotes_.set(static_cast<size_t>(channel * 128 + note));
+        else if (status == 0x80 || (status == 0x90 && event.data[2] == 0))
+            activeNotes_.reset(static_cast<size_t>(channel * 128 + note));
+        else if (status == 0xB0 && (event.data[1] == 120 || event.data[1] == 123))
+            activeNotes_.reset();
+    }
+
     void applyEngineRate(MpcHeadlessSynth& synth)
     {
-        synth.getEngine()->setSampleRate(static_cast<int>(sampleRate_));
+        synth.getEngine()->setSampleRate(static_cast<int>(sampleRate_.load(std::memory_order_relaxed)));
         synth.getEngine()->setBpm(120.0f);
+    }
+
+    void writeManifestIfRequested()
+    {
+        if (const char* manifestPath = std::getenv("AURIXON_PARAM_MANIFEST"))
+        {
+            if (FILE* manifest = std::fopen(manifestPath, "w"))
+            {
+                for (size_t i = 0; i < params_.size(); ++i)
+                    std::fprintf(manifest, "%zu\t%s\t%s\n", i, params_[i].id.c_str(),
+                                 params_[i].name.c_str());
+                std::fclose(manifest);
+            }
+        }
     }
 
     static void copyOutput(mpc::ProcessContext& context, int offset, int count,
@@ -649,35 +1190,55 @@ private:
         constexpr int stride = vital::poly_float::kSize;
         for (int i = 0; i < count; ++i)
         {
-        const float left = std::abs(samples[stride * i]) < 1.0e-30f
-            ? 0.0f : samples[stride * i];
-        const float right = std::abs(samples[stride * i + 1]) < 1.0e-30f
-            ? 0.0f : samples[stride * i + 1];
+            const float left = std::abs(samples[stride * i]) < 1.0e-30f
+                ? 0.0f : samples[stride * i];
+            const float right = std::abs(samples[stride * i + 1]) < 1.0e-30f
+                ? 0.0f : samples[stride * i + 1];
             if (context.numOutputs > 0)
-            context.outputs[0][offset + i] = left;
+                context.outputs[0][offset + i] = left;
             if (context.numOutputs > 1)
-            context.outputs[1][offset + i] = right;
+                context.outputs[1][offset + i] = right;
         }
     }
 
     std::unique_ptr<MpcHeadlessSynth> synth_;
-    std::unique_ptr<MpcHeadlessSynth> stagedSynth_;
-    std::vector<std::unique_ptr<MpcHeadlessSynth>> retiredSynths_;
+    std::atomic<MpcHeadlessSynth*> incomingSynth_ {nullptr};
+    std::array<std::atomic<MpcHeadlessSynth*>, 8> retiredSynths_;
+    std::thread loaderThread_;
+    std::atomic<bool> loaderStop_ {false};
+    std::atomic<int> requestedFactory_ {-1};
+    std::atomic<uint64_t> requestedSerial_ {0};
+    std::atomic<uint64_t> appliedSerial_ {0};
+    std::array<std::string, vital::kNumMacros> pendingNames_;
+
     std::vector<std::string> controlNames_;
+    std::vector<vital::Value*> controlPointers_;
     std::vector<float> controlMinimums_;
     std::vector<int> lfoPlotParameters_;
     std::vector<int> oscWaveParameters_;
+    std::vector<int> filterPlotParameters_;
     std::vector<int> oscFrameParameters_;
-    std::vector<std::vector<int>> oscSurfaceParameters_;
+    std::vector<FilterGraphIndices> filterGraphs_;
+    std::vector<int> macroParamIndices_;
+    std::vector<int> effectOnSlotIds_;
+    std::vector<vital::Value*> effectSlotControls_;
+    std::unordered_map<std::string, int> controlIndex_;
     std::unordered_map<std::string, int> displayNameCounts_;
+    std::vector<float> lastNotified_;
+    std::vector<std::string> factoryPaths_;
+
+    std::atomic<bool> syncing_ {false};
+    std::atomic<bool> factoryRawPending_ {false};
+    std::atomic<int> factoryRawIndex_ {-1};
+    std::atomic<uint64_t> parameterEpoch_ {0};
+    std::atomic<bool> refreshRequested_ {false};
+    std::bitset<2048> activeNotes_;
+    double refreshRemaining_ = 0.0;
     int factoryPresetParam_ = -1;
-    std::atomic<int> selectedFactoryPreset_ { 0 };
-    std::atomic<bool> factoryPresetRequested_ { false };
-    std::atomic<bool> factoryStateDirty_ { false };
-    std::atomic<bool> macroNamesNeedDisplayUpdate_ { false };
-    bool pendingFactoryState_ = false;
-    double sampleRate_ = 44100.0;
+    int pitchBendRangeParameter_ = -1;
+    std::atomic<double> sampleRate_ {44100.0};
     double engineTime_ = 0.0;
+    double graphTime_ = 0.0;
     double nextGraphUpdate_ = 0.0;
 };
 

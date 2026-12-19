@@ -120,8 +120,9 @@ class MidiManager : public MidiInputCallback {
     force_inline int upperMasterChannel() { return mpe_zone_layout_.getUpperZone().getMasterChannel() - 1; }
 
     void setMpeEnabled(bool enabled) { mpe_enabled_ = enabled; }
-    void setMpeSettings(bool enabled, bool upper_zone, int num_member_channels) {
+    void setMpeSettings(bool enabled, bool upper_zone, int num_member_channels, int bend_range = 48) {
       mpe_enabled_ = enabled;
+      mpe_bend_range_ = bend_range;
       if (upper_zone)
         mpe_zone_layout_.setUpperZone(num_member_channels);
       else
@@ -168,9 +169,9 @@ class MidiManager : public MidiInputCallback {
     int lsb_slide_values_[vital::kNumMidiChannels];
 
     bool mpe_enabled_;
+    int mpe_bend_range_;
     MPEZoneLayout mpe_zone_layout_;
     MidiRPNDetector rpn_detector_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MidiManager)
 };
-

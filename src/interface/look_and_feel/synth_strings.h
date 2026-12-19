@@ -20,46 +20,46 @@
 #include "synth_constants.h"
 
 namespace strings {
-  const std::string kOffOnNames[] = {
+  inline const std::string kOffOnNames[] = {
     "Off",
     "On"
   };
 
-  const std::string kWavetableDimensionNames[] = {
+  inline const std::string kWavetableDimensionNames[] = {
     "3D",
     "2D",
     "SP"
   };
 
-  const std::string kOversamplingNames[] = {
+  inline const std::string kOversamplingNames[] = {
     "1x",
     "2x",
     "4x",
     "8x"
   };
 
-  const std::string kDelayStyleNames[] = {
+  inline const std::string kDelayStyleNames[] = {
     "Mono",
     "Stereo",
     "Ping Pong",
     "Mid Ping Pong",
   };
 
-  const std::string kCompressorBandNames[] = {
+  inline const std::string kCompressorBandNames[] = {
     "Multiband",
     "Low Band",
     "High Band",
     "Single Band"
   };
 
-  const std::string kCompressorBandShortNames[] = {
+  inline const std::string kCompressorBandShortNames[] = {
     "Multiband",
     "Low Band",
     "High Band",
     "Single"
   };
 
-  const std::string kPresetStyleNames[] = {
+  inline const std::string kPresetStyleNames[] = {
     "Bass",
     "Lead",
     "Keys",
@@ -71,7 +71,7 @@ namespace strings {
     "Template",
   };
 
-  const std::string kUnisonStackNames[] = {
+  inline const std::string kUnisonStackNames[] = {
     "Unison",
     "Center Drop 12",
     "Center Drop 24",
@@ -85,7 +85,7 @@ namespace strings {
     "Odd Harmonics",
   };
 
-  const std::string kFilterStyleNames[] = {
+  inline const std::string kFilterStyleNames[] = {
     "12dB",
     "24dB",
     "Notch Blend",
@@ -93,12 +93,12 @@ namespace strings {
     "B/P/N"
   };
 
-  const std::string kDiodeStyleNames[] = {
+  inline const std::string kDiodeStyleNames[] = {
     "Low Shelf",
     "Low Cut"
   };
 
-  const std::string kCombStyleNames[] = {
+  inline const std::string kCombStyleNames[] = {
     "Low High Comb",
     "Low High Flange+",
     "Low High Flange-",
@@ -107,7 +107,7 @@ namespace strings {
     "Band Spread Flange-"
   };
 
-  const std::string kFrequencySyncNames[] = {
+  inline const std::string kFrequencySyncNames[] = {
     "Seconds",
     "Tempo",
     "Tempo Dotted",
@@ -115,7 +115,7 @@ namespace strings {
     "Keytrack"
   };
 
-  const std::string kDistortionTypeShortNames[] = {
+  inline const std::string kDistortionTypeShortNames[] = {
     "Soft Clip",
     "Hard Clip",
     "Lin Fold",
@@ -124,7 +124,7 @@ namespace strings {
     "Down Samp",
   };
 
-  const std::string kDistortionTypeNames[] = {
+  inline const std::string kDistortionTypeNames[] = {
     "Soft Clip",
     "Hard Clip",
     "Linear Fold",
@@ -133,13 +133,13 @@ namespace strings {
     "Down Sample",
   };
 
-  const std::string kDistortionFilterOrderNames[] = {
+  inline const std::string kDistortionFilterOrderNames[] = {
     "None",
     "Pre",
     "Post",
   };
 
-  const std::string kFilterModelNames[] = {
+  inline const std::string kFilterModelNames[] = {
     "Analog",
     "Dirty",
     "Ladder",
@@ -150,7 +150,7 @@ namespace strings {
     "Phaser",
   };
 
-  const std::string kPredefinedWaveformNames[] = {
+  inline const std::string kPredefinedWaveformNames[] = {
     "Sin",
     "Saturated Sin",
     "Triangle",
@@ -159,7 +159,7 @@ namespace strings {
     "Saw",
   };
 
-  const std::string kEffectOrder[] = {
+  inline const std::string kEffectOrder[] = {
     "chorus",
     "compressor",
     "delay",
@@ -171,7 +171,7 @@ namespace strings {
     "reverb"
   };
 
-  const std::string kRackTypeNames[] = {
+  inline const std::string kRackTypeNames[] = {
     "No Effect",
     "Ring Mod",
     "Freq Shift",
@@ -179,7 +179,7 @@ namespace strings {
     "Waveshaper"
   };
 
-  const std::string kArpShapeNames[] = {
+  inline const std::string kArpShapeNames[] = {
     "Up",
     "Down",
     "Up Down",
@@ -188,7 +188,7 @@ namespace strings {
     "As Played"
   };
 
-  const std::string kArpRateNames[] = {
+  inline const std::string kArpRateNames[] = {
     "1/4",
     "1/8",
     "1/16",
@@ -197,13 +197,13 @@ namespace strings {
     "1/16 T"
   };
 
-  const std::string kNoteNames[12] = {
+  inline const std::string kNoteNames[12] = {
     "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
   };
 
   // Scale lock masks. Each entry is the set of semitones above the root that
   // belong to the scale, so index 0 is the root itself.
-  const std::string kScaleNames[] = {
+  inline const std::string kScaleNames[] = {
     "Chromatic",
     "Major",
     "Natural Minor",
@@ -217,7 +217,7 @@ namespace strings {
     "Blues"
   };
 
-  const std::string kSyncedFrequencyNames[] = {
+  inline const std::string kSyncedFrequencyNames[] = {
     "Freeze",
     "32/1",
     "16/1",
@@ -233,17 +233,17 @@ namespace strings {
     "1/64",
   };
 
-  const std::string kStereoModeNames[vital::StereoEncoder::kNumStereoModes] = {
+  inline const std::string kStereoModeNames[vital::StereoEncoder::kNumStereoModes] = {
     "SPREAD",
     "ROTATE"
   };
 
-  const std::string kSmoothModeNames[] = {
+  inline const std::string kSmoothModeNames[] = {
     "FADE IN",
     "SMOOTH"
   };
 
-  const std::string kSyncShortNames[] = {
+  inline const std::string kSyncShortNames[] = {
     "Trigger",
     "Sync",
     "Envelope",
@@ -252,7 +252,7 @@ namespace strings {
     "Loop Hold",
   };
 
-  const std::string kSyncNames[] = {
+  inline const std::string kSyncNames[] = {
     "Trigger",
     "Sync",
     "Envelope",
@@ -261,21 +261,21 @@ namespace strings {
     "Loop Hold",
   };
 
-  const std::string kRandomShortNames[] = {
+  inline const std::string kRandomShortNames[] = {
     "Perlin",
     "S & H",
     "Sine",
     "Lorenz",
   };
 
-  const std::string kRandomNames[] = {
+  inline const std::string kRandomNames[] = {
     "Perlin",
     "Sample & Hold",
     "Sine Interpolate",
     "Lorenz Attractor",
   };
 
-  const std::string kPaintPatternNames[] = {
+  inline const std::string kPaintPatternNames[] = {
     "Step",
     "Half",
     "Down",
@@ -285,7 +285,7 @@ namespace strings {
     "Valley"
   };
 
-  const std::string kVoicePriorityNames[] = {
+  inline const std::string kVoicePriorityNames[] = {
     "Newest",
     "Oldest",
     "Highest",
@@ -293,27 +293,27 @@ namespace strings {
     "Round Robin"
   };
 
-  const std::string kVoiceOverrideNames[] = {
+  inline const std::string kVoiceOverrideNames[] = {
     "Kill",
     "Steal"
   };
 
-  const std::string kEqHighModeNames[] = {
+  inline const std::string kEqHighModeNames[] = {
     "Shelf",
     "Low Pass"
   };
 
-  const std::string kEqBandModeNames[] = {
+  inline const std::string kEqBandModeNames[] = {
     "Shelf",
     "Notch"
   };
 
-  const std::string kEqLowModeNames[] = {
+  inline const std::string kEqLowModeNames[] = {
     "Shelf",
     "High Pass"
   };
 
-  const std::string kDestinationNames[vital::constants::kNumVoiceDestinations] = {
+  inline const std::string kDestinationNames[vital::constants::kNumVoiceDestinations] = {
     "FILTER 1",
     "FILTER 2",
     "FILTER 1+2",
@@ -332,7 +332,7 @@ namespace strings {
     "FILTER 4"
   };
 
-  const std::string kDestinationMenuNames[vital::constants::kNumVoiceDestinations] = {
+  inline const std::string kDestinationMenuNames[vital::constants::kNumVoiceDestinations] = {
     "Filter 1",
     "Filter 2",
     "Filter 1+2",
@@ -351,7 +351,7 @@ namespace strings {
     "FILTER 4"
   };
 
-  const std::string kPhaseDistortionNames[] = {
+  inline const std::string kPhaseDistortionNames[] = {
     "None",
     "Sync",
     "Formant",
@@ -367,7 +367,7 @@ namespace strings {
     "RM <- Sample"
   };
 
-  const std::string kSpectralMorphNames[] = {
+  inline const std::string kSpectralMorphNames[] = {
     "None",
     "Vocode",
     "Formant Scale",
