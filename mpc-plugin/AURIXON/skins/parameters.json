@@ -1,5 +1,5 @@
 {
- "count": 1870,
+ "count": 1927,
  "mpe": true,
  "parameters": [
   {
@@ -44,7 +44,7 @@
    "min": -1,
    "max": 1,
    "default": 0,
-   "unit": " cents"
+   "unit": " ct"
   },
   {
    "index": 4,
@@ -22954,7 +22954,7 @@
    "min": -1,
    "max": 1,
    "default": 0,
-   "unit": " cents"
+   "unit": " ct"
   },
   {
    "index": 1827,
@@ -23183,6 +23183,72 @@
   },
   {
    "index": 1846,
+   "id": "ui_wt_plot",
+   "name": "Wavetable Editor Wave",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1847,
+   "id": "ui_wt_slice_1",
+   "name": "Wavetable Slice 1",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1848,
+   "id": "ui_wt_slice_2",
+   "name": "Wavetable Slice 2",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1849,
+   "id": "ui_wt_slice_3",
+   "name": "Wavetable Slice 3",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1850,
+   "id": "ui_wt_slice_4",
+   "name": "Wavetable Slice 4",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1851,
+   "id": "ui_wt_slice_5",
+   "name": "Wavetable Slice 5",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1852,
    "id": "ui_matrix_source_1",
    "name": "Mod 1 Source",
    "kind": "choice",
@@ -23232,7 +23298,7 @@
    "unit": ""
   },
   {
-   "index": 1847,
+   "index": 1853,
    "id": "ui_matrix_destination_1",
    "name": "Mod 1 Destination",
    "kind": "choice",
@@ -23444,7 +23510,7 @@
    "unit": ""
   },
   {
-   "index": 1848,
+   "index": 1854,
    "id": "ui_matrix_source_2",
    "name": "Mod 2 Source",
    "kind": "choice",
@@ -23494,7 +23560,7 @@
    "unit": ""
   },
   {
-   "index": 1849,
+   "index": 1855,
    "id": "ui_matrix_destination_2",
    "name": "Mod 2 Destination",
    "kind": "choice",
@@ -23706,7 +23772,7 @@
    "unit": ""
   },
   {
-   "index": 1850,
+   "index": 1856,
    "id": "ui_matrix_source_3",
    "name": "Mod 3 Source",
    "kind": "choice",
@@ -23756,7 +23822,7 @@
    "unit": ""
   },
   {
-   "index": 1851,
+   "index": 1857,
    "id": "ui_matrix_destination_3",
    "name": "Mod 3 Destination",
    "kind": "choice",
@@ -23968,7 +24034,7 @@
    "unit": ""
   },
   {
-   "index": 1852,
+   "index": 1858,
    "id": "ui_matrix_source_4",
    "name": "Mod 4 Source",
    "kind": "choice",
@@ -24018,7 +24084,7 @@
    "unit": ""
   },
   {
-   "index": 1853,
+   "index": 1859,
    "id": "ui_matrix_destination_4",
    "name": "Mod 4 Destination",
    "kind": "choice",
@@ -24230,7 +24296,7 @@
    "unit": ""
   },
   {
-   "index": 1854,
+   "index": 1860,
    "id": "ui_matrix_source_5",
    "name": "Mod 5 Source",
    "kind": "choice",
@@ -24280,7 +24346,7 @@
    "unit": ""
   },
   {
-   "index": 1855,
+   "index": 1861,
    "id": "ui_matrix_destination_5",
    "name": "Mod 5 Destination",
    "kind": "choice",
@@ -24492,7 +24558,7 @@
    "unit": ""
   },
   {
-   "index": 1856,
+   "index": 1862,
    "id": "ui_matrix_source_6",
    "name": "Mod 6 Source",
    "kind": "choice",
@@ -24542,7 +24608,7 @@
    "unit": ""
   },
   {
-   "index": 1857,
+   "index": 1863,
    "id": "ui_matrix_destination_6",
    "name": "Mod 6 Destination",
    "kind": "choice",
@@ -24754,7 +24820,7 @@
    "unit": ""
   },
   {
-   "index": 1858,
+   "index": 1864,
    "id": "ui_matrix_source_7",
    "name": "Mod 7 Source",
    "kind": "choice",
@@ -24804,7 +24870,7 @@
    "unit": ""
   },
   {
-   "index": 1859,
+   "index": 1865,
    "id": "ui_matrix_destination_7",
    "name": "Mod 7 Destination",
    "kind": "choice",
@@ -25016,7 +25082,7 @@
    "unit": ""
   },
   {
-   "index": 1860,
+   "index": 1866,
    "id": "ui_matrix_source_8",
    "name": "Mod 8 Source",
    "kind": "choice",
@@ -25066,7 +25132,7 @@
    "unit": ""
   },
   {
-   "index": 1861,
+   "index": 1867,
    "id": "ui_matrix_destination_8",
    "name": "Mod 8 Destination",
    "kind": "choice",
@@ -25278,7 +25344,748 @@
    "unit": ""
   },
   {
-   "index": 1862,
+   "index": 1868,
+   "id": "ui_voice_panel",
+   "name": "Voice Panel",
+   "kind": "choice",
+   "choices": [
+    "Home",
+    "Osc 1",
+    "Osc 2",
+    "Osc 3",
+    "Osc 4",
+    "Osc 5",
+    "Wavetable",
+    "Env 1",
+    "Env 2",
+    "Env 3",
+    "Env 4",
+    "Env 5",
+    "Env 6",
+    "Lfo 1",
+    "Lfo 2",
+    "Lfo 3",
+    "Lfo 4"
+   ],
+   "min": 0,
+   "max": 16,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1869,
+   "id": "ui_effects_panel",
+   "name": "Effects Panel",
+   "kind": "choice",
+   "choices": [
+    "Home",
+    "Chorus",
+    "Compressor",
+    "Delay",
+    "EQ",
+    "FX Filter",
+    "Distortion",
+    "Flanger",
+    "Phaser",
+    "Reverb"
+   ],
+   "min": 0,
+   "max": 9,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1870,
+   "id": "ui_advance_panel",
+   "name": "Advance Panel",
+   "kind": "choice",
+   "choices": [
+    "Home",
+    "Filter 1",
+    "Filter 2",
+    "Filter 3",
+    "Filter 4",
+    "Env 1-2",
+    "Env 3-4",
+    "Env 5-6",
+    "Lfo 1-2",
+    "Lfo 3-4",
+    "Lfo 5-6",
+    "Lfo 7-8",
+    "Random LFO",
+    "Arpeggiator",
+    "Sampler 1",
+    "Sampler 2",
+    "Sampler 3",
+    "LFO Editor",
+    "Tuning"
+   ],
+   "min": 0,
+   "max": 18,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1871,
+   "id": "ui_wt_osc",
+   "name": "Wavetable Oscillator",
+   "kind": "choice",
+   "choices": [
+    "Osc 1",
+    "Osc 2",
+    "Osc 3",
+    "Osc 4",
+    "Osc 5"
+   ],
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1872,
+   "id": "ui_wt_shape",
+   "name": "Wavetable Shape",
+   "kind": "choice",
+   "choices": [
+    "Sine",
+    "Saw",
+    "Square",
+    "Triangle",
+    "Noise",
+    "Custom"
+   ],
+   "min": 0,
+   "max": 5,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1873,
+   "id": "ui_wt_frame",
+   "name": "Wavetable Frame",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 255,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1874,
+   "id": "ui_wt_file",
+   "name": "Import Wavetable",
+   "kind": "choice",
+   "choices": [
+    "Current",
+    "Factory / COMB SWEEP",
+    "Factory / DIGITAL CRUSH",
+    "Factory / FM METAL",
+    "Factory / FM SWEEP",
+    "Factory / FORMANT VOWELS",
+    "Factory / GLASS BELL",
+    "Factory / HARMONIC SWEEP",
+    "Factory / NORMAL SHAPES",
+    "Factory / ORGAN",
+    "Factory / PHASE DISTORT",
+    "Factory / PWM SWEEP",
+    "Factory / RESO SWEEP",
+    "Factory / SYNC SWEEP",
+    "Factory / TONAL NOISE",
+    "Factory / VIRTUAL ANALOG",
+    "Factory / WAVEFOLD"
+   ],
+   "min": 0,
+   "max": 16,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1875,
+   "id": "ui_wt_point_1",
+   "name": "Wavetable Point 1",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1876,
+   "id": "ui_wt_point_2",
+   "name": "Wavetable Point 2",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1877,
+   "id": "ui_wt_point_3",
+   "name": "Wavetable Point 3",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1878,
+   "id": "ui_wt_point_4",
+   "name": "Wavetable Point 4",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1879,
+   "id": "ui_wt_point_5",
+   "name": "Wavetable Point 5",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1880,
+   "id": "ui_wt_point_6",
+   "name": "Wavetable Point 6",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1881,
+   "id": "ui_wt_point_7",
+   "name": "Wavetable Point 7",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1882,
+   "id": "ui_wt_point_8",
+   "name": "Wavetable Point 8",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1883,
+   "id": "ui_wt_point_9",
+   "name": "Wavetable Point 9",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1884,
+   "id": "ui_wt_point_10",
+   "name": "Wavetable Point 10",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1885,
+   "id": "ui_wt_point_11",
+   "name": "Wavetable Point 11",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1886,
+   "id": "ui_wt_point_12",
+   "name": "Wavetable Point 12",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1887,
+   "id": "ui_wt_point_13",
+   "name": "Wavetable Point 13",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1888,
+   "id": "ui_wt_point_14",
+   "name": "Wavetable Point 14",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1889,
+   "id": "ui_wt_point_15",
+   "name": "Wavetable Point 15",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1890,
+   "id": "ui_wt_point_16",
+   "name": "Wavetable Point 16",
+   "kind": "float",
+   "choices": [],
+   "min": -1,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1891,
+   "id": "ui_osc_count",
+   "name": "OSC Count",
+   "kind": "choice",
+   "choices": [
+    "1 Osc",
+    "2 Osc",
+    "3 Osc",
+    "4 Osc",
+    "5 Osc"
+   ],
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1892,
+   "id": "ui_osc_add",
+   "name": "Add OSC",
+   "kind": "choice",
+   "choices": [
+    "Idle",
+    "Add OSC"
+   ],
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1893,
+   "id": "ui_osc_delete",
+   "name": "Delete OSC",
+   "kind": "choice",
+   "choices": [
+    "Idle",
+    "Delete OSC"
+   ],
+   "min": 0,
+   "max": 1,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1894,
+   "id": "ui_lfo_editor_lfo",
+   "name": "LFO Editor Target",
+   "kind": "choice",
+   "choices": [
+    "LFO 1",
+    "LFO 2",
+    "LFO 3",
+    "LFO 4",
+    "LFO 5",
+    "LFO 6",
+    "LFO 7",
+    "LFO 8"
+   ],
+   "min": 0,
+   "max": 7,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1895,
+   "id": "ui_lfo_shape",
+   "name": "LFO Shape",
+   "kind": "choice",
+   "choices": [
+    "Sine",
+    "Triangle",
+    "Square",
+    "Saw Up",
+    "Saw Down",
+    "Custom"
+   ],
+   "min": 0,
+   "max": 5,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1896,
+   "id": "ui_lfo_file",
+   "name": "Import LFO Shape",
+   "kind": "choice",
+   "choices": [
+    "Current",
+    "Factory / 16 GATE",
+    "Factory / 16 HALF",
+    "Factory / 16 STEP UP",
+    "Factory / 2 HALF",
+    "Factory / 3 HALF",
+    "Factory / 4 GATE",
+    "Factory / 4 HALF",
+    "Factory / 4 OFFBEAT",
+    "Factory / 4 STEP DOWN",
+    "Factory / 4 STEP UP",
+    "Factory / 8 GATE",
+    "Factory / 8 HALF",
+    "Factory / 8 STEP DOWN",
+    "Factory / 8 STEP UP",
+    "Factory / 8 STEP WAVE",
+    "Factory / AD",
+    "Factory / AHR",
+    "Factory / CLAVE",
+    "Factory / DOWN",
+    "Factory / DUCK LONG",
+    "Factory / DUCKING",
+    "Factory / EXP FALL",
+    "Factory / EXP RISE",
+    "Factory / GLIDE 8",
+    "Factory / HALF SINE",
+    "Factory / HALF",
+    "Factory / LOG FALL",
+    "Factory / LOG RISE",
+    "Factory / PLUCK",
+    "Factory / PULSE 10",
+    "Factory / PULSE 5",
+    "Factory / PUMP 2",
+    "Factory / PUMP 4",
+    "Factory / PUMP 8",
+    "Factory / RANDOM 16",
+    "Factory / RANDOM 4",
+    "Factory / RANDOM 8",
+    "Factory / SIDECHAIN 1",
+    "Factory / SIDECHAIN 2",
+    "Factory / SINE 2",
+    "Factory / SINE 3",
+    "Factory / SINE FULL",
+    "Factory / SINE",
+    "Factory / SQUARE 25",
+    "Factory / SQUARE 75",
+    "Factory / TRAPEZOID",
+    "Factory / TRESILLO",
+    "Factory / TRIANGLE 2",
+    "Factory / TRIANGLE 3",
+    "Factory / TRIANGLE FULL",
+    "Factory / TRIANGLE",
+    "Factory / UP"
+   ],
+   "min": 0,
+   "max": 52,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1897,
+   "id": "ui_lfo_point_1",
+   "name": "LFO Point 1",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1898,
+   "id": "ui_lfo_point_2",
+   "name": "LFO Point 2",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1899,
+   "id": "ui_lfo_point_3",
+   "name": "LFO Point 3",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1900,
+   "id": "ui_lfo_point_4",
+   "name": "LFO Point 4",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1901,
+   "id": "ui_lfo_point_5",
+   "name": "LFO Point 5",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1902,
+   "id": "ui_lfo_point_6",
+   "name": "LFO Point 6",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1903,
+   "id": "ui_lfo_point_7",
+   "name": "LFO Point 7",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1904,
+   "id": "ui_lfo_point_8",
+   "name": "LFO Point 8",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1905,
+   "id": "ui_lfo_point_9",
+   "name": "LFO Point 9",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1906,
+   "id": "ui_lfo_point_10",
+   "name": "LFO Point 10",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1907,
+   "id": "ui_lfo_point_11",
+   "name": "LFO Point 11",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1908,
+   "id": "ui_lfo_point_12",
+   "name": "LFO Point 12",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1909,
+   "id": "ui_lfo_point_13",
+   "name": "LFO Point 13",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1910,
+   "id": "ui_lfo_point_14",
+   "name": "LFO Point 14",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1911,
+   "id": "ui_lfo_point_15",
+   "name": "LFO Point 15",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1912,
+   "id": "ui_lfo_point_16",
+   "name": "LFO Point 16",
+   "kind": "float",
+   "choices": [],
+   "min": 0,
+   "max": 1,
+   "default": 0.5,
+   "unit": ""
+  },
+  {
+   "index": 1913,
+   "id": "ui_sample_target",
+   "name": "Sample Target",
+   "kind": "choice",
+   "choices": [
+    "Sampler 1",
+    "Sampler 2",
+    "Sampler 3"
+   ],
+   "min": 0,
+   "max": 2,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1914,
+   "id": "ui_sample_file",
+   "name": "Load Sample",
+   "kind": "choice",
+   "choices": [
+    "None"
+   ],
+   "min": 0,
+   "max": 0,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1915,
+   "id": "ui_sf_file",
+   "name": "Load SoundFont",
+   "kind": "choice",
+   "choices": [
+    "None"
+   ],
+   "min": 0,
+   "max": 0,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1916,
+   "id": "ui_tuning_file",
+   "name": "Load Tuning",
+   "kind": "choice",
+   "choices": [
+    "None"
+   ],
+   "min": 0,
+   "max": 0,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1917,
+   "id": "ui_preset_page",
+   "name": "Preset File Page",
+   "kind": "choice",
+   "choices": [
+    "All files"
+   ],
+   "min": 0,
+   "max": 0,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1918,
+   "id": "ui_preset_action",
+   "name": "User Preset Action",
+   "kind": "choice",
+   "choices": [
+    "Idle",
+    "Save File",
+    "Save As New",
+    "Delete File",
+    "Rescan Files"
+   ],
+   "min": 0,
+   "max": 4,
+   "default": 0,
+   "unit": ""
+  },
+  {
+   "index": 1919,
    "id": "mpe_lock",
    "name": "MPE Parameter Lock",
    "kind": "bool",
@@ -25289,7 +26096,7 @@
    "unit": ""
   },
   {
-   "index": 1863,
+   "index": 1920,
    "id": "mpe_on",
    "name": "MPE On",
    "kind": "bool",
@@ -25300,7 +26107,7 @@
    "unit": ""
   },
   {
-   "index": 1864,
+   "index": 1921,
    "id": "mpe_zone",
    "name": "MPE Zone",
    "kind": "choice",
@@ -25314,7 +26121,7 @@
    "unit": ""
   },
   {
-   "index": 1865,
+   "index": 1922,
    "id": "mpe_channels",
    "name": "MPE Channels",
    "kind": "int",
@@ -25325,7 +26132,7 @@
    "unit": ""
   },
   {
-   "index": 1866,
+   "index": 1923,
    "id": "mpe_bend_range",
    "name": "MPE Bend Range",
    "kind": "int",
@@ -25336,7 +26143,7 @@
    "unit": "st"
   },
   {
-   "index": 1867,
+   "index": 1924,
    "id": "mpe_perf_lock",
    "name": "MPE Perf Param Lock",
    "kind": "bool",
@@ -25347,7 +26154,7 @@
    "unit": ""
   },
   {
-   "index": 1868,
+   "index": 1925,
    "id": "mpe_press_on",
    "name": "MPE Press On",
    "kind": "bool",
@@ -25358,7 +26165,7 @@
    "unit": ""
   },
   {
-   "index": 1869,
+   "index": 1926,
    "id": "mpe_slide_on",
    "name": "MPE Slide On",
    "kind": "bool",

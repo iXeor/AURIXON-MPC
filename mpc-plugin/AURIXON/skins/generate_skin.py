@@ -22,13 +22,16 @@ import subprocess
 
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-ACCENT = "#b5ff3b"
-TEXT = "#eef2ed"
-MUTED = "#a8b1a8"
-DIM = "#879287"
-PANEL = "#101410"
-PANEL_DARK = "#0c0f0c"
-EDGE = "#283128"
+ACCENT = "#b9a7ff"
+LIME = "#c8f56a"
+TEAL = "#63e6d2"
+TEXT = "#eef0f5"
+MUTED = "#9aa2b1"
+DIM = "#6f7787"
+PANEL = "#1a1d24"
+PANEL_DARK = "#14161b"
+EDGE = "#303542"
+BG = "#0e1015"
 FONT = "Roboto, Arial, sans-serif"
 
 SCREEN_W, SCREEN_H = 1280, 628
@@ -36,7 +39,7 @@ COL_X = [24, 272, 520, 768]
 ROW_Y = [98, 222, 346, 470]
 SLOT_W, SLOT_H = 232, 116
 
-FUNCTION_KEYS = ["VOICE", "FILTER", "MOD", "PLAY", "FX A", "FX B"]
+FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY", ""]
 FACTORY_PRESETS = [
     "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
     "Levels Lead", "Better Off Alone", "Animal Fire Lead", "Animal Pluck",
@@ -638,7 +641,7 @@ def svg_line(x1, y1, x2, y2, color=EDGE, width=1):
 def plot_grid(parts, x, y, w, h):
     for i in range(1, 5):
         yy = y + i * h / 5
-        parts.append(svg_line(x, yy, x + w, yy, "#1d241d"))
+        parts.append(svg_line(x, yy, x + w, yy, "#252a34"))
     for i in range(1, 9):
         xx = x + i * w / 9
         parts.append(svg_line(xx, y, xx, y + h, "#1a201a"))
@@ -661,24 +664,33 @@ def header_svg(parts, page):
         svg_line(126, 8, 126, 48, EDGE),
     ])
     left, right = 132, 712
-    cell = (right - left) / len(FUNCTION_KEYS)
-    for i, name in enumerate(FUNCTION_KEYS):
+    names = [name for name in FUNCTION_KEYS if name]
+    cell = (right - left) / len(names)
+    for i, name in enumerate(names):
         x = left + cell * (i + 0.5)
         color = ACCENT if i == fn else MUTED
         parts.append(svg_text("%.1f" % x, 36, name, 22, color, 700, "middle", 0.8))
         if i == fn:
             width = len(name) * 12 + 8
             parts.append(svg_rect("%.1f" % (x - width / 2), 50, width, 4, ACCENT, radius=2))
-    parts.append(svg_text(716, 36, "PRESET", 22, MUTED, 600, spacing=0.8))
+    parts.append(svg_rect(718, 7, 288, 42, "#1a1d24", EDGE, 1, 8))
+    parts.append(svg_text(734, 37, "‹", 26, MUTED, 600, "middle"))
+    parts.append(svg_text(992, 37, "›", 26, MUTED, 600, "middle"))
+    parts.append(svg_text(754, 24, "PRESET", 15, MUTED, 600, spacing=0.8))
     parts.append(svg_line(708, 12, 708, 44, EDGE))
-    parts.append(svg_text(24, 84, page["title"], 26, TEXT, 700, spacing=0.6))
+    if page.get("panel_index", 0) > 0:
+        parts.append(svg_rect(24, 46, 96, 48, "#1c241c", "#3d4455", 1, 8))
+        parts.append(svg_text(72, 77, "CLOSE", 22, ACCENT, 700, "middle"))
+        parts.append(svg_text(132, 84, page["title"], 26, TEXT, 700, spacing=0.6))
+    else:
+        parts.append(svg_text(24, 84, page["title"], 26, TEXT, 700, spacing=0.6))
 
 
 def local_tab_labels(parts, page):
     if not page.get("local_tabs"):
         return
     for i, ((x, y, w, h), label) in enumerate(zip(local_tab_positions(len(page["local_tabs"])), page["local_tabs"])):
-        parts.append(svg_text(x + w / 2, y + 31, label, 22, "#d6ddd6" if i == 0 else "#aab3aa", 600, "middle"))
+        parts.append(svg_text(x + w / 2, y + 31, label, 22, "#e4e7ee" if i == 0 else "#9aa2b1", 600, "middle"))
 
 
 def view_slot_cells(page):
@@ -696,7 +708,7 @@ def page_background(page):
         return voice_background(page)
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-        svg_rect(0, 0, 1280, 628, "#090b09"),
+        svg_rect(0, 0, 1280, 628, "#0e1015"),
     ]
     header_svg(parts, page)
     local_tab_labels(parts, page)
@@ -709,7 +721,7 @@ def page_background(page):
         if graph["kind"] == "plot":
             plot_grid(parts, gx + 6, gy + 30, gw - 12, gh - 36)
         else:
-            parts.append(svg_rect(gx + 6, gy + 30, gw - 12, gh - 36, "#0a0d0a", "#1d241d", 1, 4))
+            parts.append(svg_rect(gx + 6, gy + 30, gw - 12, gh - 36, "#15181e", "#252a34", 1, 4))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -717,7 +729,7 @@ def page_background(page):
 def voice_background(page):
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-        svg_rect(0, 0, 1280, 628, "#090b09"),
+        svg_rect(0, 0, 1280, 628, "#0e1015"),
     ]
     header_svg(parts, page)
     # The original Voice screen: macro rail | synth/oscillator card | envelope and LFO column.
@@ -749,34 +761,42 @@ def knob_svg(frame_count=64, size=64):
     radius = size * 0.43
     for frame in range(frame_count):
         yoff = frame * size
-        angle = math.radians(-135 + frame / (frame_count - 1) * 270)
+        start_angle = math.radians(-135)
+        angle = start_angle + frame / (frame_count - 1) * math.radians(270)
         pointer_x = cx + math.cos(angle) * (size * 0.25)
         pointer_y = cy + math.sin(angle) * (size * 0.25) + yoff
         parts.extend([
-            '<circle cx="%s" cy="%s" r="%s" fill="#12151a" stroke="#39423a" stroke-width="2"/>'
+            '<circle cx="%s" cy="%s" r="%s" fill="#161920" stroke="#3d4455" stroke-width="2"/>'
             % (cx, cy + yoff, radius + 2),
-            '<circle cx="%s" cy="%s" r="%s" fill="#1b211b" stroke="#4c584c" stroke-width="1.5"/>'
+            '<circle cx="%s" cy="%s" r="%s" fill="#222631" stroke="#566078" stroke-width="1.5"/>'
             % (cx, cy + yoff, radius - 3),
-            '<path d="M%s %s A%s %s 0 0 1 %s %s" fill="none" stroke="%s" stroke-width="2.5" opacity=".85"/>'
-            % (cx, cy - radius + 2 + yoff, radius - 2, radius - 2,
-               cx + (radius - 2) * math.cos(math.radians(45)),
-               cy + (radius - 2) * math.sin(math.radians(45)) + yoff, ACCENT),
-            '<circle cx="%.1f" cy="%.1f" r="2.6" fill="#eef2ed"/>' % (pointer_x, pointer_y),
         ])
+        if frame > 0:
+            arc_radius = radius - 4
+            sx = cx + math.cos(start_angle) * arc_radius
+            sy = cy + math.sin(start_angle) * arc_radius + yoff
+            ex = cx + math.cos(angle) * arc_radius
+            ey = cy + math.sin(angle) * arc_radius + yoff
+            large = 1 if angle - start_angle > math.pi else 0
+            parts.append(
+                '<path d="M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f" fill="none" stroke="%s" '
+                'stroke-width="3.2" stroke-linecap="round" opacity=".95"/>'
+                % (sx, sy, arc_radius, arc_radius, large, ex, ey, ACCENT))
+        parts.append('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#eef0f5"/>' % (pointer_x, pointer_y))
     parts.append("</svg>")
     return "".join(parts)
 
 
 def switch_svg(on):
-    color = ACCENT if on else "#737b73"
+    color = ACCENT if on else "#8790a3"
     x = 58 if on else 18
     text_x = 26 if on else 62
     label = "ON" if on else "OFF"
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="48" viewBox="0 0 88 48">'
-        '<rect x="1" y="1" width="86" height="46" rx="23" fill="#171b17" stroke="#3b453b" stroke-width="2"/>'
+        '<rect x="1" y="1" width="86" height="46" rx="23" fill="#1a1d24" stroke="#3d4455" stroke-width="2"/>'
         '<circle cx="%d" cy="24" r="14" fill="%s"/>' % (x, color)
-        + '<text x="%d" y="30" fill="#eef2ed" font-family="%s" font-size="18" font-weight="700" '
+        + '<text x="%d" y="30" fill="#eef0f5" font-family="%s" font-size="18" font-weight="700" '
           'text-anchor="middle">%s</text>' % (text_x, FONT, label)
         + '</svg>'
     )
@@ -787,15 +807,24 @@ def local_tab_svg(on):
     if on:
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
-            '<rect x="3" y="3" width="%d" height="%d" rx="8" fill="#b5ff3b" fill-opacity="0.10"/>'
-            '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#b5ff3b"/>'
+            '<rect x="3" y="3" width="%d" height="%d" rx="8" fill="#b9a7ff" fill-opacity="0.10"/>'
+            '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#b9a7ff"/>'
             '</svg>' % (width, height, width, height, width - 6, height - 6, width - 20)
         )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
-        '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#2a312a"/>'
+        '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#303542"/>'
         '</svg>' % (width, height, width, height, width - 20)
     )
+
+
+def param_tab_svg(on):
+    if on:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
+                '<rect x="3" y="3" width="42" height="42" rx="8" fill="#b9a7ff" fill-opacity="0.10"/>'
+                '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#b9a7ff"/></svg>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
+            '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#303542"/></svg>')
 
 
 def write_svg(name, content):
@@ -856,16 +885,17 @@ def label_entry_data(handle, label_type, font_size, colour, justification="left 
 
 
 def bounds_data(x, y, w, h, focus="Yes", invalid="Hide", when="Always", gate=None):
+    gates = [] if gate is None else ([gate] if isinstance(gate, str) else list(gate))
     data = {
-        "version": 2 if gate else 1,
+        "version": 2 if gates else 1,
         "acceptsHWFocus": focus,
         "showWhenDataModelInvalid": invalid,
         "whenVisible": when,
         "boundsType": "Absolute",
         "bounds": "%d %d %d %d" % (x, y, w, h),
     }
-    if gate:
-        data["additionalInvalidatingHandles"] = [gate]
+    if gates:
+        data["additionalInvalidatingHandles"] = gates
     return data
 
 
@@ -879,10 +909,10 @@ def simple_entry(name, kind, data, bounds, focus="No", invalid="Hide", when="Alw
     }
 
 
-def image_entry(name, filename, bounds):
+def image_entry(name, filename, bounds, gate=None):
     return simple_entry(name, "Image", {
         "version": 2, "imageType": "Regular", "colour": "0", "image": filename,
-    }, bounds, focus="No", invalid="Show")
+    }, bounds, focus="No", invalid="Show", gate=gate)
 
 
 def focus_entry(w, h):
@@ -933,11 +963,11 @@ def overlay_actions(overlay):
 
 
 def make_knob_component(width, height, knob_size, knob_image, name_bounds, value_bounds,
-                        raw_name=False, menu=False):
+                        raw_name=False, menu=False, show_value=True):
     knob_x = (width - knob_size) // 2
-    knob_y = 42 if height == SLOT_H else (26 if height == 110 else (4 if height == 62 else 24))
+    knob_y = 42 if height == SLOT_H else (26 if height == 110 else (4 if height == 62 else (22 if height == 92 else 24)))
     if width == 168:
-        knob_x, knob_y = 2, 4
+        knob_x, knob_y = 108, 3
     elif width == SLOT_W:
         knob_x, knob_y = 10, 42
     knob_bounds = (knob_x, knob_y, knob_size, knob_size)
@@ -946,10 +976,11 @@ def make_knob_component(width, height, knob_size, knob_image, name_bounds, value
         focus_entry(width, height),
         simple_entry("name", "Label", label_entry_data(name_handle, "Name", 22, "ffa8b1a8"),
                      name_bounds),
-        simple_entry("value", "Label", label_entry_data("Data", "Value", 22, "ffeef2ed"),
-                     value_bounds),
         simple_entry("knob", "Knob", knob_data(knob_image), knob_bounds),
     ]
+    if show_value:
+        children.insert(2, simple_entry("value", "Label", label_entry_data("Data", "Value", 22, "ffeef2ed"),
+                                        value_bounds))
     return component(overlay_actions("menu_overlay" if menu else "knob_overlay"), children)
 
 
@@ -979,7 +1010,7 @@ def slot_definitions():
                                               (10, 46, 88, 48))),
         # Original macro rail
         ("rail_knob", make_knob_component(168, 62, 56, "aurixon-knob-56.png",
-                                          (62, 3, 104, 26), (62, 29, 104, 28), raw_name=True)),
+                                          (2, 4, 102, 26), (2, 30, 102, 28), raw_name=True)),
         # Centre oscillator card
         ("compact_knob", make_knob_component(108, 110, 56, "aurixon-knob-56.png",
                                              (2, 0, 104, 26), (2, 82, 104, 26))),
@@ -1039,40 +1070,42 @@ def slot_entry(param_id, label, x, y, w, h, family="grid", raw_name=False, gate=
     }
 
 
-def local_button_entry(index, count, x, y, w, h):
+def local_button_entry(index, count, x, y, w, h, gate=None):
     return simple_entry("local tab %d" % (index + 1), "Button", {
         "version": 2, "onImage": "localtab-on.png", "offImage": "localtab-off.png",
         "buttonId": index, "numButtonsInGroup": count,
         "handleName": "Local/%d/view" % count, "gestureBehaviour": "Instant",
-    }, (x, y, w, h), focus="Yes", invalid="Show")
+    }, (x, y, w, h), focus="Yes", invalid="Show", gate=gate)
 
 
-def plot_entry(name, param_id, bounds):
-    colour = "ffb5ff3b"
+def plot_entry(name, param_id, bounds, gate=None):
+    colour = "ff63e6d2" if ("lfo" in name.lower() or "lfo" in param_id.lower()) else "ffb9a7ff"
+    fill = "3063e6d2" if colour == "ff63e6d2" else "33b9a7ff"
+    clear = "0063e6d2" if colour == "ff63e6d2" else "00b9a7ff"
     return simple_entry(name, "Plotter", {
         "version": 2, "backgroundColour": "00000000", "drawLine": True,
         "lineDirection": "Right", "tightClip": True,
         "lineColourStart": colour, "lineColourEnd": colour, "horizLineGradient": False,
-        "lineWidth": 2.4, "fillColourStart": "30b5ff3b", "fillColourEnd": "00b5ff3b",
+        "lineWidth": 2.4, "fillColourStart": fill, "fillColourEnd": clear,
         "horizFillGradient": False, "fillZero": 0.5,
         "dataHandle": "Parameter %d" % param_index(param_id),
         "dataMin": 0.0, "dataMax": 1.0, "drawHistory": True,
         "historyDirection": "Left", "historyColour1": colour,
-        "historyColour2": "00b5ff3b", "historyTime": 2.0, "historySkipFrames": 1,
-    }, bounds, focus="No", invalid="Hide")
+        "historyColour2": clear, "historyTime": 2.0, "historySkipFrames": 1,
+    }, bounds, focus="No", invalid="Hide", gate=gate)
 
 
 def envelope_data(handles, name, compact=False):
     return {
         "version": 1, "envelopeType": "ADSR", "envelopeStyle": "WithoutHeader",
-        "envelopeName": name, "backgroundColour": "ff0a0d0a", "scaleColour": "ff263026",
-        "lineColour": "ffb5ff3b", "fillColour": "30b5ff3b", "highlightColour": "ffffffff",
+        "envelopeName": name, "backgroundColour": "ff15181e", "scaleColour": "ff2c303b",
+        "lineColour": "ff63e6d2", "fillColour": "3063e6d2", "highlightColour": "ffffffff",
         "lineWidth": 2, "handleWidth": 12 if compact else 14, "handleHeight": 9 if compact else 10,
-        "handleShape": "Circle", "handleLineWidth": 2, "handleLineColour": "ffb5ff3b",
-        "handleFillColour": "ff101410", "handleTextColour": "ffffffff",
+        "handleShape": "Circle", "handleLineWidth": 2, "handleLineColour": "ff63e6d2",
+        "handleFillColour": "ff15181e", "handleTextColour": "ffffffff",
         "handleLineWidthOnPressed": 2, "handleLineColourOnPressed": "ffffffff",
-        "handleFillColourOnPressed": "ffb5ff3b", "handleTextColourOnPressed": "ffffffff",
-        "handleArrowLineColourOnPressed": "ffffffff", "handleArrowFillColourOnPressed": "ffb5ff3b",
+        "handleFillColourOnPressed": "ff63e6d2", "handleTextColourOnPressed": "ffffffff",
+        "handleArrowLineColourOnPressed": "ffffffff", "handleArrowFillColourOnPressed": "ff63e6d2",
         "attackHandle": "Parameter %d" % param_index(handles[0]),
         "decayHandle": "Parameter %d" % param_index(handles[1]),
         "sustainHandle": "Parameter %d" % param_index(handles[2]),
@@ -1151,6 +1184,97 @@ def voice_entries_and_bg(page):
 
 
 def build():
+    # ---- original-style VOICE home (no macro rail; one OSC/ENV/LFO at a time)
+    def voice_home_bg():
+        pg = {"fn": 0, "title": "VOICE / PERFORMANCE", "panel_index": 0}
+        parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+                 svg_rect(0, 0, 1280, 628, BG)]
+        header_svg(parts, pg)
+        parts.extend([
+            svg_rect(24, 90, 600, 504, PANEL_DARK, EDGE, 1, 8),
+            svg_rect(640, 90, 360, 302, PANEL_DARK, EDGE, 1, 8),
+            svg_rect(640, 398, 360, 200, PANEL_DARK, EDGE, 1, 8),
+            svg_text(40, 124, "OSCILLATOR", 24, TEXT, 700, spacing=0.8),
+            svg_text(654, 124, "ENV", 24, TEXT, 700, spacing=0.8),
+            svg_text(654, 430, "LFO", 24, TEXT, 700, spacing=0.8),
+            svg_rect(40, 148, 568, 170, PANEL, EDGE, 1, 6),
+            svg_rect(648, 146, 344, 108, PANEL, EDGE, 1, 6),
+            svg_rect(648, 448, 344, 60, PANEL, EDGE, 1, 6),
+            svg_text(410, 304, "TAP GRAPH TO EDIT WAVETABLE", 22, MUTED, 600, "middle"),
+        ])
+        plot_grid(parts, 40, 152, 568, 166)
+        plot_grid(parts, 650, 450, 340, 56)
+        for index in range(5):
+            parts.append(svg_text(360 + index * 52 + 26, 130, "OSC%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+        for index in range(6):
+            parts.append(svg_text(712 + index * 48 + 24, 126, "E%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+        for index in range(4):
+            parts.append(svg_text(786 + index * 52 + 26, 432, "LFO%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+        parts.append("</svg>")
+        return "".join(parts)
+
+    def voice_home_controls(handle, idx, count, gate):
+        controls = [image_entry("skin-background", "bg-%d-%d.png" % (0, idx), (0, 0, 1280, 628), gate=gate),
+                    simple_entry("preset-display", "Label", {
+                        "version": 1, "textStyle": text_style(22, "ffeef0f5"), "type": "Value",
+                        "handleName": param_handle("factory_preset"),
+                    }, (814, 12, 186, 32), gate=gate)]
+        for index in range(5):
+            controls.append(param_tab_button(360 + index * 52, 96, 52, 48, "ui_wt_osc", index, 5, gate))
+        controls.append(hit_button(40, 148, 568, 170, handle, 6, count, gate, "graph edit"))
+        layout = [
+            [("osc_%d_level" % n, "Level"), ("osc_%d_pan" % n, "Pan"), ("osc_%d_tune" % n, "Tune"),
+             ("osc_%d_transpose" % n, "Transpose"), ("osc_%d_on" % n, "Power")] for n in range(1, 6)
+        ]
+        for index, entries in enumerate(layout):
+            osc_gate = [gate, "IndexedEnabling/%d/5/%s" % (index, param_handle("ui_wt_osc"))]
+            controls.append(plot_entry("home-osc-%d" % (index + 1), "ui_osc_wave_%d" % (index + 1),
+                                       (40, 152, 568, 166), gate=osc_gate))
+            row2 = [
+                ("osc_%d_wave_frame" % (index + 1), "Frame"),
+                ("osc_%d_unison_voices" % (index + 1), "Unison"),
+                ("osc_%d_unison_detune" % (index + 1), "Detune"),
+                ("osc_%d_distortion_amount" % (index + 1), "Distort"),
+                ("osc_%d_spectral_morph_amount" % (index + 1), "Morph"),
+            ]
+            for row, row_entries in enumerate([entries, row2]):
+                for col, (param_id, label) in enumerate(row_entries):
+                    controls.append(slot_entry(param_id, label, 36 + col * 116, 330 + row * 114,
+                                               108, 110, family="compact", gate=osc_gate))
+        env_labels = ["Dly", "Hld", "Atk", "Dec", "Sus", "Rel"]
+        env_keys = ["delay", "hold", "attack", "decay", "sustain", "release"]
+        for index in range(6):
+            env_gate = [gate, "IndexedEnabling/%d/6/Local/6/envTab" % index]
+            controls.append(hit_button(712 + index * 48, 94, 48, 48, "Local/6/envTab", index, 6, gate, "env tab"))
+            controls.append(simple_entry("home-env-%d" % (index + 1), "Envelope",
+                                         envelope_data(["env_%d_%s" % (index + 1, k) for k in ("attack", "decay", "sustain", "release")],
+                                                       "ENV %d" % (index + 1), compact=True),
+                                         (650, 148, 340, 104), focus="Yes", invalid="Hide", gate=env_gate))
+            for knob, (key, label) in enumerate(zip(env_keys, env_labels)):
+                controls.append(slot_entry("env_%d_%s" % (index + 1, key), label,
+                                           640 + knob * 60, 260, 60, 92, family="tiny", gate=env_gate))
+        for index in range(4):
+            lfo_gate = [gate, "IndexedEnabling/%d/4/Local/4/lfoTab" % index]
+            controls.append(hit_button(786 + index * 52, 400, 52, 48, "Local/4/lfoTab", index, 4, gate, "lfo tab"))
+            controls.append(plot_entry("home-lfo-%d" % (index + 1), "ui_lfo_plot_%d" % (index + 1),
+                                       (650, 450, 340, 56), gate=lfo_gate))
+            for knob, (param_id, label) in enumerate([
+                    ("lfo_%d_frequency" % (index + 1), "Rate"), ("lfo_%d_sync" % (index + 1), "Sync"),
+                    ("lfo_%d_tempo" % (index + 1), "Tempo"), ("lfo_%d_fade_time" % (index + 1), "Fade In")]):
+                controls.append(slot_entry(param_id, label, 654 + knob * 84, 508, 80, 94,
+                                           family="mini", gate=lfo_gate))
+        return controls
+
+    # Extend the local component library with 60 px ENV knobs and a top master.
+    base_slots = slot_definitions
+    def slot_definitions():
+        defs = base_slots()
+        defs.append(("tiny_knob", make_knob_component(60, 92, 48, "aurixon-knob-48.png",
+                                                       (0, 0, 60, 22), (0, 70, 60, 22), show_value=False)))
+        defs.append(("tiny_menu", make_knob_component(60, 92, 48, "aurixon-knob-48.png",
+                                                       (0, 0, 60, 22), (0, 70, 60, 22), menu=True, show_value=False)))
+        return defs
+
     pages = assign_function_keys(build_pages())
     validate_pages(pages)
 
@@ -1302,6 +1426,838 @@ def build():
     for name, svg in art.items():
         write_svg(name, svg)
     return pages, art, sizes
+
+
+# ===========================================================================
+# Touch paged control surface (VOICE / EFFECTS / MATRIX / ADVANCE / LEGACY)
+# ===========================================================================
+
+
+def param_handle(param_id):
+    return "Parameter %d" % param_index(param_id)
+
+
+def panel_gate(handle, index, count):
+    return "IndexedEnabling/%d/%d/%s" % (index, count, handle)
+
+
+def hit_button(x, y, w, h, handle, button_id, count, gate=None, name="hit"):
+    return simple_entry(name, "Button", {
+        "version": 2, "onImage": "hit.png", "offImage": "hit.png",
+        "buttonId": button_id, "numButtonsInGroup": count,
+        "handleName": handle, "gestureBehaviour": "Instant",
+    }, (x, y, w, h), focus="Yes", invalid="Hide", gate=gate)
+
+
+def param_tab_button(x, y, w, h, param_id, button_id, count, gate=None):
+    return simple_entry("param tab", "Button", {
+        "version": 2, "onImage": "ptab-on.png", "offImage": "ptab-off.png",
+        "buttonId": button_id, "numButtonsInGroup": count,
+        "handleName": param_handle(param_id), "gestureBehaviour": "Instant",
+    }, (x, y, w, h), focus="Yes", invalid="Hide", gate=gate)
+
+
+def slider_entry(name, param_id, bounds, gate=None, bipolar=False, vertical=True):
+    return simple_entry(name, "Slider", {
+        "version": 2, "sliderType": "ColourBar",
+        "direction": "Vertical" if vertical else "Horizontal",
+        "backgroundColour": "ff151a15", "outlineColour": "ff3a473a",
+        "valueColour": "ffb5ff3b", "isBipolar": bipolar,
+        "handleName": param_handle(param_id),
+    }, bounds, focus="Yes", invalid="Hide", gate=gate)
+
+
+def close_button(handle, count, gate):
+    return hit_button(24, 46, 96, 48, handle, 0, count, gate=gate, name="close")
+
+
+def single_env_page(number):
+    p = "env_%d_" % number
+    main = {"name": "ADSR", "row_start": [1, 1, 1, 1], "cols": [
+        [(p + "delay", "Delay"), (p + "attack", "Attack"), (p + "hold", "Hold")],
+        [(p + "decay", "Decay"), (p + "sustain", "Sustain"), (p + "release", "Release")],
+        [], [],
+    ]}
+    curve = {"name": "CURVE", "row_start": [1, 1, 1, 1], "cols": [
+        [(p + "attack_power", "Attack Curve"), (p + "decay_power", "Decay Curve"),
+         (p + "release_power", "Release Curve")],
+        [(p + "attack", "Attack"), (p + "decay", "Decay"), (p + "release", "Release")],
+        [], [],
+    ]}
+    return page("ENV %d" % number, "ENV %d / ENVELOPE" % number, [main, curve], graphs=[
+        {"kind": "envelope", "x": 24, "y": 98, "w": 1000, "h": 116,
+         "handles": [p + s for s in ("attack", "decay", "sustain", "release")],
+         "title": "ENV %d / ADSR" % number},
+    ])
+
+
+def single_lfo_page(number):
+    p = "lfo_%d_" % number
+    return page("LFO %d" % number, "LFO %d / SHAPE" % number, [{
+        "name": "MAIN", "row_start": [1, 1, 1, 1],
+        "cols": [
+            [(p + "frequency", "Rate"), (p + "sync", "Sync"), (p + "tempo", "Tempo")],
+            [(p + "fade_time", "Fade In"), (p + "phase", "Phase"), (p + "stereo", "Stereo")],
+            [(p + "delay_time", "Delay"), (p + "sync_type", "Sync Type"), (p + "smooth_mode", "Smooth On")],
+            [(p + "smooth_time", "Smooth Time"), (p + "keytrack_transpose", "Key Transp"),
+             (p + "keytrack_tune", "Key Tune")],
+        ],
+    }], graphs=[{"kind": "plot", "x": 24, "y": 98, "w": 1000, "h": 116,
+                 "param": "ui_lfo_plot_%d" % number, "title": "LFO %d / SHAPE" % number}])
+
+
+def wt_editor_bg():
+    pg = {"fn": 0, "title": "WAVETABLE EDITOR", "panel_index": 1,
+          "local_tabs": ["2D", "3D", "SAMPLE"]}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    local_tab_labels(parts, pg)
+    parts.extend([
+        svg_rect(40, 112, 712, 342, PANEL_DARK, EDGE, 1, 8),
+        svg_text(54, 140, "FRAME STACK / WAVETABLE", 22, MUTED, 600, spacing=0.6),
+        svg_rect(768, 98, 232, 116, PANEL, EDGE, 1, 6),
+        svg_rect(768, 222, 232, 116, PANEL, EDGE, 1, 6),
+        svg_text(786, 360, "TARGET", 22, MUTED, 600),
+        svg_rect(46, 470, 700, 48, PANEL, EDGE, 1, 6),
+        svg_text(54, 500, "FRAME", 22, MUTED, 600),
+    ])
+    for index in range(5):
+        x = 766 + index * 46 + 24
+        parts.append(svg_text(x, 396, "%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    for slice in range(5):
+        parts.append(svg_rect(96, 156 + slice * 56, 640, 46, PANEL, "#252a34", 1, 4))
+    parts.append(svg_text(54, 464, "FRAME", 22, MUTED, 600))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def lfo_editor_bg():
+    pg = {"fn": 3, "title": "LFO SHAPE EDITOR", "panel_index": 1}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_rect(40, 126, 712, 300, PANEL_DARK, EDGE, 1, 8),
+        svg_text(54, 152, "LIVE LFO SHAPE", 22, MUTED, 600, spacing=0.6),
+        svg_rect(768, 98, 232, 116, PANEL, EDGE, 1, 6),
+        svg_rect(768, 222, 232, 116, PANEL, EDGE, 1, 6),
+        svg_text(24, 458, "DRAW LFO / 16 POINTS", 22, MUTED, 600, spacing=0.6),
+    ])
+    for index in range(8):
+        x = 560 + index * 55
+        parts.append(svg_text(x + 27, 82, "L%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def simple_home_bg(fn, title, cards, subtitle=""):
+    """Hub background. cards = [(x,y,w,h,label,small), ...]"""
+    pg = {"fn": fn, "title": title, "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    if subtitle:
+        parts.append(svg_text(24, 130, subtitle, 22, MUTED, 500))
+    for x, y, w, h, label, small in cards:
+        parts.append(svg_rect(x, y, w, h, PANEL, EDGE, 1, 8))
+        parts.append(svg_text(x + 18, y + 34, label, 26, TEXT, 700, spacing=0.5))
+        if small:
+            parts.append(svg_text(x + 18, y + 62, small, 22, MUTED, 500))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def library_bg():
+    pg = {"fn": 4, "title": "LEGACY / PRESET LIBRARY", "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_text(24, 124, "PRESET is a file browser: it lists the 15 factory .aurixon files plus every .aurixon in Content/User/Presets.", 22, MUTED),
+        svg_text(24, 154, "Choose a file to load it. SAVE overwrites the selected user file (factory files are never touched).", 22, MUTED),
+        svg_text(24, 198, "SAVE AS NEW writes a new User/Presets/<name>.aurixon with an unused suffix and selects it;", 22, MUTED),
+        svg_text(24, 228, "DELETE removes the selected user file. RESCAN rebuilds the menu after copying files from a computer.", 22, MUTED),
+        svg_text(24, 286, "There are no fixed preset slots: file names come from the actual files on disk.", 22, MUTED),
+        svg_text(24, 338, "Imported wavetables, LFO shapes, samples, SoundFonts and tunings are loaded from", 22, MUTED),
+        svg_text(24, 368, "Content/User/Wavetables, LFOs, Samples, Soundfonts and Tuning respectively.", 22, MUTED),
+        svg_text(24, 420, "WAVETABLE EDITOR: VOICE > tap the live wavetable graph.", 22, ACCENT, 600),
+        svg_text(24, 452, "LFO SHAPE EDITOR & FILES/TUNING: ADVANCE hub > near the bottom.", 22, ACCENT, 600),
+    ])
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def voice_home_bg():
+    pg = {"fn": 0, "title": "VOICE / PERFORMANCE", "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_rect(12, 90, 176, 504, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(192, 90, 472, 500, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(664, 90, 336, 214, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(664, 310, 336, 206, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(200, 144, 456, 96, PANEL, EDGE, 1, 6),
+        svg_text(208, 116, "OSC 1 / LIVE WAVETABLE", 22, MUTED, 600, spacing=0.6),
+        svg_rect(670, 144, 324, 58, PANEL, EDGE, 1, 5),
+        svg_rect(670, 360, 324, 54, PANEL, EDGE, 1, 5),
+        svg_text(450, 136, "TAP GRAPH TO EDIT", 22, MUTED, 500),
+    ])
+    plot_grid(parts, 206, 162, 436, 64)
+    plot_grid(parts, 670, 360, 324, 54)
+    for index in range(5):
+        x = 354 + index * 60
+        parts.append(svg_text(x + 29, 82, "OSC%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    for index in range(6):
+        x = 668 + index * 55
+        parts.append(svg_text(x + 26, 126, "E%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    for index in range(4):
+        x = 668 + index * 82
+        parts.append(svg_text(x + 40, 344, "LFO %d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def effects_home_bg():
+    cards = []
+    names = ["CHORUS", "COMPRESSOR", "DELAY", "EQ", "FX FILTER", "DISTORTION", "FLANGER", "PHASER", "REVERB"]
+    for index, name in enumerate(names):
+        col, row = index % 3, index // 3
+        cards.append((24 + col * 328, 112 + row * 146, 312, 128, name, "Tap to edit all parameters"))
+    return simple_home_bg(1, "EFFECTS / RACK", cards, "")
+
+
+def advance_home_bg():
+    cards = []
+    names = ["FILTER 1", "FILTER 2", "FILTER 3", "FILTER 4",
+             "ENV 1-2", "ENV 3-4", "ENV 5-6",
+             "LFO 1-2", "LFO 3-4", "LFO 5-6", "LFO 7-8",
+             "RANDOM LFO", "ARPEGGIATOR", "SAMPLER 1", "SAMPLER 2", "SAMPLER 3",
+             "LFO EDITOR", "FILES / TUNING"]
+    for index, name in enumerate(names):
+        col, row = index % 3, index // 3
+        cards.append((24 + col * 328, 96 + row * 84, 312, 72, name, ""))
+    return simple_home_bg(3, "ADVANCE / MODULES", cards, "")
+
+
+def voice_home_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (0, idx), (0, 0, 1280, 628), gate=gate)]
+    controls.append(simple_entry("preset-display", "Label", {
+        "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+        "handleName": param_handle("factory_preset"),
+    }, (814, 12, 186, 32), gate=gate))
+    def add(param_id, label, x, y, w, h, family):
+        controls.append(slot_entry(param_id, label, x, y, w, h, family=family, gate=gate))
+    for i in range(8):
+        add("macro_control_%d" % (i + 1), None, 16, 96 + i * 62, 168, 62, "rail")
+    controls.append(plot_entry("home-osc1", "ui_osc_wave_1", (206, 162, 436, 64), gate=gate))
+    controls.append(hit_button(206, 150, 436, 84, handle, 6, count, gate))
+    center = [
+        [("osc_1_level", "Level"), ("osc_1_pan", "Pan"), ("osc_1_tune", "Tune"), ("osc_1_wave_frame", "Frame")],
+        [("osc_1_unison_voices", "Unison"), ("osc_1_unison_detune", "Detune"),
+         ("osc_1_distortion_amount", "Distort"), ("osc_1_spectral_morph_amount", "Morph")],
+        [("factory_preset", "Preset"), ("volume", "Volume"),
+         ("effect_chain_bypass", "FX Bypass"), ("effect_chain_mix", "FX Mix")],
+    ]
+    for row, entries in enumerate(center):
+        for col, (param_id, label) in enumerate(entries):
+            add(param_id, label, 200 + col * 116, 246 + row * 112, 108, 110, "compact")
+    controls.append(simple_entry("home-env1", "Envelope",
+                                 envelope_data(["env_1_attack", "env_1_decay", "env_1_sustain", "env_1_release"],
+                                               "ENV 1", compact=True),
+                                 (670, 144, 324, 58), focus="Yes", invalid="Hide", gate=gate))
+    controls.append(plot_entry("home-lfo1", "ui_lfo_plot_1", (670, 360, 324, 54), gate=gate))
+    for col, (param_id, label) in enumerate([
+            ("env_1_attack", "Attack"), ("env_1_decay", "Decay"),
+            ("env_1_sustain", "Sustain"), ("env_1_release", "Release")]):
+        add(param_id, label, 668 + col * 84, 208, 80, 94, "mini")
+    for col, (param_id, label) in enumerate([
+            ("lfo_1_frequency", "Rate"), ("lfo_1_sync", "Sync"),
+            ("lfo_1_tempo", "Tempo"), ("lfo_1_fade_time", "Fade In")]):
+        add(param_id, label, 668 + col * 84, 420, 80, 94, "mini")
+    for index in range(5):
+        controls.append(hit_button(354 + index * 60, 50, 60, 48, handle, 1 + index, count, gate, "osc tab"))
+    for index in range(6):
+        controls.append(hit_button(668 + index * 55, 92, 55, 48, handle, 7 + index, count, gate, "env tab"))
+    for index in range(4):
+        controls.append(hit_button(668 + index * 82, 310, 82, 48, handle, 13 + index, count, gate, "lfo tab"))
+    return controls
+
+
+def advance_home_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (3, idx), (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32), gate=gate)]
+    for index in range(18):
+        col, row = index % 3, index // 3
+        controls.append(hit_button(24 + col * 328, 96 + row * 84, 312, 72, handle, index + 1, count, gate, "advance card"))
+    return controls
+
+
+def effects_home_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (1, idx), (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32), gate=gate)]
+    for index in range(9):
+        col, row = index % 3, index // 3
+        controls.append(hit_button(24 + col * 328, 112 + row * 146, 312, 128, handle, index + 1, count, gate, "effect card"))
+    return controls
+
+
+def wt_editor_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (0, idx), (0, 0, 1280, 628), gate=gate)]
+    for view_index in range(3):
+        x, y, w, h = local_tab_positions(3)[view_index]
+        controls.append(local_button_entry(view_index, 3, x, y, w, h, gate=gate))
+    controls.append(close_button(handle, count, gate))
+    view_gates = [panel_gate(handle, idx, count), "IndexedEnabling/0/3/Local/3/view"]
+    gate3d = [panel_gate(handle, idx, count), "IndexedEnabling/1/3/Local/3/view"]
+    gate2d = [panel_gate(handle, idx, count), "IndexedEnabling/0/3/Local/3/view"]
+    gateS = [panel_gate(handle, idx, count), "IndexedEnabling/2/3/Local/3/view"]
+    controls.append(plot_entry("wt-2d", "ui_wt_plot", (58, 162, 680, 250), gate=gate2d))
+    controls.append(plot_entry("wt-sample", "ui_wt_plot", (58, 162, 680, 250), gate=gateS))
+    for slice in range(5):
+        controls.append(plot_entry("wt-slice-%d" % slice, "ui_wt_slice_%d" % (slice + 1),
+                                   (98, 158 + slice * 56, 636, 42), gate=gate3d))
+    controls.append(slot_entry("ui_wt_file", "Import", 768, 98, 232, 116, gate=gate))
+    controls.append(slot_entry("ui_wt_shape", "Shape", 768, 222, 232, 116, gate=gate))
+    controls.append(slider_entry("wt-frame", "ui_wt_frame", (48, 470, 698, 48), gate=gate, vertical=False))
+    for point in range(16):
+        controls.append(slider_entry("wt-p%d" % point, "ui_wt_point_%d" % (point + 1),
+                                     (24 + (point % 8) * 52, 520 + (point // 8) * 56, 48, 48),
+                                     gate=gate, bipolar=True))
+    for index in range(5):
+        controls.append(param_tab_button(766 + index * 46, 364, 48, 48, "ui_wt_osc", index, 5, gate))
+    return controls
+
+
+def lfo_editor_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (3, idx), (0, 0, 1280, 628), gate=gate),
+                close_button(handle, count, gate)]
+    for index in range(8):
+        controls.append(param_tab_button(560 + index * 55, 50, 55, 48, "ui_lfo_editor_lfo", index, 8, gate))
+        controls.append(plot_entry("lfo-edit-%d" % index, "ui_lfo_plot_%d" % (index + 1),
+                                   (58, 154, 680, 250),
+                                   gate=[panel_gate(handle, idx, count),
+                                         "IndexedEnabling/%d/8/%s" % (index, param_handle("ui_lfo_editor_lfo"))]))
+    controls.append(slot_entry("ui_lfo_file", "Import", 768, 98, 232, 116, gate=gate))
+    controls.append(slot_entry("ui_lfo_shape", "Shape", 768, 222, 232, 116, gate=gate))
+    for point in range(16):
+        controls.append(slider_entry("lfo-p%d" % point, "ui_lfo_point_%d" % (point + 1),
+                                     (24 + (point % 8) * 52, 484 + (point // 8) * 56, 48, 48), gate=gate))
+    return controls
+
+
+def files_bg():
+    pg = {"fn": 3, "title": "FILES / TUNING", "panel_index": 1}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, "#0e1015")]
+    header_svg(parts, pg)
+    notes = [
+        "Copy your files into the plugin's Content/User folders, then choose them here.",
+        "Samples: Content/User/Samples (.wav)      SoundFonts: Content/User/Soundfonts (.sf2)",
+        "Tunings: Content/User/Tuning (.scl .kbm .tun)",
+        "Samples load into the selected sampler; SoundFont replaces the active bank;",
+        "tuning is saved with the project. Use the SoundFont module on the SMP 1 page to choose a program.",
+        "Wavetables and LFO shapes have their own editors on the VOICE and ADVANCE pages.",
+    ]
+    for i, note in enumerate(notes):
+        parts.append(svg_text(24, 250 + i * 40, note, 22, MUTED if i else TEXT, 500))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def files_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (3, idx), (0, 0, 1280, 628), gate=gate),
+                close_button(handle, count, gate)]
+    for i, (pid, label) in enumerate([
+            ("ui_sample_target", "Sample Target"), ("ui_sample_file", "Load Sample"),
+            ("ui_sf_file", "Load SoundFont"), ("ui_tuning_file", "Load Tuning")]):
+        controls.append(slot_entry(pid, label, 24 + i * 248, 98, 232, 116, gate=gate))
+    return controls
+
+
+def library_controls(gate=None):
+    controls = [image_entry("skin-background", "bg-4-0.png", (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32), gate=gate)]
+    for i, (pid, label) in enumerate([
+            ("factory_preset", "Preset File"), ("ui_preset_action", "File Action")]):
+        controls.append(slot_entry(pid, label, 24 + i * 248, 500, 232, 116, gate=gate))
+    return controls
+
+
+def standard_panel_components(p, handle, idx, count):
+    gate = panel_gate(handle, idx, count)
+    page_gate = gate
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (p["fn"], p["sub"]), (0, 0, 1280, 628), gate=page_gate)]
+    controls.append(simple_entry("preset-display", "Label", {
+        "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+        "handleName": param_handle("factory_preset"),
+    }, (814, 12, 186, 32), gate=page_gate))
+    if idx > 0:
+        controls.append(close_button(handle, count, gate))
+    view_count = len(p["views"])
+    for view_index, (x, y, w, h) in enumerate(local_tab_positions(view_count)):
+        if view_count > 1:
+            controls.append(local_button_entry(view_index, view_count, x, y, w, h, gate=page_gate))
+    for graph in p.get("graphs", []):
+        gx, gy, gw, gh = graph["x"], graph["y"], graph["w"], graph["h"]
+        if graph["kind"] == "plot":
+            controls.append(plot_entry("graph-%s" % graph["param"], graph["param"],
+                                       (gx + 6, gy + 30, gw - 12, gh - 36), gate=page_gate))
+        else:
+            controls.append(simple_entry("graph-envelope-%s" % graph["title"], "Envelope",
+                                         envelope_data(graph["handles"], graph["title"]),
+                                         (gx + 6, gy + 32, gw - 12, gh - 38),
+                                         focus="Yes", invalid="Hide", gate=page_gate))
+    for view_index, view in enumerate(p["views"]):
+        gates = [page_gate]
+        if view_count > 1:
+            gates.append("IndexedEnabling/%d/%d/Local/%d/view" % (view_index, view_count, view_count))
+        for col, entries in enumerate(view["cols"]):
+            start = view["row_start"][col]
+            for offset, (param_id, label) in enumerate(entries):
+                row = start + offset
+                controls.append(slot_entry(param_id, label, COL_X[col], ROW_Y[row],
+                                           SLOT_W, SLOT_H, family="grid", gate=gates))
+    return controls
+
+
+# ---- original-style VOICE home (no macro rail; one OSC/ENV/LFO at a time)
+def voice_home_bg():
+    pg = {"fn": 0, "title": "VOICE / PERFORMANCE", "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, BG)]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_rect(24, 90, 600, 504, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(640, 90, 360, 302, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(640, 398, 360, 200, PANEL_DARK, EDGE, 1, 8),
+        svg_text(40, 124, "OSCILLATOR", 24, TEXT, 700, spacing=0.8),
+        svg_text(654, 124, "ENV", 24, TEXT, 700, spacing=0.8),
+        svg_text(654, 430, "LFO", 24, TEXT, 700, spacing=0.8),
+        svg_rect(40, 148, 568, 170, PANEL, EDGE, 1, 6),
+        svg_rect(648, 146, 344, 108, PANEL, EDGE, 1, 6),
+        svg_rect(648, 448, 344, 60, PANEL, EDGE, 1, 6),
+        svg_text(410, 304, "TAP GRAPH TO EDIT WAVETABLE", 22, MUTED, 600, "middle"),
+    ])
+    plot_grid(parts, 40, 152, 568, 166)
+    plot_grid(parts, 650, 450, 340, 56)
+    for index in range(5):
+        parts.append(svg_text(360 + index * 52 + 26, 130, "%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    for index in range(6):
+        parts.append(svg_text(712 + index * 48 + 24, 126, "E%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    for index in range(4):
+        parts.append(svg_text(786 + index * 52 + 26, 432, "%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+def voice_home_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (0, idx), (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef0f5"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32), gate=gate)]
+    for index in range(5):
+        controls.append(param_tab_button(360 + index * 52, 96, 52, 48, "ui_wt_osc", index, 5, gate))
+    controls.append(hit_button(40, 148, 568, 170, handle, 6, count, gate, "graph edit"))
+    layout = [
+        [("osc_%d_level" % n, "Level"), ("osc_%d_pan" % n, "Pan"), ("osc_%d_tune" % n, "Tune"),
+         ("osc_%d_transpose" % n, "Transpose"), ("osc_%d_on" % n, "Power")] for n in range(1, 6)
+    ]
+    for index, entries in enumerate(layout):
+        osc_gate = [gate, "IndexedEnabling/%d/5/%s" % (index, param_handle("ui_wt_osc"))]
+        controls.append(plot_entry("home-osc-%d" % (index + 1), "ui_osc_wave_%d" % (index + 1),
+                                   (40, 152, 568, 166), gate=osc_gate))
+        row2 = [
+            ("osc_%d_wave_frame" % (index + 1), "Frame"),
+            ("osc_%d_unison_voices" % (index + 1), "Unison"),
+            ("osc_%d_unison_detune" % (index + 1), "Detune"),
+            ("osc_%d_distortion_amount" % (index + 1), "Distort"),
+            ("osc_%d_spectral_morph_amount" % (index + 1), "Morph"),
+        ]
+        for row, row_entries in enumerate([entries, row2]):
+            for col, (param_id, label) in enumerate(row_entries):
+                controls.append(slot_entry(param_id, label, 36 + col * 116, 330 + row * 114,
+                                           108, 110, family="compact", gate=osc_gate))
+    env_labels = ["Dly", "Hld", "Atk", "Dec", "Sus", "Rel"]
+    env_keys = ["delay", "hold", "attack", "decay", "sustain", "release"]
+    for index in range(6):
+        env_gate = [gate, "IndexedEnabling/%d/6/Local/6/envTab" % index]
+        controls.append(hit_button(712 + index * 48, 94, 48, 48, "Local/6/envTab", index, 6, gate, "env tab"))
+        controls.append(simple_entry("home-env-%d" % (index + 1), "Envelope",
+                                     envelope_data(["env_%d_%s" % (index + 1, k) for k in ("attack", "decay", "sustain", "release")],
+                                                   "ENV %d" % (index + 1), compact=True),
+                                     (650, 148, 340, 104), focus="Yes", invalid="Hide", gate=env_gate))
+        for knob, (key, label) in enumerate(zip(env_keys, env_labels)):
+            controls.append(slot_entry("env_%d_%s" % (index + 1, key), label,
+                                       640 + knob * 60, 260, 60, 92, family="tiny", gate=env_gate))
+    for index in range(4):
+        lfo_gate = [gate, "IndexedEnabling/%d/4/Local/4/lfoTab" % index]
+        controls.append(hit_button(786 + index * 52, 400, 52, 48, "Local/4/lfoTab", index, 4, gate, "lfo tab"))
+        controls.append(plot_entry("home-lfo-%d" % (index + 1), "ui_lfo_plot_%d" % (index + 1),
+                                   (650, 450, 340, 56), gate=lfo_gate))
+        for knob, (param_id, label) in enumerate([
+                ("lfo_%d_frequency" % (index + 1), "Rate"), ("lfo_%d_sync" % (index + 1), "Sync"),
+                ("lfo_%d_tempo" % (index + 1), "Tempo"), ("lfo_%d_fade_time" % (index + 1), "Fade In")]):
+            controls.append(slot_entry(param_id, label, 654 + knob * 84, 508, 80, 94,
+                                       family="mini", gate=lfo_gate))
+    return controls
+
+# Extend the local component library with 60 px ENV knobs and a top master.
+base_slots = slot_definitions
+def slot_definitions():
+    defs = base_slots()
+    defs.append(("tiny_knob", make_knob_component(60, 92, 48, "aurixon-knob-48.png",
+                                                   (0, 0, 60, 22), (0, 70, 60, 22), show_value=False)))
+    defs.append(("tiny_menu", make_knob_component(60, 92, 48, "aurixon-knob-48.png",
+                                                   (0, 0, 60, 22), (0, 70, 60, 22), menu=True, show_value=False)))
+    return defs
+
+
+
+
+def _bare_knob_component(menu=False):
+    return component(overlay_actions("menu_overlay" if menu else "knob_overlay"), [
+        focus_entry(64, 64),
+        simple_entry("knob", "Knob", knob_data("aurixon-knob.png"), (0, 0, 64, 64)),
+    ])
+
+
+_base_slots_for_bare = slot_definitions
+def slot_definitions():
+    defs = _base_slots_for_bare()
+    defs.append(("bare_knob", _bare_knob_component(False)))
+    defs.append(("bare_menu", _bare_knob_component(True)))
+    return defs
+
+
+def voice_home_bg():
+    pg = {"fn": 0, "title": "VOICE / PERFORMANCE", "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, BG)]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_rect(24, 90, 776, 504, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(816, 90, 440, 260, PANEL_DARK, EDGE, 1, 8),
+        svg_rect(816, 362, 440, 232, PANEL_DARK, EDGE, 1, 8),
+        svg_text(44, 124, "OSCILLATOR", 24, TEXT, 700, spacing=0.8),
+        svg_text(836, 124, "ENVELOPE", 24, TEXT, 700, spacing=0.8),
+        svg_text(836, 396, "LFO", 24, TEXT, 700, spacing=0.8),
+        svg_rect(40, 148, 744, 154, PANEL, EDGE, 1, 6),
+        svg_rect(832, 148, 408, 94, PANEL, EDGE, 1, 6),
+        svg_rect(832, 424, 408, 78, PANEL, EDGE, 1, 6),
+    ])
+    plot_grid(parts, 40, 152, 744, 150)
+    plot_grid(parts, 832, 426, 408, 74)
+    for index in range(3):
+        parts.append(svg_text(1044 + index * 64 + 32, 130, "ENV %d" % (index + 1), 20, "#e4e7ee", 600, "middle"))
+    for index in range(4):
+        parts.append(svg_text(1000 + index * 60 + 30, 400, "LFO %d" % (index + 1), 20, "#e4e7ee", 600, "middle"))
+    for index, label in enumerate(["DELAY", "HOLD", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]):
+        parts.append(svg_text(844 + index * 66 + 32, 338, label, 14, MUTED, 600, "middle"))
+    for index, label in enumerate(["RATE", "SYNC", "TEMPO", "FADE"]):
+        parts.append(svg_text(912 + index * 90 + 32, 590, label, 14, MUTED, 600, "middle"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def voice_home_controls(handle, idx, count, gate):
+    controls = [image_entry("skin-background", "bg-%d-%d.png" % (0, idx), (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef0f5"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32), gate=gate)]
+    count_handle = param_handle("ui_osc_count")
+    for index in range(5):
+        tab_x = 448 + index * 48
+        tab_gate = [gate, "RangedEnabling/%d/4/5/%s" % (index, count_handle)]
+        controls.append(image_entry("osc-tab-label-%d" % index, "osctab-%d.png" % (index + 1), (tab_x, 96, 48, 48), gate=tab_gate))
+        controls.append(param_tab_button(tab_x, 96, 48, 48, "ui_wt_osc", index, 5, tab_gate))
+    plus_gate = [gate, "RangedEnabling/0/3/5/%s" % count_handle]
+    controls.append(image_entry("osc-add-label", "osctab-plus.png", (688, 96, 48, 48), gate=plus_gate))
+    controls.append(hit_button(688, 96, 48, 48, param_handle("ui_osc_add"), 1, 1, plus_gate, "osc add"))
+    minus_gate = [gate, "RangedEnabling/1/4/5/%s" % count_handle]
+    controls.append(image_entry("osc-del-label", "osctab-minus.png", (736, 96, 48, 48), gate=minus_gate))
+    controls.append(hit_button(736, 96, 48, 48, param_handle("ui_osc_delete"), 1, 1, minus_gate, "osc delete"))
+    controls.append(hit_button(40, 148, 744, 154, handle, 6, count, gate, "graph edit"))
+    for index in range(5):
+        osc_gate = [gate, "IndexedEnabling/%d/5/%s" % (index, param_handle("ui_wt_osc"))]
+        n = index + 1
+        controls.append(plot_entry("home-osc-%d" % n, "ui_osc_wave_%d" % n, (40, 152, 744, 150), gate=osc_gate))
+        row1 = [("osc_%d_level" % n, "Level"), ("osc_%d_pan" % n, "Pan"), ("osc_%d_tune" % n, "Tune"),
+                ("osc_%d_transpose" % n, "Transpose"), ("osc_%d_on" % n, "Power")]
+        row2 = [("osc_%d_wave_frame" % n, "Frame"), ("osc_%d_unison_voices" % n, "Unison"),
+                ("osc_%d_unison_detune" % n, "Detune"), ("osc_%d_distortion_amount" % n, "Distort")]
+        for col, (param_id, label) in enumerate(row1):
+            controls.append(slot_entry(param_id, label, 40 + col * 148, 320, 108, 110,
+                                       family="compact", gate=osc_gate))
+        for col, (param_id, label) in enumerate(row2):
+            controls.append(slot_entry(param_id, label, 184 + col * 116, 450, 108, 110,
+                                       family="compact", gate=osc_gate))
+    for index in range(3):
+        env_gate = [gate, "IndexedEnabling/%d/3/Local/3/envTab" % index]
+        controls.append(hit_button(1044 + index * 64, 96, 64, 48, "Local/3/envTab", index, 3, gate, "env tab"))
+        n = index + 1
+        controls.append(simple_entry("home-env-%d" % n, "Envelope",
+                                     envelope_data(["env_%d_%s" % (n, k) for k in ("attack", "decay", "sustain", "release")],
+                                                   "ENV %d" % n, compact=True),
+                                     (832, 148, 408, 94), focus="Yes", invalid="Hide", gate=env_gate))
+        for knob, key in enumerate(["delay", "hold", "attack", "decay", "sustain", "release"]):
+            controls.append(slot_entry("env_%d_%s" % (n, key), "", 844 + knob * 66, 254, 64, 64,
+                                       family="bare", gate=env_gate))
+    for index in range(4):
+        lfo_gate = [gate, "IndexedEnabling/%d/4/Local/4/lfoTab" % index]
+        controls.append(hit_button(744 + index * 60, 366, 60, 48, "Local/4/lfoTab", index, 4, gate, "lfo tab"))
+        n = index + 1
+        controls.append(plot_entry("home-lfo-%d" % n, "ui_lfo_plot_%d" % n, (832, 426, 408, 74), gate=lfo_gate))
+        for knob, (param_id, label) in enumerate([
+                ("lfo_%d_frequency" % n, "Rate"), ("lfo_%d_sync" % n, "Sync"),
+                ("lfo_%d_tempo" % n, "Tempo"), ("lfo_%d_fade_time" % n, "Fade In")]):
+            controls.append(slot_entry(param_id, "", 912 + knob * 90, 510, 64, 64,
+                                       family="bare", gate=lfo_gate))
+    return controls
+
+
+def build():
+
+    # ---- panel inventory ------------------------------------------------
+    voice_panels = [{"kind": "voice_home", "fn": 0, "sub": 0, "title": "VOICE / PERFORMANCE"}]
+    for number in range(1, 6):
+        p = osc_page(number); p["fn"] = 0; p["sub"] = number
+        voice_panels.append({"kind": "standard", "fn": 0, "sub": number, "spec": p})
+    voice_panels.append({"kind": "wt_editor", "fn": 0, "sub": 6, "title": "WAVETABLE EDITOR"})
+    for number in range(1, 7):
+        p = single_env_page(number); p["fn"] = 0; p["sub"] = 6 + number
+        voice_panels.append({"kind": "standard", "fn": 0, "sub": 6 + number, "spec": p})
+    for number in range(1, 5):
+        p = single_lfo_page(number); p["fn"] = 0; p["sub"] = 12 + number
+        voice_panels.append({"kind": "standard", "fn": 0, "sub": 12 + number, "spec": p})
+
+    all_effects = build_pages()
+    by_name = {p["name"]: p for p in all_effects}
+    dist_pages = [p for p in all_effects if p["name"] == "DISTFLNG"]
+    dist_view = dist_pages[0]["views"][0] if dist_pages else None
+    flanger_view = dist_pages[0]["views"][1] if dist_pages and len(dist_pages[0]["views"]) > 1 else None
+    effects_specs = [
+        ("CHORUS", by_name["CHORUS"]), ("COMP", by_name["COMP"]), ("DELAY", by_name["DELAY"]),
+        ("EQ", by_name["EQ"]), ("FXFLT", by_name["FXFLT"]),
+        ("DISTORTION", page("DISTORTION", "DISTORTION / DRIVE & FILTER", [dist_view])),
+        ("FLANGER", page("FLANGER", "FLANGER / MODULATION", [flanger_view])),
+        ("PHASER", by_name["PHASER"]), ("REVERB", by_name["REVERB"]),
+    ]
+    effects_panels = [{"kind": "effects_home", "fn": 1, "sub": 0, "title": "EFFECTS / RACK"}]
+    for index, (name, p) in enumerate(effects_specs):
+        p = dict(p); p["fn"] = 1; p["sub"] = index + 1
+        effects_panels.append({"kind": "standard", "fn": 1, "sub": index + 1, "spec": p})
+
+    advance_panels = [{"kind": "advance_home", "fn": 3, "sub": 0, "title": "ADVANCE / MODULES"}]
+    adv_specs = []
+    adv_specs.extend(filter_page(n) for n in range(1, 5))
+    adv_specs.extend(envelope_page(n) for n in (1, 3, 5))
+    adv_specs.extend(lfo_page(n) for n in (1, 3, 5, 7))
+    adv_specs.append(random_views())
+    adv_specs.append(arp_views())
+    adv_specs.extend(sampler_page(n) for n in (1, 2, 3))
+    for index, p in enumerate(adv_specs):
+        p = dict(p); p["fn"] = 3; p["sub"] = index + 1
+        advance_panels.append({"kind": "standard", "fn": 3, "sub": index + 1, "spec": p})
+    advance_panels.append({"kind": "lfo_editor", "fn": 3, "sub": 17, "title": "LFO SHAPE EDITOR"})
+    advance_panels.append({"kind": "files", "fn": 3, "sub": 18, "title": "FILES / TUNING"})
+
+    matrix_p = matrix_views(); matrix_p["fn"] = 2; matrix_p["sub"] = 0
+    matrix_p["title"] = "MODULATION MATRIX"
+
+    tab_defs = [
+        {"fn": 0, "name": "VOICE", "title": "VOICE", "handle": "ui_voice_panel", "panels": voice_panels},
+        {"fn": 1, "name": "EFFECTS", "title": "EFFECTS", "handle": "ui_effects_panel", "panels": effects_panels},
+        {"fn": 2, "name": "MATRIX", "title": "MATRIX", "handle": None,
+         "panels": [{"kind": "standard_nogate", "fn": 2, "sub": 0, "spec": matrix_p}]},
+        {"fn": 3, "name": "ADVANCE", "title": "ADVANCE", "handle": "ui_advance_panel", "panels": advance_panels},
+        {"fn": 4, "name": "LEGACY", "title": "LEGACY", "handle": None,
+         "panels": [{"kind": "library", "fn": 4, "sub": 0, "title": "LEGACY / PRESET LIBRARY"}]},
+    ]
+    qlink_maps = {
+        0: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_transpose",
+            "osc_1_wave_frame", "osc_1_unison_voices", "osc_1_unison_detune",
+            "osc_1_distortion_amount", "osc_1_on",
+            "env_1_attack", "env_1_decay", "env_1_sustain", "env_1_release",
+            "lfo_1_frequency", "lfo_1_phase", "volume"],
+        1: ["chorus_on", "compressor_on", "delay_on", "eq_on", "filter_fx_on", "distortion_on",
+            "flanger_on", "phaser_on", "reverb_on", "effect_chain_bypass", "effect_chain_mix",
+            "volume", "voice_amplitude", "polyphony", "voice_transpose", "voice_tune"],
+        2: [("macro_control_%d" % (i + 1)) for i in range(8)] + ["volume"] * 8,
+        3: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_wave_frame",
+            "filter_1_cutoff", "filter_1_resonance", "filter_1_drive", "filter_1_mix",
+            "env_1_attack", "env_1_decay", "env_1_sustain", "env_1_release",
+            "lfo_1_frequency", "lfo_1_phase", "volume", "voice_amplitude"],
+        4: ["factory_preset", "ui_preset_action", "ui_tuning_file",
+            "ui_sample_target", "ui_sample_file", "ui_sf_file", "volume"] + ["macro_control_1"] * 8,
+    }
+    matrix_p["qlink_map"] = [p for p in qlink_maps[2][:16]]
+
+    art = {
+        "aurixon-knob.svg": knob_svg(64, 64),
+        "aurixon-knob-56.svg": knob_svg(64, 56),
+        "aurixon-knob-48.svg": knob_svg(64, 48),
+        "switch-on.svg": switch_svg(True), "switch-off.svg": switch_svg(False),
+        "localtab-on.svg": local_tab_svg(True), "localtab-off.svg": local_tab_svg(False),
+        "ptab-on.svg": param_tab_svg(True),
+        "ptab-off.svg": param_tab_svg(False),
+        "hit.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"></svg>',
+        "osctab-1.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">1</text></svg>',
+        "osctab-2.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">2</text></svg>',
+        "osctab-3.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">3</text></svg>',
+        "osctab-4.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">4</text></svg>',
+        "osctab-5.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">5</text></svg>',
+        "osctab-plus.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="34" fill="#e4e7ee" font-family="Roboto, Arial" font-size="28" font-weight="600" text-anchor="middle">+</text></svg>',
+        "osctab-minus.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="34" fill="#b9a7ff" font-family="Roboto, Arial" font-size="28" font-weight="600" text-anchor="middle">-</text></svg>',
+    }
+    sizes = {
+        "aurixon-knob.svg": (64, 64 * 64),
+        "aurixon-knob-56.svg": (56, 56 * 64),
+        "aurixon-knob-48.svg": (48, 48 * 64),
+        "switch-on.svg": (88, 48), "switch-off.svg": (88, 48),
+        "localtab-on.svg": (108, 48), "localtab-off.svg": (108, 48),
+        "ptab-on.svg": (48, 48), "ptab-off.svg": (48, 48),
+        "hit.svg": (16, 16),
+        "osctab-1.svg": (48, 48), "osctab-2.svg": (48, 48), "osctab-3.svg": (48, 48),
+        "osctab-4.svg": (48, 48), "osctab-5.svg": (48, 48),
+        "osctab-plus.svg": (48, 48), "osctab-minus.svg": (48, 48),
+    }
+    tabs = []
+    replacement_strings = {}
+    for tab in tab_defs:
+        controls = []
+        handle = param_handle(tab["handle"]) if tab["handle"] else None
+        count = len(tab["panels"])
+        if handle:
+            controls.append(image_entry("skin-background", "bg-%d-0.png" % tab["fn"], (0, 0, 1280, 628), gate=panel_gate(handle, 0, count)))
+        for idx, panel in enumerate(tab["panels"]):
+            kind = panel["kind"]
+            if kind == "voice_home":
+                bg = voice_home_bg()
+                art["bg-0-0.svg"] = bg; sizes["bg-0-0.svg"] = (1280, 628)
+                controls.extend(voice_home_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "advance_home":
+                bg = advance_home_bg()
+                art["bg-3-0.svg"] = bg; sizes["bg-3-0.svg"] = (1280, 628)
+                controls.extend(advance_home_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "effects_home":
+                bg = effects_home_bg()
+                art["bg-1-0.svg"] = bg; sizes["bg-1-0.svg"] = (1280, 628)
+                controls.extend(effects_home_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "wt_editor":
+                art["bg-0-6.svg"] = wt_editor_bg(); sizes["bg-0-6.svg"] = (1280, 628)
+                controls.extend(wt_editor_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "lfo_editor":
+                art["bg-3-17.svg"] = lfo_editor_bg(); sizes["bg-3-17.svg"] = (1280, 628)
+                controls.extend(lfo_editor_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "files":
+                art["bg-3-18.svg"] = files_bg(); sizes["bg-3-18.svg"] = (1280, 628)
+                controls.extend(files_controls(handle, idx, count, panel_gate(handle, idx, count)))
+            elif kind == "library":
+                art["bg-4-0.svg"] = library_bg(); sizes["bg-4-0.svg"] = (1280, 628)
+                controls.extend(library_controls(None))
+            elif kind == "standard_nogate":
+                p = panel["spec"]
+                p["panel_index"] = 0
+                p["local_tabs"] = [v["name"] for v in p["views"]] if len(p["views"]) > 1 else []
+                # Build without a panel gate.
+                art["bg-%d-%d.svg" % (p["fn"], p["sub"])] = page_background(p)
+                sizes["bg-%d-%d.svg" % (p["fn"], p["sub"])] = (1280, 628)
+                controls.extend(standard_panel_components(p, None, 0, 1)) if False else None
+                controls.append(image_entry("skin-background", "bg-%d-%d.png" % (p["fn"], p["sub"]), (0, 0, 1280, 628)))
+                controls.append(simple_entry("preset-display", "Label", {
+                    "version": 1, "textStyle": text_style(22, "ffeef2ed"), "type": "Value",
+                    "handleName": param_handle("factory_preset"),
+                }, (814, 12, 186, 32)))
+                vc = len(p["views"])
+                for vi, (x, y, w, h) in enumerate(local_tab_positions(vc)):
+                    if vc > 1:
+                        controls.append(local_button_entry(vi, vc, x, y, w, h))
+                for vi, view in enumerate(p["views"]):
+                    for col, entries in enumerate(view["cols"]):
+                        start = view["row_start"][col]
+                        for off, (pid, label) in enumerate(entries):
+                            controls.append(slot_entry(pid, label, COL_X[col], ROW_Y[start + off], SLOT_W, SLOT_H,
+                                                       family="grid",
+                                                       gate=("IndexedEnabling/%d/%d/Local/%d/view" % (vi, vc, vc)) if vc > 1 else None))
+            else:
+                p = panel["spec"]
+                p = dict(p); p["fn"] = panel["fn"]; p["sub"] = panel["sub"]; p["panel_index"] = idx
+                if "title" in panel:
+                    p["title"] = panel["title"]
+                p["local_tabs"] = [v["name"] for v in p["views"]] if len(p["views"]) > 1 else []
+                art["bg-%d-%d.svg" % (p["fn"], p["sub"])] = page_background(p)
+                sizes["bg-%d-%d.svg" % (p["fn"], p["sub"])] = (1280, 628)
+                controls.extend(standard_panel_components(p, handle, idx, count))
+        tabs.append({
+            "version": 1, "tabName": tab["name"], "fnKeyIndex": tab["fn"], "fnKeySubIndex": 0,
+            "qlinkBoundsData": [], "componentDefinition": {
+                "version": 2, "actions": [],
+                "backgroundData": {"version": 1,
+                                   "focussed": {"version": 1, "colour": "0", "image": ""},
+                                   "unfocussed": {"version": 1, "colour": "0", "image": ""}},
+                "ignoreMousePresses": False, "disableCoarseDataWheel": False,
+                "componentsData": controls,
+            },
+        })
+        # Replacement strings: walk all parameter handles referenced in this tab.
+        import re
+        seen = set()
+        for match in re.finditer(r"Parameter (\d+)", json.dumps(tabs[-1])):
+            index = int(match.group(1))
+            if index in seen:
+                continue
+            seen.add(index)
+            choices = choice_list(PARAMS[index]["id"])
+            if choices is not None:
+                replacement_strings[index] = list(choices)
+
+    for p in [matrix_p]:
+        choices = choice_list("factory_preset")
+        replacement_strings[param_index("factory_preset")] = list(choices)
+
+    local_defs = [{"key": key, "value": value} for key, value in slot_definitions()]
+    local_defs += [{"key": key, "value": value} for key, value in overlay_definitions()]
+    tui = {"pageData": {
+        "version": 1,
+        "componentDefinitions": {"version": 2, "importFiles": [], "localComponentDefinitions": local_defs},
+        "replacementStrings": [{"key": "Parameter %d" % i, "value": s} for i, s in sorted(replacement_strings.items())],
+        "info": {"version": 1, "type": "CompleteDescription"},
+        "tabs": tabs,
+    }}
+    screen_maps = []
+    for tab_index, tab in enumerate(tab_defs):
+        qmap = {"Q-Link %d" % i: -1 for i in range(1, 17)}
+        for qi, pid in enumerate(qlink_maps[tab_index], start=1):
+            if qi <= 16 and pid in PARAM_BY_ID:
+                qmap["Q-Link %d" % qi] = param_index(pid)
+        screen_maps.append({"Tab": tab_index + 1, "SubTab": 1, "Bank Direction": "Column", "Q-Links": qmap})
+    program_qlinks = [param_index(pid) for pid in (
+        "macro_control_1", "macro_control_2", "macro_control_3", "macro_control_4",
+        "macro_control_5", "macro_control_6", "macro_control_7", "macro_control_8",
+        "volume", "voice_amplitude", "polyphony", "voice_transpose", "voice_tune",
+        "effect_chain_bypass", "effect_chain_mix", "factory_preset")]
+    qlinks = {"version": 4, "info": {"version": 1, "type": "CompleteDescription"},
+              "Screen Mode Q-Links": {"version": 4, "map": screen_maps},
+              "Program Mode Q-Links": {"Q-Link %d" % (i + 1): v for i, v in enumerate(program_qlinks)}}
+    with open(os.path.join(ROOT, "TUI.json"), "w", encoding="utf-8", newline="\n") as file:
+        file.write(dump_json(tui) + "\n")
+    with open(os.path.join(ROOT, "Q-Links.json"), "w", encoding="utf-8", newline="\n") as file:
+        file.write(dump_json(qlinks) + "\n")
+    for name, svg in art.items():
+        write_svg(name, svg)
+    return tab_defs, art, sizes
 
 
 def dump_json(value, level=0):

@@ -7,6 +7,12 @@
 #include "synth_constants.h"
 #include "synth_parameters.h"
 #include "synth_strings.h"
+#include "JuceHeader.h"
+#include "wavetable_creator.h"
+#include "wave_frame.h"
+#include "sample_source.h"
+#include "soundfont_module.h"
+#include "line_generator.h"
 
 #include <algorithm>
 #include <array>
@@ -21,6 +27,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
+#include <map>
+#include <mutex>
 #include <memory>
 #include <string>
 #include <thread>
@@ -376,19 +384,19 @@ public:
 
     AurixonPlugin() : mpc::Plugin(makeInfo())
     {
+        traceLog("constructor start");
         for (auto& slot : retiredSynths_)
             slot.store(nullptr, std::memory_order_relaxed);
 
         const File contentDirectory(mpc::contentFolder());
         LoadSave::setDataDirectoryOverride(contentDirectory);
-        factoryPaths_.reserve(std::size(kFactoryPresets));
-        for (const FactoryPreset& preset : kFactoryPresets)
-            factoryPaths_.push_back(mpc::contentPath(preset.path));
+        rescanPresetFiles(false);
 
         try
         {
             synth_ = std::make_unique<MpcHeadlessSynth>();
             synth_->initEngine();
+            traceLog("synth init");
         }
         catch (const std::bad_alloc&)
         {
@@ -399,8 +407,10 @@ public:
         try
         {
             std::string error;
+            traceLog("loading factory init %s", factoryPaths_[0].c_str());
             if (!synth_->loadFactoryInit(factoryPaths_[0], error))
                 mpc::log("AURIXON: factory initialization state unavailable: %s", error.c_str());
+            traceLog("factory init done");
         }
         catch (const std::bad_alloc&)
         {
@@ -413,12 +423,20 @@ public:
         }
 
         declareEngineParameters();
+        traceLog("engine params");
         buildControlCaches();
+        traceLog("caches");
         updateMacroParameterNames(*synth_);
         declareFactoryPresetParameter();
+        traceLog("declaring visualization");
         declareVisualizationParameters();
+        traceLog("declaring matrix");
         declareMatrixParameters();
         synchronizeMatrixParamsFromSynth();
+        traceLog("declaring tools");
+        declareToolParameters();
+        traceLog("tools ready");
+        synchronizeOscCountFromSynth();
         // MPE parameters must stay last: the MPC's MPE extension and the
         // generated MPE settings page look for them after all other parameters.
         enableMpe();
@@ -469,13 +487,19 @@ public:
 
     void parameterChanged(int index, float plainValue) override
     {
+        if (!syncing_.load(std::memory_order_acquire) && index != presetActionParam_)
+            pendingPresetAction_.store(0, std::memory_order_relaxed);
+        if (!syncing_.load(std::memory_order_acquire) &&
+            index != oscAddParam_ && index != oscDeleteParam_)
+            pendingOscAction_.store(0, std::memory_order_relaxed);
         if (index == factoryPresetParam_)
         {
             if (syncing_.load(std::memory_order_acquire))
                 return;
+            drawnWavetableFrames_.clear();
             const int preset = mpc::clamp(
                 static_cast<int>(std::lround(plainValue)), 0,
-                static_cast<int>(std::size(kFactoryPresets)) - 1);
+                std::max(0, static_cast<int>(factoryNames_.size()) - 1));
             factoryRawPending_.store(true, std::memory_order_relaxed);
             factoryRawIndex_.store(preset, std::memory_order_relaxed);
             requestFactoryPreset(preset);
@@ -492,6 +516,185 @@ public:
                     applyMatrixRow(row);
                 return;
             }
+        }
+
+        // Touch-editor parameters are adapter-side. They never map to an
+        // engine control directly, so they are handled before the guard below.
+        if (index == voicePanelParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) &&
+                std::lround(plainValue) == 6)
+                syncWtFrameFromEngine();
+            return;
+        }
+        if (index == oscCountParam_)
+            return;
+        if (index == oscAddParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && plainValue >= 0.5f)
+            {
+                pendingOscAction_.store(1, std::memory_order_release);
+                pendingOscDueMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch()).count() + 400,
+                    std::memory_order_release);
+            }
+            return;
+        }
+        if (index == oscDeleteParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && plainValue >= 0.5f)
+            {
+                pendingOscAction_.store(2, std::memory_order_release);
+                pendingOscDueMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch()).count() + 400,
+                    std::memory_order_release);
+            }
+            return;
+        }
+        if (index == advancePanelParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) &&
+                std::lround(plainValue) == 17)
+                syncLfoPointsFromCurrent();
+            return;
+        }
+        if (index == wtOscParam_ || index == lfoEditorLfoParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire))
+            {
+                if (index == wtOscParam_ && voiceEditorOpen())
+                    syncWtFrameFromEngine();
+                else if (index == lfoEditorLfoParam_ && lfoEditorOpen())
+                    syncLfoPointsFromCurrent();
+            }
+            return;
+        }
+        if (index == wtFrameParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && !updatingEditor_ && voiceEditorOpen())
+            {
+                const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+                const std::string name = "osc_" + std::to_string(target + 1) + "_wave_frame";
+                auto found = controlIndex_.find(name);
+                if (found != controlIndex_.end())
+                    set(found->second, plainValue);
+                syncWtPointsFromFrame();
+                refreshRequested_.store(true, std::memory_order_relaxed);
+                refreshRemaining_ = 3.0;
+            }
+            return;
+        }
+        if (index == wtShapeParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && voiceEditorOpen())
+                drawWavetableFromPoints(true);
+            return;
+        }
+        for (int point = 0; point < 16 &&
+                            static_cast<size_t>(point) < wtPointParams_.size() &&
+                            static_cast<size_t>(point) < lfoPointParams_.size(); ++point)
+        {
+            if (index == wtPointParams_[static_cast<size_t>(point)])
+            {
+                if (!syncing_.load(std::memory_order_acquire) && !updatingEditor_ && voiceEditorOpen())
+                {
+                    updatingEditor_ = true;
+                    set(wtShapeParam_, 5.0f);
+                    updatingEditor_ = false;
+                    drawWavetableFromPoints(false);
+                }
+                return;
+            }
+            if (index == lfoPointParams_[static_cast<size_t>(point)])
+            {
+                if (!syncing_.load(std::memory_order_acquire) && !updatingEditor_ && lfoEditorOpen())
+                {
+                    updatingEditor_ = true;
+                    set(lfoShapeParam_, 5.0f);
+                    updatingEditor_ = false;
+                    applyLfoShape(false);
+                }
+                return;
+            }
+        }
+        if (index == lfoShapeParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && lfoEditorOpen())
+                applyLfoShape(true);
+            return;
+        }
+        if (index == wtFileParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && voiceEditorOpen())
+            {
+                const int choice = static_cast<int>(std::lround(plainValue)) - 1;
+                if (choice >= 0 && static_cast<size_t>(choice) < wtFilePaths_.size())
+                {
+                    if (loadWavetableFile(wtFilePaths_[static_cast<size_t>(choice)]))
+                    {
+                        syncWtFrameFromEngine();
+                        refreshRequested_.store(true, std::memory_order_relaxed);
+                        refreshRemaining_ = 3.0;
+                    }
+                }
+            }
+            return;
+        }
+        if (index == lfoFileParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire) && lfoEditorOpen())
+            {
+                const int choice = static_cast<int>(std::lround(plainValue)) - 1;
+                if (choice >= 0 && static_cast<size_t>(choice) < lfoFilePaths_.size())
+                    loadLfoFile(lfoFilePaths_[static_cast<size_t>(choice)]);
+            }
+            return;
+        }
+        if (index == sampleFileParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire))
+            {
+                const int choice = static_cast<int>(std::lround(plainValue)) - 1;
+                if (choice >= 0 && static_cast<size_t>(choice) < sampleFilePaths_.size())
+                    loadSampleFile(sampleFilePaths_[static_cast<size_t>(choice)]);
+            }
+            return;
+        }
+        if (index == sfFileParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire))
+            {
+                const int choice = static_cast<int>(std::lround(plainValue)) - 1;
+                if (choice >= 0 && static_cast<size_t>(choice) < sfFilePaths_.size())
+                    loadSoundFontFile(sfFilePaths_[static_cast<size_t>(choice)]);
+            }
+            return;
+        }
+        if (index == tuningFileParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire))
+            {
+                const int choice = static_cast<int>(std::lround(plainValue)) - 1;
+                if (choice >= 0 && static_cast<size_t>(choice) < tuningFilePaths_.size())
+                    loadTuningFile(tuningFilePaths_[static_cast<size_t>(choice)]);
+            }
+            return;
+        }
+        if (index == presetActionParam_)
+        {
+            if (!syncing_.load(std::memory_order_acquire))
+            {
+                const int action = static_cast<int>(std::lround(plainValue));
+                if (action > 0)
+                {
+                    pendingPresetAction_.store(action, std::memory_order_release);
+                    pendingPresetDueMs_.store(
+                        std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch()).count() + 550,
+                        std::memory_order_release);
+                }
+            }
+            return;
         }
 
         if (syncing_.load(std::memory_order_acquire) || !synth_ ||
@@ -516,6 +719,33 @@ public:
         applyIncomingSynth();
         if (!synth_)
             return;
+
+        if (pendingPresetAction_.load(std::memory_order_acquire) > 0)
+        {
+            const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (now >= pendingPresetDueMs_.load(std::memory_order_acquire))
+            {
+                const int action = pendingPresetAction_.exchange(0, std::memory_order_acq_rel);
+                if (action > 1) // rescan is safe anywhere; file writes only on quiet input
+                    handlePresetAction(action);
+                else
+                    handlePresetAction(action);
+            }
+        }
+        if (pendingOscAction_.load(std::memory_order_acquire) > 0)
+        {
+            const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (now >= pendingOscDueMs_.load(std::memory_order_acquire))
+            {
+                const int action = pendingOscAction_.exchange(0, std::memory_order_acq_rel);
+                if (action == 1)
+                    addOscillator();
+                else if (action == 2)
+                    deleteOscillator();
+            }
+        }
 
         vital::SoundEngine* engine = synth_->getEngine();
         synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
@@ -583,11 +813,17 @@ public:
             // values). Normal project saves always serialise the live engine.
             const int rawIndex = factoryRawIndex_.load(std::memory_order_relaxed);
             if (factoryRawPending_.load(std::memory_order_relaxed) &&
-                rawIndex >= 0 && rawIndex < static_cast<int>(factoryPaths_.size()) &&
+                rawIndex > 0 && rawIndex < static_cast<int>(factoryPaths_.size()) &&
                 controlsAreAtDefaults())
             {
                 std::vector<uint8_t> raw;
-                if (mpc::readFile(factoryPaths_[static_cast<size_t>(rawIndex)], raw))
+                std::string rawPath;
+                {
+                    std::lock_guard<std::mutex> lock(factoryMutex_);
+                    if (rawIndex < static_cast<int>(factoryPaths_.size()))
+                        rawPath = factoryPaths_[static_cast<size_t>(rawIndex)];
+                }
+                if (mpc::readFile(rawPath, raw))
                 {
                     out = std::move(raw);
                     return;
@@ -597,7 +833,19 @@ public:
             // Always save the sound that is actually loaded. The previous
             // implementation wrote raw preset bytes before applying the preset,
             // so a save could restore a different sound from the one on screen.
-            const std::string state = synth_->saveStateForMpc().dump();
+            json state_json = synth_->saveStateForMpc();
+            if (!drawnWavetableFrames_.empty())
+            {
+                json frames = json::object();
+                for (const auto& entry : drawnWavetableFrames_)
+                {
+                    const std::string key = std::to_string(entry.first.first) + ":" +
+                                            std::to_string(entry.first.second);
+                    frames[key] = entry.second;
+                }
+                state_json["mpc_editor_wavetable_frames"] = frames;
+            }
+            const std::string state = state_json.dump();
             out.assign(state.begin(), state.end());
         }
         catch (const std::exception& error)
@@ -611,8 +859,11 @@ public:
     {
         if (data == nullptr || size == 0)
             return;
+        lastStateLoadMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_release);
 
         std::unique_ptr<MpcHeadlessSynth> candidate;
+        std::map<std::pair<int, int>, std::vector<float>> loaded_frames;
         try
         {
             candidate = std::make_unique<MpcHeadlessSynth>();
@@ -622,6 +873,37 @@ public:
                 mpc::log("AURIXON: saved engine state is not compatible; keeping the current sound.");
                 return;
             }
+            try
+            {
+                const json parsed = json::parse(state);
+                auto frames = parsed.find("mpc_editor_wavetable_frames");
+                if (frames != parsed.end() && frames->is_object())
+                {
+                    for (auto it = frames->begin(); it != frames->end(); ++it)
+                    {
+                        const size_t separator = it.key().find(':');
+                        if (separator == std::string::npos || !it.value().is_array())
+                            continue;
+                        const int target = std::stoi(it.key().substr(0, separator));
+                        const int frameIndex = std::stoi(it.key().substr(separator + 1));
+                        vital::Wavetable* wavetable = candidate->getWavetable(target);
+                        if (wavetable == nullptr || it.value().size() != vital::WaveFrame::kWaveformSize)
+                            continue;
+                        vital::WaveFrame wave_frame;
+                        for (int i = 0; i < vital::WaveFrame::kWaveformSize; ++i)
+                            wave_frame.time_domain[i] = it.value()[i].get<float>();
+                        wave_frame.toFrequencyDomain();
+                        wavetable->loadWaveFrame(&wave_frame,
+                            mpc::clamp(frameIndex, 0, std::max(0, wavetable->numFrames() - 1)));
+                        wavetable->bumpVersion();
+                        std::vector<float> copy(vital::WaveFrame::kWaveformSize);
+                        for (int i = 0; i < vital::WaveFrame::kWaveformSize; ++i)
+                            copy[static_cast<size_t>(i)] = wave_frame.time_domain[i];
+                        loaded_frames[{target, frameIndex}] = std::move(copy);
+                    }
+                }
+            }
+            catch (...) { loaded_frames.clear(); }
             applyEngineRate(*candidate);
         }
         catch (const std::exception& error)
@@ -638,6 +920,9 @@ public:
             requestDisplayUpdate();
 
         cancelFactoryLoad();
+        if (MpcHeadlessSynth* stale = incomingSynth_.exchange(nullptr, std::memory_order_acq_rel))
+            delete stale;
+        drawnWavetableFrames_ = std::move(loaded_frames);
         publishIncoming(std::move(candidate));
     }
 
@@ -816,10 +1101,12 @@ private:
 
     void declareFactoryPresetParameter()
     {
-        std::vector<std::string> names;
-        names.reserve(std::size(kFactoryPresets));
-        for (const FactoryPreset& preset : kFactoryPresets)
-            names.emplace_back(preset.name);
+        std::vector<std::string> names = factoryNames_;
+        if (names.empty())
+        {
+            for (const FactoryPreset& preset : kFactoryPresets)
+                names.emplace_back(preset.name);
+        }
 
         mpc::Param parameter = mpc::choiceParam(
             "factory_preset", "Preset", std::move(names), 0);
@@ -859,6 +1146,15 @@ private:
 
         filterFxPlotParameter_ = addVisualizationParameter(
             "ui_filter_fx_plot", "FX Filter Response");
+
+        wtPlotParameter_ = addVisualizationParameter(
+            "ui_wt_plot", "Wavetable Editor Wave");
+        for (int slice = 0; slice < 5; ++slice)
+        {
+            wtSliceParameters_.push_back(addVisualizationParameter(
+                "ui_wt_slice_" + std::to_string(slice + 1),
+                "Wavetable Slice " + std::to_string(slice + 1)));
+        }
     }
 
     void declareMatrixParameters()
@@ -1015,6 +1311,731 @@ private:
         }
     }
 
+    static std::string lowerExtension(const File& file)
+    {
+        return file.getFileExtension().toLowerCase().toStdString();
+    }
+
+    static void scanAssetFolders(const std::vector<std::string>& folders,
+                                 const std::vector<std::string>& extensions,
+                                 const std::string& prefix,
+                                 std::vector<std::string>& labels,
+                                 std::vector<std::string>& paths)
+    {
+        for (const std::string& folder : folders)
+        {
+            File directory = File(LoadSave::getDataDirectory()).getChildFile(folder.c_str());
+            if (!directory.isDirectory())
+                continue;
+            Array<File> files;
+            directory.findChildFiles(files, File::findFiles, false, "*");
+            std::sort(files.begin(), files.end(), [](const File& left, const File& right) {
+                return left.getFullPathName() < right.getFullPathName();
+            });
+            for (const File& file : files)
+            {
+                const std::string extension = lowerExtension(file);
+                if (std::find(extensions.begin(), extensions.end(), extension) == extensions.end())
+                    continue;
+                labels.push_back(prefix + file.getFileNameWithoutExtension().toStdString());
+                paths.push_back(file.getFullPathName().toStdString());
+            }
+        }
+    }
+
+    int addToolChoice(const char* id, const char* name, std::vector<std::string> choices)
+    {
+        mpc::Param parameter = mpc::choiceParam(id, name, std::move(choices), 0);
+        parameter.automatable = false;
+        return addParam(parameter);
+    }
+
+    int addToolFloat(const char* id, const char* name, float minimum, float maximum, float defaultValue)
+    {
+        mpc::Param parameter = mpc::floatParam(id, name, minimum, maximum, defaultValue, "", 2);
+        parameter.automatable = false;
+        return addParam(parameter);
+    }
+
+    void declareToolParameters()
+    {
+        std::vector<std::string> voicePanels = {
+            "Home", "Osc 1", "Osc 2", "Osc 3", "Osc 4", "Osc 5", "Wavetable",
+            "Env 1", "Env 2", "Env 3", "Env 4", "Env 5", "Env 6",
+            "Lfo 1", "Lfo 2", "Lfo 3", "Lfo 4",
+        };
+        voicePanelParam_ = addToolChoice("ui_voice_panel", "Voice Panel", voicePanels);
+
+        std::vector<std::string> effectPanels = {
+            "Home", "Chorus", "Compressor", "Delay", "EQ", "FX Filter",
+            "Distortion", "Flanger", "Phaser", "Reverb",
+        };
+        effectsPanelParam_ = addToolChoice("ui_effects_panel", "Effects Panel", effectPanels);
+
+        std::vector<std::string> advancePanels = {
+            "Home", "Filter 1", "Filter 2", "Filter 3", "Filter 4",
+            "Env 1-2", "Env 3-4", "Env 5-6",
+            "Lfo 1-2", "Lfo 3-4", "Lfo 5-6", "Lfo 7-8",
+            "Random LFO", "Arpeggiator", "Sampler 1", "Sampler 2", "Sampler 3",
+            "LFO Editor", "Tuning",
+        };
+        advancePanelParam_ = addToolChoice("ui_advance_panel", "Advance Panel", advancePanels);
+
+        // Wavetable editor
+        wtOscParam_ = addToolChoice("ui_wt_osc", "Wavetable Oscillator",
+                                    {"Osc 1", "Osc 2", "Osc 3", "Osc 4", "Osc 5"});
+        wtShapeParam_ = addToolChoice("ui_wt_shape", "Wavetable Shape",
+                                     {"Sine", "Saw", "Square", "Triangle", "Noise", "Custom"});
+        wtFrameParam_ = addToolFloat("ui_wt_frame", "Wavetable Frame", 0.0f, 255.0f, 0.0f);
+        wtFileLabels_ = {"Current"};
+        wtFilePaths_.clear();
+        scanAssetFolders({"Factory/Wavetables", "User/Wavetables"},
+                         {".aurixontable", ".wav", ".json"}, "Factory / ",
+                         wtFileLabels_, wtFilePaths_);
+        // User files do not need the factory prefix, but the label difference is
+        // cosmetic only; the path list carries the real source.
+        wtFileParam_ = addToolChoice("ui_wt_file", "Import Wavetable", wtFileLabels_);
+        for (int point = 0; point < 16; ++point)
+            wtPointParams_.push_back(addToolFloat(
+                ("ui_wt_point_" + std::to_string(point + 1)).c_str(),
+                ("Wavetable Point " + std::to_string(point + 1)).c_str(), -1.0f, 1.0f, 0.0f));
+        oscCountParam_ = addToolChoice("ui_osc_count", "OSC Count",
+                                       {"1 Osc", "2 Osc", "3 Osc", "4 Osc", "5 Osc"});
+        oscAddParam_ = addToolChoice("ui_osc_add", "Add OSC", {"Idle", "Add OSC"});
+        oscDeleteParam_ = addToolChoice("ui_osc_delete", "Delete OSC", {"Idle", "Delete OSC"});
+
+        // LFO shape editor
+        lfoEditorLfoParam_ = addToolChoice("ui_lfo_editor_lfo", "LFO Editor Target",
+                                           {"LFO 1", "LFO 2", "LFO 3", "LFO 4",
+                                            "LFO 5", "LFO 6", "LFO 7", "LFO 8"});
+        lfoShapeParam_ = addToolChoice("ui_lfo_shape", "LFO Shape",
+                                       {"Sine", "Triangle", "Square", "Saw Up", "Saw Down", "Custom"});
+        lfoFileLabels_ = {"Current"};
+        lfoFilePaths_.clear();
+        scanAssetFolders({"Factory/LFOs", "User/LFOs"}, {".aurixonlfo", ".json"}, "Factory / ",
+                         lfoFileLabels_, lfoFilePaths_);
+        lfoFileParam_ = addToolChoice("ui_lfo_file", "Import LFO Shape", lfoFileLabels_);
+        for (int point = 0; point < 16; ++point)
+            lfoPointParams_.push_back(addToolFloat(
+                ("ui_lfo_point_" + std::to_string(point + 1)).c_str(),
+                ("LFO Point " + std::to_string(point + 1)).c_str(), 0.0f, 1.0f, 0.5f));
+
+        // Sample / SoundFont / tuning file pickers. Only user folders are
+        // scanned for samples so a random host parameter sweep cannot spend
+        // seconds decoding the bundled factory library.
+        sampleTargetParam_ = addToolChoice("ui_sample_target", "Sample Target",
+                                           {"Sampler 1", "Sampler 2", "Sampler 3"});
+        sampleFileLabels_ = {"None"};
+        sampleFilePaths_.clear();
+        scanAssetFolders({"User/Samples"}, {".wav"}, "", sampleFileLabels_, sampleFilePaths_);
+        sampleFileParam_ = addToolChoice("ui_sample_file", "Load Sample", sampleFileLabels_);
+
+        sfFileLabels_ = {"None"};
+        sfFilePaths_.clear();
+        scanAssetFolders({"User/Soundfonts"}, {".sf2"}, "", sfFileLabels_, sfFilePaths_);
+        sfFileParam_ = addToolChoice("ui_sf_file", "Load SoundFont", sfFileLabels_);
+
+        tuningFileLabels_ = {"None"};
+        tuningFilePaths_.clear();
+        scanAssetFolders({"User/Tuning"}, {".scl", ".kbm", ".tun"}, "", tuningFileLabels_, tuningFilePaths_);
+        tuningFileParam_ = addToolChoice("ui_tuning_file", "Load Tuning", tuningFileLabels_);
+
+        // File-based preset library: the PRESET menu lists real .aurixon files
+        // in Factory/Presets and User/Presets; these actions write/delete them.
+        addToolChoice("ui_preset_page", "Preset File Page", {"All files"});
+        presetActionParam_ = addToolChoice("ui_preset_action", "User Preset Action",
+                                           {"Idle", "Save File", "Save As New", "Delete File", "Rescan Files"});
+    }
+
+    File userPresetFile(int slot) const
+    {
+        return File(LoadSave::getDataDirectory()).getChildFile(
+            ("User/Presets/User " + std::to_string(slot + 1) + ".aurixon").c_str());
+    }
+
+    File userPresetDirectory() const
+    {
+        return File(LoadSave::getDataDirectory()).getChildFile("User/Presets");
+    }
+
+    static std::string sanitizePresetName(std::string name)
+    {
+        if (name.empty())
+            name = "Preset";
+        for (char& character : name)
+        {
+            if (character == '/' || character == '\\' || character == ':' ||
+                character == '*' || character == '?' || character == '"' ||
+                character == '<' || character == '>' || character == '|')
+                character = '_';
+        }
+        return name;
+    }
+
+    void rescanPresetFiles(bool notify)
+    {
+        std::vector<std::string> paths;
+        std::vector<std::string> names;
+        paths.reserve(std::size(kFactoryPresets) + 32);
+        names.reserve(std::size(kFactoryPresets) + 32);
+        for (const FactoryPreset& preset : kFactoryPresets)
+        {
+            names.emplace_back(preset.name);
+            paths.push_back(mpc::contentPath(preset.path));
+        }
+
+        File directory = userPresetDirectory();
+        if (directory.isDirectory())
+        {
+            Array<File> files;
+            directory.findChildFiles(files, File::findFiles, false, "*.aurixon");
+            std::sort(files.begin(), files.end(), [](const File& left, const File& right) {
+                return left.getFileName().compareNatural(right.getFileName()) < 0;
+            });
+            for (const File& file : files)
+            {
+                names.push_back("User: " + file.getFileNameWithoutExtension().toStdString());
+                paths.push_back(file.getFullPathName().toStdString());
+            }
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(factoryMutex_);
+            factoryPaths_ = std::move(paths);
+            factoryNames_ = std::move(names);
+        }
+        if (factoryPresetParam_ >= 0 && factoryPresetParam_ < numParams())
+        {
+            std::vector<std::string> choices = factoryNames_;
+            if (choices.empty())
+                choices.emplace_back("Init");
+            params_[static_cast<size_t>(factoryPresetParam_)].choices = choices;
+        }
+        if (notify)
+            requestDisplayUpdate();
+    }
+
+    void selectPresetFile(int index, bool notify)
+    {
+        if (factoryPresetParam_ < 0 || syncing_.load(std::memory_order_acquire))
+            return;
+        const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+        set(factoryPresetParam_, static_cast<float>(index));
+        syncing_.store(wasSyncing, std::memory_order_release);
+        if (notify)
+            requestDisplayUpdate();
+    }
+
+    bool voiceEditorOpen() const
+    {
+        return voicePanelParam_ >= 0 && std::lround(get(voicePanelParam_)) == 6;
+    }
+
+    bool lfoEditorOpen() const
+    {
+        return advancePanelParam_ >= 0 && std::lround(get(advancePanelParam_)) == 17;
+    }
+
+    int oscCount() const
+    {
+        return mpc::clamp(static_cast<int>(std::lround(get(oscCountParam_))), 0, kNumOscillators - 1) + 1;
+    }
+
+    void synchronizeOscCountFromSynth()
+    {
+        if (!synth_ || oscCountParam_ < 0)
+            return;
+        int count = 1;
+        for (int osc = 0; osc < kNumOscillators; ++osc)
+        {
+            auto found = controlIndex_.find("osc_" + std::to_string(osc + 1) + "_on");
+            if (found != controlIndex_.end() && static_cast<size_t>(found->second) < controlPointers_.size() &&
+                controlPointers_[static_cast<size_t>(found->second)] != nullptr &&
+                controlPointers_[static_cast<size_t>(found->second)]->value() >= 0.5f)
+                count = osc + 1;
+        }
+        const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+        set(oscCountParam_, static_cast<float>(count - 1));
+        int selected = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, count - 1);
+        set(wtOscParam_, static_cast<float>(selected));
+        syncing_.store(wasSyncing, std::memory_order_release);
+    }
+
+    void addOscillator()
+    {
+        if (!synth_ || oscCountParam_ < 0)
+            return;
+        const int count = oscCount();
+        if (count >= kNumOscillators)
+            return;
+        const int added = count; // 0-based index of the new module
+        const std::string onName = "osc_" + std::to_string(added + 1) + "_on";
+        auto found = controlIndex_.find(onName);
+        if (found != controlIndex_.end() && found->second >= 0)
+            set(found->second, 1.0f);
+        const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+        set(oscCountParam_, static_cast<float>(count)); // count + 1 - 1
+        set(wtOscParam_, static_cast<float>(added));
+        set(oscAddParam_, 0.0f);
+        syncing_.store(wasSyncing, std::memory_order_release);
+        syncWtFrameFromEngine();
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        requestDisplayUpdate();
+    }
+
+    void deleteOscillator()
+    {
+        if (!synth_ || oscCountParam_ < 0)
+            return;
+        const int count = oscCount();
+        if (count <= 1)
+            return;
+        int selected = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, count - 1);
+        const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+        // Compact the rack: shift every later oscillator down one slot so the
+        // remaining tabs stay consecutive. Oscillators share parameter names,
+        // so this is a suffix-by-suffix copy of both controls and wavetable.
+        for (int slot = selected; slot < count - 1; ++slot)
+        {
+            const std::string fromPrefix = "osc_" + std::to_string(slot + 2) + "_";
+            const std::string toPrefix = "osc_" + std::to_string(slot + 1) + "_";
+            std::vector<std::pair<int, int>> copied;
+            for (const auto& entry : controlIndex_)
+            {
+                if (entry.first.compare(0, fromPrefix.size(), fromPrefix) != 0)
+                    continue;
+                const std::string targetName = toPrefix + entry.first.substr(fromPrefix.size());
+                auto target = controlIndex_.find(targetName);
+                if (target == controlIndex_.end() || target->second < 0)
+                    continue;
+                float value = 0.0f;
+                if (static_cast<size_t>(entry.second) < controlPointers_.size() &&
+                    controlPointers_[static_cast<size_t>(entry.second)] != nullptr)
+                    value = controlPointers_[static_cast<size_t>(entry.second)]->value();
+                synth_->valueChanged(targetName, value);
+                copied.emplace_back(target->second, entry.second);
+            }
+            WavetableCreator* source = synth_->getWavetableCreator(slot + 1);
+            WavetableCreator* destination = synth_->getWavetableCreator(slot);
+            if (source != nullptr && destination != nullptr)
+            {
+                try
+                {
+                    destination->jsonToState(source->stateToJson());
+                    destination->render();
+                }
+                catch (...) { }
+            }
+            for (const auto& pair : copied)
+            {
+                float value = 0.0f;
+                if (static_cast<size_t>(pair.second) < controlPointers_.size() &&
+                    controlPointers_[static_cast<size_t>(pair.second)] != nullptr)
+                    value = controlPointers_[static_cast<size_t>(pair.second)]->value();
+                set(pair.first, parameterValueFromEngine(pair.first, value));
+            }
+        }
+        // Turn off the now-duplicate last oscillator and hide it.
+        const int last = count - 1;
+        auto lastOn = controlIndex_.find("osc_" + std::to_string(last + 1) + "_on");
+        if (lastOn != controlIndex_.end() && lastOn->second >= 0)
+        {
+            synth_->valueChanged("osc_" + std::to_string(last + 1) + "_on", 0.0f);
+            set(lastOn->second, 0.0f);
+        }
+        const int newCount = count - 1;
+        set(oscCountParam_, static_cast<float>(newCount - 1));
+        set(wtOscParam_, static_cast<float>(std::min(selected, newCount - 1)));
+        set(oscDeleteParam_, 0.0f);
+        syncing_.store(wasSyncing, std::memory_order_release);
+        syncWtFrameFromEngine();
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        requestDisplayUpdate();
+    }
+
+    void syncWtFrameFromEngine()
+    {
+        if (!synth_ || wtOscParam_ < 0 || wtFrameParam_ < 0)
+            return;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+        vital::Wavetable* wavetable = synth_->getWavetable(target);
+        if (wavetable == nullptr)
+            return;
+        const std::string frameName = "osc_" + std::to_string(target + 1) + "_wave_frame";
+        float frame = 0.0f;
+        auto found = controlIndex_.find(frameName);
+        if (found != controlIndex_.end() &&
+            static_cast<size_t>(found->second) < controlPointers_.size() &&
+            controlPointers_[static_cast<size_t>(found->second)] != nullptr)
+        {
+            frame = controlPointers_[static_cast<size_t>(found->second)]->value();
+        }
+        const float maximum = std::max(0.0f, static_cast<float>(wavetable->numFrames() - 1));
+        const bool wasUpdating = updatingEditor_;
+        updatingEditor_ = true;
+        set(wtFrameParam_, mpc::clamp(frame, 0.0f, maximum));
+        updatingEditor_ = wasUpdating;
+        syncWtPointsFromFrame();
+    }
+
+    void syncWtPointsFromFrame()
+    {
+        if (!synth_ || wtOscParam_ < 0 || wtPointParams_.empty() || updatingEditor_)
+            return;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+        vital::Wavetable* wavetable = synth_->getWavetable(target);
+        if (wavetable == nullptr)
+            return;
+        const vital::Wavetable::WavetableData* data = wavetable->getAllData();
+        if (data == nullptr)
+            return;
+        const int frame = mpc::clamp(static_cast<int>(std::lround(get(wtFrameParam_))),
+                                     0, std::max(0, wavetable->numFrames() - 1));
+        std::array<float, 16> samples = {};
+        for (int point = 0; point < 16; ++point)
+        {
+            const float phase = static_cast<float>(point) / 16.0f;
+            samples[static_cast<size_t>(point)] = sampleWavetable(data, frame, phase);
+        }
+        bool wasUpdating = updatingEditor_;
+        updatingEditor_ = true;
+        for (int point = 0; point < 16; ++point)
+            set(wtPointParams_[static_cast<size_t>(point)],
+                mpc::clamp(samples[static_cast<size_t>(point)], -1.0f, 1.0f));
+        updatingEditor_ = wasUpdating;
+    }
+
+    void drawWavetableFromPoints(bool fromShape)
+    {
+        if (!synth_ || wtOscParam_ < 0 || updatingEditor_)
+            return;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+        vital::Wavetable* wavetable = synth_->getWavetable(target);
+        if (wavetable == nullptr)
+            return;
+
+        std::array<float, 16> points = {};
+        if (fromShape)
+        {
+            const int shape = mpc::clamp(static_cast<int>(std::lround(get(wtShapeParam_))), 0, 5);
+            for (int point = 0; point < 16; ++point)
+            {
+                const float t = static_cast<float>(point) / 16.0f;
+                float value = 0.0f;
+                switch (shape)
+                {
+                    case 0: value = std::sin(t * 2.0f * 3.14159265358979323846f); break;
+                    case 1: value = 1.0f - 2.0f * t; break;
+                    case 2: value = point < 8 ? 1.0f : -1.0f; break;
+                    case 3: value = 1.0f - 4.0f * std::abs(t - 0.5f); break;
+                    case 4:
+                    {
+                        unsigned state = static_cast<unsigned>(point * 1103515245u + 12345u);
+                        state = state * 1103515245u + 12345u;
+                        value = static_cast<float>((state >> 16) & 0xffff) / 32768.0f - 1.0f;
+                        break;
+                    }
+                    default: value = get(wtPointParams_[static_cast<size_t>(point)]); break;
+                }
+                points[static_cast<size_t>(point)] = mpc::clamp(value, -1.0f, 1.0f);
+            }
+            if (shape != 5)
+            {
+                const bool wasUpdating = updatingEditor_;
+                updatingEditor_ = true;
+                for (int point = 0; point < 16; ++point)
+                    set(wtPointParams_[static_cast<size_t>(point)], points[static_cast<size_t>(point)]);
+                updatingEditor_ = wasUpdating;
+            }
+        }
+        else
+        {
+            for (int point = 0; point < 16; ++point)
+                points[static_cast<size_t>(point)] = get(wtPointParams_[static_cast<size_t>(point)]);
+        }
+
+        vital::WaveFrame frame;
+        for (int sample = 0; sample < vital::WaveFrame::kWaveformSize; ++sample)
+        {
+            const float phase = static_cast<float>(sample) / vital::WaveFrame::kWaveformSize * 16.0f;
+            const int from = static_cast<int>(phase) & 15;
+            const int to = (from + 1) & 15;
+            float fraction = phase - std::floor(phase);
+            fraction = 0.5f - 0.5f * std::cos(fraction * 3.14159265358979323846f);
+            frame.time_domain[sample] = points[static_cast<size_t>(from)] * (1.0f - fraction) +
+                                        points[static_cast<size_t>(to)] * fraction;
+        }
+        frame.toFrequencyDomain();
+        const int frameIndex = mpc::clamp(static_cast<int>(std::lround(get(wtFrameParam_))),
+                                          0, std::max(0, wavetable->numFrames() - 1));
+        wavetable->loadWaveFrame(&frame, frameIndex);
+        wavetable->bumpVersion();
+        drawnWavetableFrames_[{target, frameIndex}].assign(
+            frame.time_domain, frame.time_domain + vital::WaveFrame::kWaveformSize);
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        refreshRemaining_ = 3.0;
+    }
+
+    bool loadWavetableFile(const std::string& path)
+    {
+        if (!synth_ || wtOscParam_ < 0)
+            return false;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+        WavetableCreator* creator = synth_->getWavetableCreator(target);
+        if (creator == nullptr)
+            return false;
+        const File file(path.c_str());
+        if (!file.existsAsFile())
+            return false;
+        for (auto it = drawnWavetableFrames_.begin(); it != drawnWavetableFrames_.end();)
+            it = it->first.first == target ? drawnWavetableFrames_.erase(it) : std::next(it);
+        const std::string extension = lowerExtension(file);
+        if (extension == ".aurixontable" || extension == ".json")
+        {
+            try
+            {
+                const json parsed = json::parse(file.loadFileAsString().toStdString());
+                creator->jsonToState(parsed);
+                creator->render();
+                creator->setFileLoaded(path);
+                creator->setName(file.getFileNameWithoutExtension().toStdString());
+                return true;
+            }
+            catch (...) { return false; }
+        }
+
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::FileInputStream> stream(file.createInputStream());
+        if (stream == nullptr)
+            return false;
+        std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(stream.release(), true));
+        if (reader == nullptr || reader->lengthInSamples <= 0)
+            return false;
+        const int samples = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 44100 * 30));
+        juce::AudioBuffer<float> buffer(1, samples);
+        reader->read(&buffer, 0, samples, 0, true, true);
+        creator->initFromAudioFile(buffer.getReadPointer(0), samples,
+                                   static_cast<int>(reader->sampleRate),
+                                   WavetableCreator::kWavetableSplice, FileSource::kWaveBlend);
+        creator->setFileLoaded(path);
+        creator->setName(file.getFileNameWithoutExtension().toStdString());
+        return true;
+    }
+
+    void syncLfoPointsFromCurrent()
+    {
+        if (!synth_ || lfoEditorLfoParam_ < 0 || lfoPointParams_.empty() || updatingEditor_)
+            return;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(lfoEditorLfoParam_))), 0, kNumLfos - 1);
+        LineGenerator* lfo = synth_->getLfoSource(target);
+        if (lfo == nullptr)
+            return;
+        const bool wasUpdating = updatingEditor_;
+        updatingEditor_ = true;
+        for (int point = 0; point < 16; ++point)
+        {
+            const float value = lfo->valueAtPhase(static_cast<float>(point) / 16.0f);
+            set(lfoPointParams_[static_cast<size_t>(point)], mpc::clamp(value, 0.0f, 1.0f));
+        }
+        updatingEditor_ = wasUpdating;
+    }
+
+    void applyLfoShape(bool fromShape)
+    {
+        if (!synth_ || lfoEditorLfoParam_ < 0 || updatingEditor_)
+            return;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(lfoEditorLfoParam_))), 0, kNumLfos - 1);
+        LineGenerator* lfo = synth_->getLfoSource(target);
+        if (lfo == nullptr)
+            return;
+
+        if (fromShape)
+        {
+            const int shape = mpc::clamp(static_cast<int>(std::lround(get(lfoShapeParam_))), 0, 5);
+            switch (shape)
+            {
+                case 0: lfo->initSin(); break;
+                case 1: lfo->initTriangle(); break;
+                case 2: lfo->initSquare(); break;
+                case 3: lfo->initSawUp(); break;
+                case 4: lfo->initSawDown(); break;
+                default: break;
+            }
+            if (shape != 5)
+            {
+                lfo->render();
+                lfo->updateShapeName();
+                syncLfoPointsFromCurrent();
+                refreshRequested_.store(true, std::memory_order_relaxed);
+                refreshRemaining_ = 3.0;
+                return;
+            }
+        }
+
+        lfo->setNumPoints(16);
+        lfo->setSmooth(false);
+        for (int point = 0; point < 16; ++point)
+        {
+            lfo->setPoint(point, {static_cast<float>(point) / 16.0f,
+                                  mpc::clamp(get(lfoPointParams_[static_cast<size_t>(point)]), 0.0f, 1.0f)});
+            lfo->setPower(point, 0.0f);
+        }
+        lfo->render();
+        lfo->updateShapeName();
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        refreshRemaining_ = 3.0;
+    }
+
+    bool loadLfoFile(const std::string& path)
+    {
+        if (!synth_ || lfoEditorLfoParam_ < 0)
+            return false;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(lfoEditorLfoParam_))), 0, kNumLfos - 1);
+        LineGenerator* lfo = synth_->getLfoSource(target);
+        const File file(path.c_str());
+        if (lfo == nullptr || !file.existsAsFile())
+            return false;
+        try
+        {
+            const json parsed = json::parse(file.loadFileAsString().toStdString());
+            lfo->jsonToState(parsed);
+            lfo->render();
+            lfo->updateShapeName();
+            lfo->setLastBrowsedFile(path);
+            syncLfoPointsFromCurrent();
+            refreshRequested_.store(true, std::memory_order_relaxed);
+            refreshRemaining_ = 3.0;
+            return true;
+        }
+        catch (...) { return false; }
+    }
+
+    bool loadSampleFile(const std::string& path)
+    {
+        if (!synth_ || sampleTargetParam_ < 0)
+            return false;
+        const int target = mpc::clamp(static_cast<int>(std::lround(get(sampleTargetParam_))), 0, 2);
+        vital::Sample* sample = synth_->getSample(target);
+        const File file(path.c_str());
+        if (sample == nullptr || !file.existsAsFile())
+            return false;
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::FileInputStream> stream(file.createInputStream());
+        if (stream == nullptr)
+            return false;
+        std::unique_ptr<juce::AudioFormatReader> reader(wav.createReaderFor(stream.release(), true));
+        if (reader == nullptr || reader->lengthInSamples <= 0)
+            return false;
+        const int samples = static_cast<int>(std::min<juce::int64>(reader->lengthInSamples, 44100 * 30));
+        juce::AudioBuffer<float> buffer(static_cast<int>(reader->numChannels), samples);
+        reader->read(&buffer, 0, samples, 0, true, true);
+        if (reader->numChannels > 1)
+            sample->loadSample(buffer.getReadPointer(0), buffer.getReadPointer(1), samples,
+                               static_cast<int>(reader->sampleRate));
+        else
+            sample->loadSample(buffer.getReadPointer(0), samples, static_cast<int>(reader->sampleRate));
+        sample->setName(file.getFileNameWithoutExtension().toStdString());
+        sample->setLastBrowsedFile(path);
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        return true;
+    }
+
+    bool loadSoundFontFile(const std::string& path)
+    {
+        if (!synth_)
+            return false;
+        const File file(path.c_str());
+        if (!file.existsAsFile())
+            return false;
+        juce::String error;
+        std::shared_ptr<const vital::SoundFontBank> bank = vital::SoundFontBank::load(file, error);
+        if (!bank)
+            return false;
+        synth_->setSoundFont(bank);
+        refreshRequested_.store(true, std::memory_order_relaxed);
+        return true;
+    }
+
+    void loadTuningFile(const std::string& path)
+    {
+        if (!synth_)
+            return;
+        const File file(path.c_str());
+        if (file.existsAsFile())
+            synth_->loadTuningFile(file);
+    }
+
+    void handlePresetAction(int action)
+    {
+        if (!synth_ || action <= 0)
+            return;
+        const int baseCount = static_cast<int>(std::size(kFactoryPresets));
+        int selected = mpc::clamp(static_cast<int>(std::lround(get(factoryPresetParam_))),
+                                  0, std::max(0, static_cast<int>(factoryNames_.size()) - 1));
+        std::string currentPath;
+        {
+            std::lock_guard<std::mutex> lock(factoryMutex_);
+            if (selected >= 0 && static_cast<size_t>(selected) < factoryPaths_.size())
+                currentPath = factoryPaths_[static_cast<size_t>(selected)];
+        }
+        File directory = userPresetDirectory();
+        directory.createDirectory();
+
+        if (action == 1 || action == 2)
+        {
+            File target;
+            if (action == 1 && selected >= baseCount && !currentPath.empty())
+            {
+                target = File(currentPath.c_str());
+            }
+            else
+            {
+                std::string base = "Preset";
+                if (selected >= 0 && static_cast<size_t>(selected) < factoryNames_.size())
+                    base = factoryNames_[static_cast<size_t>(selected)];
+                if (base.compare(0, 6, "User: ") == 0)
+                    base = base.substr(6);
+                base = sanitizePresetName(base);
+                target = directory.getChildFile(base + ".aurixon");
+                if (action == 2 || target.existsAsFile())
+                {
+                    int suffix = 2;
+                    while (directory.getChildFile(base + " " + std::to_string(suffix) + ".aurixon").existsAsFile())
+                        ++suffix;
+                    target = directory.getChildFile(base + " " + std::to_string(suffix) + ".aurixon");
+                }
+            }
+            try
+            {
+                if (synth_->saveToFile(target))
+                {
+                    mpc::log("AURIXON: saved preset file %s", target.getFullPathName().toStdString().c_str());
+                    rescanPresetFiles(true);
+                }
+            }
+            catch (...) { }
+        }
+        else if (action == 3)
+        {
+            if (selected >= baseCount && !currentPath.empty())
+            {
+                File current(currentPath.c_str());
+                if (current.existsAsFile())
+                    current.deleteFile();
+                const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+                rescanPresetFiles(true);
+                syncing_.store(wasSyncing, std::memory_order_release);
+                if (selected >= static_cast<int>(factoryNames_.size()))
+                    selectPresetFile(0, true);
+            }
+        }
+        else if (action == 4)
+        {
+            rescanPresetFiles(true);
+        }
+        refreshRequested_.store(true, std::memory_order_relaxed);
+    }
+
     void ensureEffectInChain(int slotId)
     {
         for (vital::Value* slot : effectSlotControls_)
@@ -1083,6 +2104,27 @@ private:
         if (filterFxPlotParameter_ >= 0)
             updateGraphParameter(filterFxPlotParameter_,
                                  filterResponseValue(filterFxGraph_, phase));
+
+        if (wtPlotParameter_ >= 0 && wtOscParam_ >= 0)
+        {
+            const int target = mpc::clamp(static_cast<int>(std::lround(get(wtOscParam_))), 0, kNumOscillators - 1);
+            vital::Wavetable* wavetable = synth_->getWavetable(target);
+            const vital::Wavetable::WavetableData* data =
+                wavetable == nullptr ? nullptr : wavetable->getAllData();
+            if (data != nullptr)
+            {
+                const int frames = std::max(1, wavetable->numFrames());
+                const int frame = mpc::clamp(static_cast<int>(std::lround(get(wtFrameParam_))), 0, frames - 1);
+                updateGraphParameter(wtPlotParameter_, graphValue(sampleWavetable(data, frame, phase)));
+                for (size_t slice = 0; slice < wtSliceParameters_.size(); ++slice)
+                {
+                    const int sliceFrame = static_cast<int>(
+                        std::lround(static_cast<float>(slice) * (frames - 1) / 4.0f));
+                    updateGraphParameter(wtSliceParameters_[slice],
+                                         graphValue(sampleWavetable(data, sliceFrame, phase)));
+                }
+            }
+        }
 
         nextGraphUpdate_ = graphTime_ + 1.0 / kGraphRate;
     }
@@ -1171,6 +2213,7 @@ private:
                 : parameterValueFromEngine(static_cast<int>(i), value));
         }
         synchronizeMatrixParamsFromSynth();
+        synchronizeOscCountFromSynth();
         syncing_.store(false, std::memory_order_release);
     }
 
@@ -1197,6 +2240,8 @@ private:
 
         MpcHeadlessSynth* old = synth_.release();
         synth_.reset(incoming);
+        lastStateLoadMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_release);
         rebindControls();
         applyEngineRate(*synth_);
         synchronizeFromSynth();
@@ -1260,16 +2305,21 @@ private:
 
     std::unique_ptr<MpcHeadlessSynth> loadFactoryCandidate(int preset, uint64_t serial)
     {
-        if (preset < 0 || preset >= static_cast<int>(factoryPaths_.size()))
-            return nullptr;
+        std::string presetPath;
+        {
+            std::lock_guard<std::mutex> lock(factoryMutex_);
+            if (preset < 0 || preset >= static_cast<int>(factoryPaths_.size()))
+                return nullptr;
+            presetPath = factoryPaths_[static_cast<size_t>(preset)];
+        }
         try
         {
             auto candidate = std::make_unique<MpcHeadlessSynth>();
             std::string error;
-            if (!candidate->loadFactoryInit(factoryPaths_[static_cast<size_t>(preset)], error))
+            if (!candidate->loadFactoryInit(presetPath, error))
             {
                 traceLog("factory load failed preset=%d path=%s error=%s", preset,
-                         factoryPaths_[static_cast<size_t>(preset)].c_str(), error.c_str());
+                         presetPath.c_str(), error.c_str());
                 mpc::log("AURIXON: factory preset %d unavailable: %s", preset, error.c_str());
                 return nullptr;
             }
@@ -1318,6 +2368,12 @@ private:
                                  static_cast<unsigned long long>(requestedSerial_.load(std::memory_order_acquire)),
                                  static_cast<unsigned long long>(parameterEpoch_.load(std::memory_order_acquire)));
                         continue;
+                    }
+                    {
+                        const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::steady_clock::now().time_since_epoch()).count();
+                        if (now_ms - lastStateLoadMs_.load(std::memory_order_acquire) < 700)
+                            continue;
                     }
                     std::unique_ptr<MpcHeadlessSynth> candidate = loadFactoryCandidate(preset, serial);
                     traceLog("loader candidate preset=%d ok=%d serial_now=%llu", preset, candidate ? 1 : 0,
@@ -1456,6 +2512,40 @@ private:
     std::vector<FilterGraphIndices> filterGraphs_;
     FilterGraphIndices filterFxGraph_;
     int filterFxPlotParameter_ = -1;
+    int wtPlotParameter_ = -1;
+    std::vector<int> wtSliceParameters_;
+    int voicePanelParam_ = -1;
+    int effectsPanelParam_ = -1;
+    int advancePanelParam_ = -1;
+    int wtOscParam_ = -1;
+    int wtShapeParam_ = -1;
+    int wtFrameParam_ = -1;
+    int wtFileParam_ = -1;
+    int oscCountParam_ = -1;
+    int oscAddParam_ = -1;
+    int oscDeleteParam_ = -1;
+    std::vector<int> wtPointParams_;
+    int lfoEditorLfoParam_ = -1;
+    int lfoShapeParam_ = -1;
+    int lfoFileParam_ = -1;
+    std::vector<int> lfoPointParams_;
+    int sampleTargetParam_ = -1;
+    int sampleFileParam_ = -1;
+    int sfFileParam_ = -1;
+    int tuningFileParam_ = -1;
+    int presetActionParam_ = -1;
+    std::vector<std::string> wtFileLabels_;
+    std::vector<std::string> wtFilePaths_;
+    std::vector<std::string> lfoFileLabels_;
+    std::vector<std::string> lfoFilePaths_;
+    std::vector<std::string> sampleFileLabels_;
+    std::vector<std::string> sampleFilePaths_;
+    std::vector<std::string> sfFileLabels_;
+    std::vector<std::string> sfFilePaths_;
+    std::vector<std::string> tuningFileLabels_;
+    std::vector<std::string> tuningFilePaths_;
+    bool updatingEditor_ = false;
+    std::map<std::pair<int, int>, std::vector<float>> drawnWavetableFrames_;
     std::vector<int> macroParamIndices_;
     std::vector<int> matrixSourceParams_;
     std::vector<int> matrixDestinationParams_;
@@ -1469,12 +2559,19 @@ private:
     std::unordered_map<std::string, int> displayNameCounts_;
     std::vector<float> lastNotified_;
     std::vector<std::string> factoryPaths_;
+    std::vector<std::string> factoryNames_;
+    mutable std::mutex factoryMutex_;
 
     std::atomic<bool> syncing_ {false};
     std::atomic<bool> factoryRawPending_ {false};
     std::atomic<int> factoryRawIndex_ {-1};
     std::atomic<uint64_t> parameterEpoch_ {0};
     std::atomic<bool> refreshRequested_ {false};
+    std::atomic<int> pendingPresetAction_ {0};
+    std::atomic<int64_t> pendingPresetDueMs_ {0};
+    std::atomic<int64_t> lastStateLoadMs_ {0};
+    std::atomic<int> pendingOscAction_ {0};
+    std::atomic<int64_t> pendingOscDueMs_ {0};
     std::bitset<2048> activeNotes_;
     double refreshRemaining_ = 0.0;
     int factoryPresetParam_ = -1;

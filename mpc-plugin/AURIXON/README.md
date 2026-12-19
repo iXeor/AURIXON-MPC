@@ -8,233 +8,187 @@ original Factory library.
 
 ## Interface
 
-The touch interface is a 32-tab, six function-key layout. Press a function key
-again to cycle through its sub-pages.
+The touch UI now follows the desktop AURIXON page structure:
 
-The first page follows the original desktop AURIXON **Voice** screen: an
-8-macro rail on the left, the live OSC 1 wavetable card in the centre, and
-ENV 1 / LFO 1 / voice controls in the right-hand column. The remaining pages
-are organised as original-style module pages (a waveform/response or envelope
-graph on top, then its controls). The uniform "every parameter in a 4 × 4 box"
-layout of the first MPC build has been replaced.
+### Visual direction (aesthetic-application + Better UI/UX pass)
 
-Every page still fits inside the safe area left of the Q-Link sidebar. The
-static green "highlight" strip that appeared left of every control box has been
-**removed**. Tab-local selectors (e.g. `MAIN / PITCH / SHAPE` on an oscillator
-or `ADSR / CURVE` on an envelope) are drawn as tabs at the top right of the
-page; they are real local UI controls, not Q-Link highlights.
+The reference is the original AURIXON desktop editor, interpreted through the
+catalog aesthetic *Analog-Era Test Instruments* in **contemporary revival**
+mode: bounded instrument panels, calibrated readouts, close label/control
+proximity, waveform displays as distinct reading zones, and selective channel
+colour. Tokens applied across the SVG skin: page `#0e1015`, panel `#14161b`,
+surface `#1a1d24`, raised edge `#303542`, text `#eef0f5`, muted `#9aa2b1`,
+primary accent violet `#b9a7ff`, waveform teal `#63e6d2`, secondary lime
+`#c8f56a`. Panels use 6–8 px radii, 4 px spatial rhythm, 22 px minimum control
+legends, and no decorative motion (the only animation is the live signal
+plot; reduced motion is respected by the firmware's static redraw).
 
-| Function key | Sub-pages |
+The Better UI/UX pass supplied the palette/contrast discipline and component
+transformation: flat neon-green cards were replaced by charcoal instrument
+surfaces with violet active state, teal signal traces, restrained borders and
+a single consistent knob/switch/tab component family. Layout: top tab strip,
+oscillator card on the left-center (no macro rail: macros were unused and are removed),
+envelope and LFO modules on the right. The VOICE home shows exactly one OSC graph at
+a time; OSC 1-5, ENV E1-E6 and LFO 1-4 are touch tabs that switch the graph and its
+controls in place. Tapping the OSC graph opens the editable Wavetable Editor. OSC detail
+pages use local tabs for their parameter groups (`MAIN / PITCH / SHAPE`).
+| Top tab | Contents |
 | --- | --- |
-| **VOICE** | `VOICE` (original-style performance dashboard), `OSC 1`–`OSC 5`, `MPE` |
-| **FILTER** | `FLT 1`–`FLT 4` (each has `MAIN` / `ROUTE` local tabs) |
-| **MOD** | `ENV 1-2`, `ENV 3-4`, `ENV 5-6`, `LFO 1-2`, `LFO 3-4`, `LFO 5-6`, `LFO 7-8` |
-| **PLAY** | `RND` (RND 1-2 / RND 3-4), `ARP` (ARP / CHORD), `SMP 1` (SMP 1 / SOUNDFONT), `SMP 2`, `SMP 3`, `MATRIX` |
-| **FX A** | `CHORUS`, `COMP` (MAIN / GAINS), `DELAY`, `EQ`, `FXFLT` |
-| **FX B** | `DISTFLNG` (DISTORT / FLANGER), `PHASER`, `REVERB` |
+| **VOICE** | Original-style performance home: OSCILLATOR card (one OSC at a time, OSC1-OSC5 touch tabs, live graph, 10 spread controls), ENVELOPE (E1-E6 tabs, graph, 6 knobs), LFO (LFO1-LFO4 tabs, graph, 4 knobs). No macro rail. Plus full OSC 1-5 panels and the Wavetable Editor. **MPE** is the next sub-page of VOICE. |
+| **EFFECTS** | Rack hub for CHORUS, COMPRESSOR, DELAY, EQ, FX FILTER, DISTORTION, FLANGER, PHASER and REVERB. |
+| **MATRIX** | Modulation matrix with routing and shape views. |
+| **ADVANCE** | Filter 1–4, ENV pairs, LFO pairs, RND, ARP/CHORD, Sampler 1–3, the LFO Shape Editor and FILES / TUNING. |
+| **LEGACY** | File-based preset library: PRESET lists factory and User/Presets .aurixon files; Save File, Save As New, Delete File and Rescan Files. |
 
-`MPE` is the last sub-page of **VOICE**. Pressing the VOICE function key cycles
-through the oscillator pages to it. The MPE page is the SDK's standard MPE
-settings page: MPE on/off, zone, member channels, bend range and locks, plus the
-Press/Slide switches. The lower-level press/slide destinations remain the
-AURIXON aftertouch and slide modulation sources (and the existing presets route
-those as they always did).
+`MPE` is the last sub-page of **VOICE** (press the VOICE function key again to
+reach it); it is the SDK's standard MPE settings page.
 
-### Local tabs (advanced controls)
+### Touch paging and CLOSE
 
-Advanced parameters are reached through page-local tabs instead of more main
-tabs, so the original module grouping is kept and the 32-tab limit is not
-exceeded:
+The MPC has six function keys but no more parameter-slot pressure: a tab is a
+full touch surface with as many controls as it needs, and module sub-pages are
+opened with **touch tabs or hub cards**. Every expanded panel shows a large
+**CLOSE** button in the top-left corner, which returns to its parent page
+(VOICE home, EFFECTS hub or ADVANCE hub). The wavetable and LFO editors also
+have CLOSE. The top-level tabs are driven by the hardware function keys; the
+page-local tabs (OSC 1–5, ENV 1–6, LFO 1–4, MAIN/PITCH/SHAPE, 2D/3D/SAMPLE)
+are touch buttons.
 
-- **OSC 1–5:** `MAIN` (power, level, pan, tune, transpose, frame, unison,
-  distortion/morph type), `PITCH` (transpose quantization, phase/random phase,
-  FM/RM destination/source/soundfont, RAND AMP pattern, MIDI tracking, smooth
-  interpolation, view 2D, unison blend, stack style), `SHAPE` (detune power/range,
-  spectral unison, frame/stereo/distortion/morph spreads, distortion phase).
-- **FLT 1–4:** `MAIN` (all 15 filter controls) and `ROUTE` (the three
-  filter-to-filter routing inputs plus the filter controls for context).
-- **ENV pairs:** `ADSR` (delay, attack, hold, decay, sustain, release) and
-  `CURVE` (attack/decay/release curve powers, plus the envelope times).
-- **LFO pairs:** `MAIN` (rate, sync, tempo, fade, phase, stereo) and `MORE`
-  (delay, sync type, smoothing mode/time, keytrack transpose/tune).
-- **RND:** `RND 1-2` and `RND 3-4`; each view shows two complete random LFOs.
-- **ARP:** `ARP` and `CHORD` (Chord + Scale); 16 controls in each view.
-- **SMP 1:** `SMP 1` and `SOUNDFONT`; the SoundFont view also shows the five
-  core sampler controls for context.
-- **MATRIX:** `ROWS 1-4`, `ROWS 5-8`, `SHAPE 1-4`, `SHAPE 5-8`.
-- **COMP:** `MAIN` and `GAINS` (enabled bands and the three band gains, plus
-  the threshold/ratio controls).
+The Q-Link map is one 4 × 4 map per top-level tab and follows the default view
+(home or matrix page). Touch navigation/expanded panels do not change the
+hardware Q-Link assignment. The old non-working highlight rectangles and the
+static accent strips were removed; `qlinkBoundsData` is empty on every tab.
 
-### Q-Links
+## Wavetable Editor
 
-Each page has a 4 × 4 Q-Link mapping. The physical MPC grid is column-major:
-column 1 is Q-Links 13, 9, 5, 1 from top to bottom; column 2 is 14, 10, 6, 2;
-column 3 is 15, 11, 7, 3; column 4 is 16, 12, 8, 4. On a four-knob MPC One the
-bank selector therefore selects one column at a time. Touching any control
-attaches the `Q-Link` action, so it selects the bank containing that control.
-All pages use `Bank Direction: "Column"`.
+Open it by tapping the live wavetable graph on the VOICE home page. The editor
+has:
 
-The old `qlinkBoundsData` highlight rectangles have been removed (the field is
-empty on every tab), along with the non-working static accent strips. Q-Link
-bank selection and knob editing still work; only the highlight was dropped.
+- **2D**: the selected oscillator's live frame.
+- **3D**: five stacked frame slices drawn as a frame-stack view.
+- **SAMPLE**: the selected frame presented as a sample-style trace.
+- **TARGET 1–5**: chooses which oscillator is edited.
+- **FRAME**: frame slider (0–255, clamped to the table's real frame count).
+- **SHAPE**: Sine / Saw / Square / Triangle / Noise / Custom.
+- **DRAW**: sixteen bipolar point sliders; drawing them synthesises the
+  current frame (cosine interpolation, 2048 samples) and writes it directly to
+  the wavetable. Changed frames are saved in the project's extra state, so
+  drawn frames survive a project save even though the stock wavetable creator
+  only serialises its source graph.
+- **IMPORT**: factory `.aurixontable` tables and user `.wav` files from
+  `Content/User/Wavetables`. Choosing a table loads it into the target
+  oscillator; WAV files are converted to a wavetable with the engine's
+  splice loader. Import also clears any drawn-frame overrides for that
+  oscillator so the imported table is what you hear.
 
-The **VOICE** dashboard is not a 4 × 4 grid, so its banks are mapped explicitly:
+The right/left arrows and labels follow the same dark/lime visual language as
+the rest of the skin; all plots are native Plotters (the SDK exposes no
+third-party canvas widget), so the 3D view is a stack of five live slices
+rather than a single GPU surface.
 
-- Bank 1: MACRO 1–4
-- Bank 2: MACRO 5–8
-- Bank 3: OSC 1 Level / Pan / Tune / Frame
-- Bank 4: ENV 1 Attack / Decay / Sustain / Release
+## LFO Shape Editor
 
-Preset, Volume, FX Bypass/Mix, LFO 1 and the voice strip are touch controls on
-this dashboard (Program-mode Q-Links and their own sub-pages cover them).
+ADVANCE → **LFO EDITOR**. It offers eight LFO targets, a large live shape plot,
+the six built-in shape generators (Sine, Triangle, Square, Saw Up, Saw Down),
+sixteen 0..1 draw points for the Custom shape, and **IMPORT** of factory/user
+`.aurixonlfo` files (`Content/User/LFOs`). Point edits write the real
+`LineGenerator` used by the engine, so the change is reflected in the audio
+and saved in the ordinary synth state. A target tab opens/edits LFO 1–8 without
+leaving the editor.
 
-On pages with local tabs, the published Q-Link map follows the **default local
-view** (`MAIN`, `ADSR`, `RND 1-2`, `ROWS 1-4`, `DISTORT`, etc.). The Q-Link map
-cannot follow a page-local tab in the MPC SDK, so the additional local views are
-touch/top-bar controls. A touch on an advanced control still selects its
-physical column bank, but the four hardware knobs keep editing the default view.
-Use the default view for hardware-knob editing, or the dedicated OSC/ENV/LFO
-sub-pages for the same parameters.
+## Files, samples and tuning
 
-Program/Track Q-Link mode maps Q-Link 1–8 to MACRO 1–8, followed by volume,
-voice amplitude, polyphony, transposition/tune, the FX chain bypass/mix and the
-preset selector.
+ADVANCE → **FILES / TUNING**:
 
-### Factory presets
+- **Sample Target** (Sampler 1–3) + **Load Sample**: decodes `Content/User/Samples/*.wav`
+  (mono or stereo, up to 30 s) into the selected sampler, sets its name and
+  reports the loaded file.
+- **Load SoundFont**: loads `Content/User/Soundfonts/*.sf2` through the
+  original `SoundFontBank::load`, replacing the active bank. Use the
+  SOUNDFONT view on **SMP 1** to pick the program.
+- **Load Tuning**: loads `.scl`, `.kbm` and `.tun` tuning files from
+  `Content/User/Tuning` through `SynthBase::loadTuningFile`; tuning state is
+  part of the saved synth state.
 
-Select **Preset** in the centre of the VOICE dashboard (double-tap/Enter opens
-the preset list; a Q-Link or touch drag steps through the 15 presets). Selecting
-a preset loads the original `.aurixon` state on a background thread and swaps it
-in at a block boundary, so no file I/O or allocation happens on the audio
-thread. The swap updates the MPC parameters and the eight macro names; the
-display is refreshed when the names differ. In particular:
+The folder paths are relative to the plugin's `Content` directory. Files are
+selected from touch menus; the MPC SDK offers no arbitrary native file dialog,
+so user files are placed in these folders before loading. Factory wavetables
+and LFO shapes are listed directly in the import menus; factory samples are not
+listed in the sample menu (the user folder is scanned) so a random parameter
+sweep cannot decode the 88 factory samples. Factory presets remain read-only.
 
-- *Soul Lead Pluck* shows `ATTACK`, `REVERB`, `FILTER`, `LEAD` and `MACRO 5–8`.
-- *Alone Bass* shows `HIGHPASS` and `MACRO 2–8`.
-- All other factory presets show `MACRO 1–8`.
+## Preset library
 
-The generated files in `Presets/*.xpl` are built from the original preset files
-too. A normal project save always serialises the live engine state, never an
-unapplied preset selection.
+Presets are real files, not fixed slots. **PRESET** is a file browser: it lists
+the 15 factory `.aurixon` files plus every `.aurixon` found in
+`Content/User/Presets` (sorted by name). Selecting an entry loads that file.
 
-### Live curves
+The LEGACY page (and any page with a PRESET selector) provides:
 
-- **OSC 1–5 / LIVE WAVETABLE** plots the currently selected frame of the
-  oscillator's current wavetable. It reads the engine's current wavetable data
-  (`getAllData()`), not the audio thread's short-lived active pointer. The graph
-  stays visible across the `MAIN / PITCH / SHAPE` views.
-- **LFO 1–8 / MODULATION SHAPE** plots the selected LFO's rendered
-  `LineGenerator` curve using the audio-rate interpolation buffer, unipolar
-  0..1, with no extra half-height offset or inversion.
-- **FILTER 1–4 / LIVE RESPONSE** and **FX FLT / RESPONSE** sweep frequency
-  logarithmically and draw a response derived from cutoff, resonance, model and
-  style. It is a guide to the controls (the engine's filter shaders remain the
-  source of truth for the exact response).
-- **ENV 1–6 / ADSR** are the MPC's native Envelope widgets, bound directly to
-  the attack, decay, sustain and release parameters; delay and hold each have
-  their own control next to the graph.
+- **Save File**: overwrites the selected user file; if a factory file is
+  selected it writes a new `Content/User/Presets/<name>.aurixon` instead and
+  never touches the factory file.
+- **Save As New**: writes the complete live state to a new
+  `Content/User/Presets/<name> [2,3,...].aurixon` file via the engine's state
+  serializer (wavetables, LFO shapes, tuning and routing included).
+- **Delete File**: removes only the currently selected user file.
+- **Rescan Files**: rebuilds the PRESET menu from disk, for files copied in
+  from a computer while the plugin is open. `Save File`, `Save As New` and
+  `Delete File` also rescan automatically; files saved this way appear in the
+  PRESET menu immediately.
 
-Curves animate while a note is held or the host transport is playing, and for
-three seconds after any control change or factory preset switch. When nothing
-is playing the last trace remains visible, which avoids pointless host UI work.
-The Plotter history spans two seconds and is fed at 30 Hz, so an LFO/wavetable
-cycle is traced with about 60 samples.
+File actions are debounced for half a second so automated parameter sweeps
+cannot accidentally write or delete files.
 
-### Effects
+## Live curves and other controls
 
-Turning on an effect's Power control inserts that effect's base instance into
-the first empty slot of AURIXON's effect chain. The factory presets keep the
-chain stored in their original files. The VOICE dashboard also exposes the whole
-chain's **FX Bypass** and **FX Mix** controls, so the common "why is my effect
-silent?" trap (switch on, but no chain slot) is fixed. Effects in use (all
-parameters of the first/base instance):
+- Oscillator pages show the live wavetable (`getAllData()`), envelope pages use
+  native Envelope widgets bound to ADSR, filter pages and FX FILTER show a
+  derived response sweep, and LFO pages show `LineGenerator` output. Curves
+  animate while a note is held, transport is playing, or for three seconds
+  after a control/preset change.
+- All 32 parameters per oscillator, all 9 per envelope, all 12 per LFO, all 18
+  per voice filter, all 8 per random LFO, all 14 per sampler and the complete
+  SoundFont and arpeggiator/chord/scale parameter sets remain exposed on the
+  VOICE/ADVANCE panels.
+- Effects expose every parameter of the first/base instance of all nine effect
+  types, including the FX Filter response graph, Compressor band gains and
+  Flanger phase offset.
+- The previous low-level improvements remain: hardware-accurate Q-Link bank
+  mapping, asynchronous factory preset loading, async state swap on the audio
+  block boundary, automatic effect-chain insertion when an effect is switched
+  on, MPE settings, corrected enum tables, and eight editable modulation
+  connections in the MATRIX page (with ROUTE and SHAPE views).
 
-- Chorus: all 12 parameters
-- Compressor: all 20 parameters (main thresholds/ratios/times, enabled bands and
-  low/mid/high gains)
-- Delay: all 12 parameters
-- Distortion: type, drive, mix, filter order/cutoff/resonance/blend
-- EQ: all 13 parameters
-- Flanger: all parameters, including phase offset
-- Phaser: all 10 parameters
-- Reverb: all 13 parameters
-- **FX Filter:** all 15 parameters, with a live response plot (the ninth effect
-  type, including filter-to-filter routing inputs on the voice filters)
+## Still not ported / deliberate scope
 
-### Modulation matrix
+The explicit file/editor items requested for this stage are present, with
+these remaining limits:
 
-The **MATRIX** page edits eight connections of the engine's 64-row modulation
-matrix. For each row there are:
+- **Effect instances 2–8 and rack reordering** are still not editable on the
+  touch screen; the base instance of each effect is complete and factory
+  presets still load their multi-instance chains intact.
+- **Modulation matrix** still edits the first eight of the engine's 64
+  connection rows. Rows 9–64 load and apply from presets and remain available
+  to automation, but are not paged on screen yet. Destination menus offer 199
+  curated destinations (including every destination used by the factory
+  presets).
+- The 3D view is a five-slice frame stack (native Plotters); there is no
+  arbitrary freehand canvas because the MPC SDK has no custom drawing widget.
+  Wavetable "drawing" is the 16-point frame editor; LFO drawing is the
+  16-point LineGenerator editor plus the built-in shapes.
+- The desktop JUCE library browser, theme manager, updater and wavetable
+  component-graph editor (adding/removing Wavetable components/keyframes) are
+  not part of the MPC build.
+- Sample/SoundFont/tuning loading uses the touch menus over the
+  `Content/User/...` folders; there is no native file picker.
+- Q-Link assignments follow the default panel of each top-level tab; expanded
+  touch panels (OSC details, EFX pages, ADVANCE modules, editors) are
+  touch-operated. This is a consequence of the MPC skin format's fixed
+  per-tab Q-Link map.
 
-- source: all 37 engine modulation sources
-- destination: 199 useful destinations, including every destination used by the
-  factory presets (oscillator, filter, sampler, envelope, effect and modulation
-  amount controls)
-- amount, power, bipolar, stereo and bypass
-
-The `ROWS` views show source, destination, amount and bypass; the `SHAPE` views
-show amount, power, bipolar and stereo. Changing a source or destination
-updates the real `ModulationConnection` in the live synth, so it takes effect at
-the next audio block without a rebuild. The adapter parameters for the eight
-rows are saved with the plugin state and resynchronised from the engine when a
-preset is loaded. Rows 9–64 from factory presets still load and apply normally;
-they are simply not editable from the touch screen in this version.
-
-### Other ported controls
-
-- 8 macros, master volume, voice amplitude, polyphony, voice transpose/tune
-- **5 oscillators: all 32 parameters each** (the complete per-oscillator
-  set: power, level, pan, tune, transpose, frame, unison voices/detune/blend,
-  stack style, detune power/range, spectral unison, frame/stereo/distortion/
-  morph spreads, phase/random phase/transpose quantization, distortion and
-  morph types/amounts, FM/RM destination/source/soundfont, RAND AMP pattern,
-  MIDI track, smooth interpolation, view 2D)
-- **4 voice filters: all 18 parameters each** (15 main controls plus the three
-  filter-to-filter input selectors)
-- **6 envelopes: all 9 parameters each** (delay, attack, hold, decay, sustain,
-  release, attack/decay/release powers)
-- **8 LFOs: all 12 parameters each** (rate, sync, tempo, fade, phase, stereo,
-  delay, sync type, smoothing mode/time, keytrack transpose/tune)
-- 4 random LFOs: all 8 parameters each
-- 3 samplers: all 14 parameters each
-- **SoundFont module:** on, program, auto level, transpose, tune, level, pan,
-  trim and destination (plus the sampler controls in the same local view)
-- Arpeggiator: on, 12 note switches, shape, octaves and rate division
-- Chord + Scale: chord on and 12 note switches, scale on/root/type
-- MPE: on/off, zone, channels, bend range, parameter/performance locks,
-  Press/Slide switches
-
-In total the touch interface directly references **664 distinct engine
-controls** (out of 1,827), plus 18 visualisation controls, 16 matrix selection
-controls and the 8 MPE settings. The host reports **1,870 parameters** in total.
-
-## Not ported / scope limits
-
-The MPC screen has 32 tabs and 16 controls per page; the following parts of the
-full desktop editor are not exposed in this version:
-
-- The 3D and Sample pseudo-views of the oscillator display. The live 2D
-  wavetable strip is shown on every oscillator page, and all waveform data is
-  still in the sound; only the alternative visualisations are omitted.
-- Effects instances 2–8 and effect-rack reordering. The first/base instance of
-  each effect type is fully editable; instances 2–8 from factory presets still
-  load and sound, and remain reachable through automation/state.
-- Modulation-matrix rows 9–64. Rows 1–8 are editable; only 199 curated
-  destinations are offered in the touch menu (the engine accepts more).
-- Wavetable drawing/import/resynthesis, LFO shape drawing/import, sample and
-  SoundFont file loading, tuning-file loading, and the preset library/save/
-  delete/bank services. SoundFont and sampler parameters are exposed, but the
-  sample/SF file assets must already be part of the loaded preset.
-- The `macro_all` aggregate source is not on a page (it is still available as a
-  modulation source in the MATRIX source list).
-- The desktop JUCE editor, library browser, theme manager and online updater.
-- Local-tab views after the first view are touch-only for Q-Links; see the
-  Q-Link section above. There is also no highlight indication of the selected
-  Q-Link bank because the non-working highlight rectangles were removed.
-
-These are engine/desktop limitations or deliberate scope cuts, not silent
-claims of parity. The sound engine and all 1,827 engine parameters remain
-available to automation and project state.
+The sound engine and all 1,827 engine parameters remain available to
+automation and project state. The host reports 1,924 parameters in total.
 
 ## Build
 
@@ -245,59 +199,28 @@ next to this repository, then run:
 ./mpc-plugin/AURIXON/build_mpc.sh
 ```
 
-By default the helper expects the SDK at `../mpc-plugin-builder-sdk`. Set
-`MPC_PLUGIN_BUILDER_SDK` if it is checked out elsewhere. The build creates
-native, ARMv7 and ARM64 artifacts, packages the Factory content, copies the
-custom Plugin Skins, adds the standard MPE settings sub-page, generates the
-`.xpl` presets and runs SDK validation.
-
-`Content/Factory` links to the repository's `factory/` directory; keep that
-link intact so builds include the original content. On Windows a plain Git
-checkout cannot follow symbolic links. Materialize `Content/Factory` as a real
-directory (copy `factory/` there) for a local build, or use MSYS/Git Bash with
-symlink support.
-
-The skin is generated from `skins/parameters.json` (index, id, name, kind,
-choices, min/max/default and unit for every host parameter) by
-`skins/generate_skin.py`. This matters: the previous skin hard-coded parameter
-numbers and Q-Link positions, so adding two visual parameters silently moved
-MPE and every later index. To regenerate after changing the C++ parameter list:
+`Content/Factory` links to the repository's `factory/` directory. On Windows a
+plain Git checkout cannot follow symbolic links; materialize it as a real
+directory for a local build. The skin is generated from `skins/parameters.json`
+by `skins/generate_skin.py`. After changing the C++ parameter list:
 
 1. Build natively and run the SDK host simulator's `describe` command against
    `build/native/aurixon.dll`.
-2. Rebuild `skins/parameters.json` from that descriptor (`describe` reports the
-   authoritative choices for every choice parameter, including the 200-entry
-   matrix destination menus; `dump` is only an inference and is not reliable for
-   large choice lists).
-3. Run `python3 mpc-plugin/AURIXON/skins/generate_skin.py --render` (requires
-   Google Chrome or Chromium to rasterize the SVG assets).
+2. Rebuild `skins/parameters.json` from that descriptor (it is the only
+   authoritative source for large choice menus such as the matrix
+   destinations and file lists).
+3. Run `python3 mpc-plugin/AURIXON/skins/generate_skin.py --render`.
 
-The checked-in TUI, Q-Links, `parameters.json` and artwork are already
-generated, so a normal build does not need Chrome or a manifest dump. The skin
-generator resolves every control from parameter IDs; `AURIXON_PARAM_MANIFEST`
-is still available for debugging but is not required by the generator.
+The checked-in TUI, Q-Links, parameter snapshot and artwork are already
+generated; a normal build needs neither Chrome nor a manifest dump.
 
-The SDK host simulator can exercise the native plugin before installation:
+The SDK host simulator can test the native plugin before installation:
 
 ```sh
 python3 ../mpc-plugin-builder-sdk/tools/build.py mpc-plugin/AURIXON --target native
 ../mpc-plugin-builder-sdk/.sdk-tools/host_sim \
   mpc-plugin/AURIXON/build/native/aurixon.dll test --seconds 2 --block 512
 ```
-
-The current local host-sim compatibility build (with a POSIX `getline` shim for
-Windows) lives in the SDK's `.sdk-tools` directory and was used for the
-verification of this version.
-
-## CI and releases
-
-GitHub Actions builds and tests the native, ARMv7, and ARM64 variants on pull
-requests and pushes to `main`. To publish an MPC release, push a tag matching
-`mpc-v*` (for example, `mpc-v1.0.0`); the workflow creates the GitHub Release
-and attaches the ZIP package directly. Publishing a release from the GitHub UI
-also triggers a build and attaches the package to that release. Pull requests
-and branch builds retain their ZIP as a temporary Actions artifact. The SDK
-checkout is pinned to version `v1.2`.
 
 ## Install on MPC One
 
