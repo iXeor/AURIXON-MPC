@@ -891,11 +891,12 @@ def wt_editor_controls(handle, idx, count, gate):
     g0 = [pg, idx_gate(0, 3, sel)]
     g1 = [pg, idx_gate(1, 3, sel)]
     g2 = [pg, idx_gate(2, 3, sel)]
-    controls.append(plot_entry("wt-2d", "ui_wt_plot", (29, 150, 968, 286), gate=g0))
-    controls.append(plot_entry("wt-sample", "ui_wt_plot", (29, 150, 968, 286), gate=g2))
-    for s in range(5):
-        controls.append(plot_entry("wt-slice-%d" % (s + 1), "ui_wt_slice_%d" % (s + 1),
-                                   (62 + s * 26, 152 + s * 56, 900 - s * 56, 46), gate=g1))
+    for _nm, _im, _gg in (("wt-strip-2d", "wt-2d-strip.png", g0),
+                           ("wt-strip-3d", "wt-3d-strip.png", g1),
+                           ("wt-strip-sample", "wt-sample-strip.png", g2)):
+        controls.append(se(_nm, "Image", {"version": 2, "imageType": "FilmStrip", "colour": "0",
+                                           "image": _im, "numFrames": 24, "handleName": ph("ui_wt_frame")},
+                           (29, 150, 968, 286), focus="No", invalid="Hide", gate=_gg))
     for point in range(16):
         controls.append(slider_v("wt-point-2d-%d" % (point + 1), "ui_wt_point_%d" % (point + 1),
                                  44 + point * 60, 316, gate=g0, h=112, bipolar=True))
@@ -1122,14 +1123,16 @@ def effects_home_controls(handle, idx, count, gate):
     pg = panel_gate(handle, idx, count)
     controls = [ie("skin-background", "bg-1-0.png", (0, 0, 1280, 628), gate=pg)]
     controls.extend(header_controls(pg))
-    for _nm, _pid, _bb in (
-            ("fx-live-comp", "ui_fx_plot_compressor", (366, 142, 138, 76)),
-            ("fx-live-reverb", "ui_fx_plot_reverb", (842, 142, 138, 76)),
-            ("fx-live-eq", "ui_fx_plot_eq", (364, 412, 192, 56)),
-            ("fx-live-delay", "ui_fx_plot_delay", (608, 412, 192, 56)),
-            ("fx-live-dist", "ui_fx_plot_distortion", (852, 412, 192, 56)),
-            ("fx-live-chorus", "ui_fx_plot_chorus", (1096, 412, 148, 56))):
-        controls.append(plot_entry(_nm, _pid, _bb, gate=pg))
+    for _nm, _pid, _bb, _im in (
+            ("fx-strip-comp", "compressor_mix", (366, 142, 138, 76), "fx-comp-strip.png"),
+            ("fx-strip-reverb", "reverb_dry_wet", (842, 142, 138, 76), "fx-reverb-strip.png"),
+            ("fx-strip-eq", "eq_band_gain", (364, 412, 192, 56), "fx-eq-strip.png"),
+            ("fx-strip-delay", "delay_feedback", (608, 412, 192, 56), "fx-delay-strip.png"),
+            ("fx-strip-dist", "distortion_mix", (852, 412, 192, 56), "fx-dist-strip.png"),
+            ("fx-strip-chorus", "chorus_mod_depth", (1096, 412, 148, 56), "fx-chorus-strip.png")):
+        controls.append(se(_nm, "Image", {"version": 2, "imageType": "FilmStrip", "colour": "0",
+                                           "image": _im, "numFrames": 32, "handleName": ph(_pid)},
+                           _bb, focus="No", invalid="Hide", gate=pg))
     # chain controls
     controls.append(slider_h("fx-chain-mix", "effect_chain_mix", (110, 136, 88, 20), gate=pg))
     controls.append(val_label("fx-chain-mix-val", "effect_chain_mix", (202, 133, 36, 26), 11.0, "ffeef6f8", "left verticallyCentred", gate=pg))
@@ -1994,14 +1997,16 @@ def effects_home_controls(handle, idx, count, gate):
     pg = panel_gate(handle, idx, count)
     controls = [ie("skin-background", "bg-1-0.png", (0, 0, 1280, 628), gate=pg)]
     controls.extend(header_controls(pg))
-    for _nm, _pid, _bb in (
-            ("fx-live-comp", "ui_fx_plot_compressor", (366, 142, 138, 76)),
-            ("fx-live-reverb", "ui_fx_plot_reverb", (842, 142, 138, 76)),
-            ("fx-live-eq", "ui_fx_plot_eq", (364, 412, 192, 56)),
-            ("fx-live-delay", "ui_fx_plot_delay", (608, 412, 192, 56)),
-            ("fx-live-dist", "ui_fx_plot_distortion", (852, 412, 192, 56)),
-            ("fx-live-chorus", "ui_fx_plot_chorus", (1096, 412, 148, 56))):
-        controls.append(plot_entry(_nm, _pid, _bb, gate=pg))
+    for _nm, _pid, _bb, _im in (
+            ("fx-strip-comp", "compressor_mix", (366, 142, 138, 76), "fx-comp-strip.png"),
+            ("fx-strip-reverb", "reverb_dry_wet", (842, 142, 138, 76), "fx-reverb-strip.png"),
+            ("fx-strip-eq", "eq_band_gain", (364, 412, 192, 56), "fx-eq-strip.png"),
+            ("fx-strip-delay", "delay_feedback", (608, 412, 192, 56), "fx-delay-strip.png"),
+            ("fx-strip-dist", "distortion_mix", (852, 412, 192, 56), "fx-dist-strip.png"),
+            ("fx-strip-chorus", "chorus_mod_depth", (1096, 412, 148, 56), "fx-chorus-strip.png")):
+        controls.append(se(_nm, "Image", {"version": 2, "imageType": "FilmStrip", "colour": "0",
+                                           "image": _im, "numFrames": 32, "handleName": ph(_pid)},
+                           _bb, focus="No", invalid="Hide", gate=pg))
     controls.append(slider_h("fx-chain-mix", "effect_chain_mix", (104, 124, 92, 48), gate=pg))
     controls.append(val_label("fx-chain-mix-val", "effect_chain_mix", (198, 133, 38, 26), 22.0, "ffeef6f8", "left verticallyCentred", gate=pg))
     controls.append(switch_entry("effect_chain_bypass", 242, 133, 70, 28, gate=pg))

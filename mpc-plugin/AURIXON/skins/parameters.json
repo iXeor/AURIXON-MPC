@@ -1,5 +1,5 @@
 {
-  "count": 1933,
+  "count": 1927,
   "mpe": true,
   "parameters": [
     {
@@ -28805,90 +28805,6 @@
     },
     {
       "index": 1852,
-      "id": "ui_fx_plot_compressor",
-      "name": "Compressor Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1853,
-      "id": "ui_fx_plot_reverb",
-      "name": "Reverb Decay Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1854,
-      "id": "ui_fx_plot_eq",
-      "name": "EQ Response Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1855,
-      "id": "ui_fx_plot_delay",
-      "name": "Delay Echo Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1856,
-      "id": "ui_fx_plot_distortion",
-      "name": "Distortion Curve Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1857,
-      "id": "ui_fx_plot_chorus",
-      "name": "Chorus Modulation Graph",
-      "unit": "",
-      "kind": "float",
-      "min": 0,
-      "max": 1,
-      "default": 0.5,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1858,
       "id": "ui_matrix_source_1",
       "name": "Mod 1 Source",
       "unit": "",
@@ -28941,7 +28857,7 @@
       ]
     },
     {
-      "index": 1859,
+      "index": 1853,
       "id": "ui_matrix_destination_1",
       "name": "Mod 1 Destination",
       "unit": "",
@@ -29156,7 +29072,7 @@
       ]
     },
     {
-      "index": 1860,
+      "index": 1854,
       "id": "ui_matrix_source_2",
       "name": "Mod 2 Source",
       "unit": "",
@@ -29209,7 +29125,7 @@
       ]
     },
     {
-      "index": 1861,
+      "index": 1855,
       "id": "ui_matrix_destination_2",
       "name": "Mod 2 Destination",
       "unit": "",
@@ -29424,7 +29340,7 @@
       ]
     },
     {
-      "index": 1862,
+      "index": 1856,
       "id": "ui_matrix_source_3",
       "name": "Mod 3 Source",
       "unit": "",
@@ -29477,7 +29393,7 @@
       ]
     },
     {
-      "index": 1863,
+      "index": 1857,
       "id": "ui_matrix_destination_3",
       "name": "Mod 3 Destination",
       "unit": "",
@@ -29692,7 +29608,7 @@
       ]
     },
     {
-      "index": 1864,
+      "index": 1858,
       "id": "ui_matrix_source_4",
       "name": "Mod 4 Source",
       "unit": "",
@@ -29745,7 +29661,7 @@
       ]
     },
     {
-      "index": 1865,
+      "index": 1859,
       "id": "ui_matrix_destination_4",
       "name": "Mod 4 Destination",
       "unit": "",
@@ -29960,7 +29876,7 @@
       ]
     },
     {
-      "index": 1866,
+      "index": 1860,
       "id": "ui_matrix_source_5",
       "name": "Mod 5 Source",
       "unit": "",
@@ -30013,7 +29929,7 @@
       ]
     },
     {
-      "index": 1867,
+      "index": 1861,
       "id": "ui_matrix_destination_5",
       "name": "Mod 5 Destination",
       "unit": "",
@@ -30228,7 +30144,7 @@
       ]
     },
     {
-      "index": 1868,
+      "index": 1862,
       "id": "ui_matrix_source_6",
       "name": "Mod 6 Source",
       "unit": "",
@@ -30281,7 +30197,7 @@
       ]
     },
     {
-      "index": 1869,
+      "index": 1863,
       "id": "ui_matrix_destination_6",
       "name": "Mod 6 Destination",
       "unit": "",
@@ -30496,7 +30412,7 @@
       ]
     },
     {
-      "index": 1870,
+      "index": 1864,
       "id": "ui_matrix_source_7",
       "name": "Mod 7 Source",
       "unit": "",
@@ -30549,7 +30465,7 @@
       ]
     },
     {
-      "index": 1871,
+      "index": 1865,
       "id": "ui_matrix_destination_7",
       "name": "Mod 7 Destination",
       "unit": "",
@@ -30764,7 +30680,7 @@
       ]
     },
     {
-      "index": 1872,
+      "index": 1866,
       "id": "ui_matrix_source_8",
       "name": "Mod 8 Source",
       "unit": "",
@@ -30817,7 +30733,7 @@
       ]
     },
     {
-      "index": 1873,
+      "index": 1867,
       "id": "ui_matrix_destination_8",
       "name": "Mod 8 Destination",
       "unit": "",
@@ -31032,7 +30948,7 @@
       ]
     },
     {
-      "index": 1874,
+      "index": 1868,
       "id": "ui_voice_panel",
       "name": "Voice Panel",
       "unit": "",
@@ -31064,7 +30980,7 @@
       ]
     },
     {
-      "index": 1875,
+      "index": 1869,
       "id": "ui_effects_panel",
       "name": "Effects Panel",
       "unit": "",
@@ -31089,7 +31005,7 @@
       ]
     },
     {
-      "index": 1876,
+      "index": 1870,
       "id": "ui_advance_panel",
       "name": "Advance Panel",
       "unit": "",
@@ -31123,7 +31039,7 @@
       ]
     },
     {
-      "index": 1877,
+      "index": 1871,
       "id": "ui_wt_osc",
       "name": "Wavetable Oscillator",
       "unit": "",
@@ -31143,7 +31059,7 @@
       ]
     },
     {
-      "index": 1878,
+      "index": 1872,
       "id": "ui_wt_shape",
       "name": "Wavetable Shape",
       "unit": "",
@@ -31164,7 +31080,7 @@
       ]
     },
     {
-      "index": 1879,
+      "index": 1873,
       "id": "ui_wt_frame",
       "name": "Wavetable Frame",
       "unit": "",
@@ -31178,7 +31094,7 @@
       "choices": []
     },
     {
-      "index": 1880,
+      "index": 1874,
       "id": "ui_wt_file",
       "name": "Import Wavetable",
       "unit": "",
@@ -31210,7 +31126,7 @@
       ]
     },
     {
-      "index": 1881,
+      "index": 1875,
       "id": "ui_wt_point_1",
       "name": "Wavetable Point 1",
       "unit": "",
@@ -31224,7 +31140,7 @@
       "choices": []
     },
     {
-      "index": 1882,
+      "index": 1876,
       "id": "ui_wt_point_2",
       "name": "Wavetable Point 2",
       "unit": "",
@@ -31238,7 +31154,7 @@
       "choices": []
     },
     {
-      "index": 1883,
+      "index": 1877,
       "id": "ui_wt_point_3",
       "name": "Wavetable Point 3",
       "unit": "",
@@ -31252,7 +31168,7 @@
       "choices": []
     },
     {
-      "index": 1884,
+      "index": 1878,
       "id": "ui_wt_point_4",
       "name": "Wavetable Point 4",
       "unit": "",
@@ -31266,7 +31182,7 @@
       "choices": []
     },
     {
-      "index": 1885,
+      "index": 1879,
       "id": "ui_wt_point_5",
       "name": "Wavetable Point 5",
       "unit": "",
@@ -31280,7 +31196,7 @@
       "choices": []
     },
     {
-      "index": 1886,
+      "index": 1880,
       "id": "ui_wt_point_6",
       "name": "Wavetable Point 6",
       "unit": "",
@@ -31294,7 +31210,7 @@
       "choices": []
     },
     {
-      "index": 1887,
+      "index": 1881,
       "id": "ui_wt_point_7",
       "name": "Wavetable Point 7",
       "unit": "",
@@ -31308,7 +31224,7 @@
       "choices": []
     },
     {
-      "index": 1888,
+      "index": 1882,
       "id": "ui_wt_point_8",
       "name": "Wavetable Point 8",
       "unit": "",
@@ -31322,7 +31238,7 @@
       "choices": []
     },
     {
-      "index": 1889,
+      "index": 1883,
       "id": "ui_wt_point_9",
       "name": "Wavetable Point 9",
       "unit": "",
@@ -31336,7 +31252,7 @@
       "choices": []
     },
     {
-      "index": 1890,
+      "index": 1884,
       "id": "ui_wt_point_10",
       "name": "Wavetable Point 10",
       "unit": "",
@@ -31350,7 +31266,7 @@
       "choices": []
     },
     {
-      "index": 1891,
+      "index": 1885,
       "id": "ui_wt_point_11",
       "name": "Wavetable Point 11",
       "unit": "",
@@ -31364,7 +31280,7 @@
       "choices": []
     },
     {
-      "index": 1892,
+      "index": 1886,
       "id": "ui_wt_point_12",
       "name": "Wavetable Point 12",
       "unit": "",
@@ -31378,7 +31294,7 @@
       "choices": []
     },
     {
-      "index": 1893,
+      "index": 1887,
       "id": "ui_wt_point_13",
       "name": "Wavetable Point 13",
       "unit": "",
@@ -31392,7 +31308,7 @@
       "choices": []
     },
     {
-      "index": 1894,
+      "index": 1888,
       "id": "ui_wt_point_14",
       "name": "Wavetable Point 14",
       "unit": "",
@@ -31406,7 +31322,7 @@
       "choices": []
     },
     {
-      "index": 1895,
+      "index": 1889,
       "id": "ui_wt_point_15",
       "name": "Wavetable Point 15",
       "unit": "",
@@ -31420,7 +31336,7 @@
       "choices": []
     },
     {
-      "index": 1896,
+      "index": 1890,
       "id": "ui_wt_point_16",
       "name": "Wavetable Point 16",
       "unit": "",
@@ -31434,7 +31350,7 @@
       "choices": []
     },
     {
-      "index": 1897,
+      "index": 1891,
       "id": "ui_osc_count",
       "name": "OSC Count",
       "unit": "",
@@ -31454,7 +31370,7 @@
       ]
     },
     {
-      "index": 1898,
+      "index": 1892,
       "id": "ui_osc_add",
       "name": "Add OSC",
       "unit": "",
@@ -31471,7 +31387,7 @@
       ]
     },
     {
-      "index": 1899,
+      "index": 1893,
       "id": "ui_osc_delete",
       "name": "Delete OSC",
       "unit": "",
@@ -31488,7 +31404,7 @@
       ]
     },
     {
-      "index": 1900,
+      "index": 1894,
       "id": "ui_lfo_editor_lfo",
       "name": "LFO Editor Target",
       "unit": "",
@@ -31511,7 +31427,7 @@
       ]
     },
     {
-      "index": 1901,
+      "index": 1895,
       "id": "ui_lfo_shape",
       "name": "LFO Shape",
       "unit": "",
@@ -31532,7 +31448,7 @@
       ]
     },
     {
-      "index": 1902,
+      "index": 1896,
       "id": "ui_lfo_file",
       "name": "Import LFO Shape",
       "unit": "",
@@ -31600,7 +31516,7 @@
       ]
     },
     {
-      "index": 1903,
+      "index": 1897,
       "id": "ui_lfo_point_1",
       "name": "LFO Point 1",
       "unit": "",
@@ -31614,7 +31530,7 @@
       "choices": []
     },
     {
-      "index": 1904,
+      "index": 1898,
       "id": "ui_lfo_point_2",
       "name": "LFO Point 2",
       "unit": "",
@@ -31628,7 +31544,7 @@
       "choices": []
     },
     {
-      "index": 1905,
+      "index": 1899,
       "id": "ui_lfo_point_3",
       "name": "LFO Point 3",
       "unit": "",
@@ -31642,7 +31558,7 @@
       "choices": []
     },
     {
-      "index": 1906,
+      "index": 1900,
       "id": "ui_lfo_point_4",
       "name": "LFO Point 4",
       "unit": "",
@@ -31656,7 +31572,7 @@
       "choices": []
     },
     {
-      "index": 1907,
+      "index": 1901,
       "id": "ui_lfo_point_5",
       "name": "LFO Point 5",
       "unit": "",
@@ -31670,7 +31586,7 @@
       "choices": []
     },
     {
-      "index": 1908,
+      "index": 1902,
       "id": "ui_lfo_point_6",
       "name": "LFO Point 6",
       "unit": "",
@@ -31684,7 +31600,7 @@
       "choices": []
     },
     {
-      "index": 1909,
+      "index": 1903,
       "id": "ui_lfo_point_7",
       "name": "LFO Point 7",
       "unit": "",
@@ -31698,7 +31614,7 @@
       "choices": []
     },
     {
-      "index": 1910,
+      "index": 1904,
       "id": "ui_lfo_point_8",
       "name": "LFO Point 8",
       "unit": "",
@@ -31712,7 +31628,7 @@
       "choices": []
     },
     {
-      "index": 1911,
+      "index": 1905,
       "id": "ui_lfo_point_9",
       "name": "LFO Point 9",
       "unit": "",
@@ -31726,7 +31642,7 @@
       "choices": []
     },
     {
-      "index": 1912,
+      "index": 1906,
       "id": "ui_lfo_point_10",
       "name": "LFO Point 10",
       "unit": "",
@@ -31740,7 +31656,7 @@
       "choices": []
     },
     {
-      "index": 1913,
+      "index": 1907,
       "id": "ui_lfo_point_11",
       "name": "LFO Point 11",
       "unit": "",
@@ -31754,7 +31670,7 @@
       "choices": []
     },
     {
-      "index": 1914,
+      "index": 1908,
       "id": "ui_lfo_point_12",
       "name": "LFO Point 12",
       "unit": "",
@@ -31768,7 +31684,7 @@
       "choices": []
     },
     {
-      "index": 1915,
+      "index": 1909,
       "id": "ui_lfo_point_13",
       "name": "LFO Point 13",
       "unit": "",
@@ -31782,7 +31698,7 @@
       "choices": []
     },
     {
-      "index": 1916,
+      "index": 1910,
       "id": "ui_lfo_point_14",
       "name": "LFO Point 14",
       "unit": "",
@@ -31796,7 +31712,7 @@
       "choices": []
     },
     {
-      "index": 1917,
+      "index": 1911,
       "id": "ui_lfo_point_15",
       "name": "LFO Point 15",
       "unit": "",
@@ -31810,7 +31726,7 @@
       "choices": []
     },
     {
-      "index": 1918,
+      "index": 1912,
       "id": "ui_lfo_point_16",
       "name": "LFO Point 16",
       "unit": "",
@@ -31824,7 +31740,7 @@
       "choices": []
     },
     {
-      "index": 1919,
+      "index": 1913,
       "id": "ui_sample_target",
       "name": "Sample Target",
       "unit": "",
@@ -31842,7 +31758,7 @@
       ]
     },
     {
-      "index": 1920,
+      "index": 1914,
       "id": "ui_sample_file",
       "name": "Load Sample",
       "unit": "",
@@ -31858,7 +31774,7 @@
       ]
     },
     {
-      "index": 1921,
+      "index": 1915,
       "id": "ui_sf_file",
       "name": "Load SoundFont",
       "unit": "",
@@ -31874,7 +31790,7 @@
       ]
     },
     {
-      "index": 1922,
+      "index": 1916,
       "id": "ui_tuning_file",
       "name": "Load Tuning",
       "unit": "",
@@ -31890,7 +31806,7 @@
       ]
     },
     {
-      "index": 1923,
+      "index": 1917,
       "id": "ui_preset_page",
       "name": "Preset File Page",
       "unit": "",
@@ -31906,7 +31822,7 @@
       ]
     },
     {
-      "index": 1924,
+      "index": 1918,
       "id": "ui_preset_action",
       "name": "User Preset Action",
       "unit": "",
@@ -31926,7 +31842,7 @@
       ]
     },
     {
-      "index": 1925,
+      "index": 1919,
       "id": "mpe_lock",
       "name": "MPE Parameter Lock",
       "unit": "",
@@ -31940,7 +31856,7 @@
       "choices": []
     },
     {
-      "index": 1926,
+      "index": 1920,
       "id": "mpe_on",
       "name": "MPE On",
       "unit": "",
@@ -31954,7 +31870,7 @@
       "choices": []
     },
     {
-      "index": 1927,
+      "index": 1921,
       "id": "mpe_zone",
       "name": "MPE Zone",
       "unit": "",
@@ -31971,7 +31887,7 @@
       ]
     },
     {
-      "index": 1928,
+      "index": 1922,
       "id": "mpe_channels",
       "name": "MPE Channels",
       "unit": "",
@@ -31985,7 +31901,7 @@
       "choices": []
     },
     {
-      "index": 1929,
+      "index": 1923,
       "id": "mpe_bend_range",
       "name": "MPE Bend Range",
       "unit": "st",
@@ -31999,7 +31915,7 @@
       "choices": []
     },
     {
-      "index": 1930,
+      "index": 1924,
       "id": "mpe_perf_lock",
       "name": "MPE Perf Param Lock",
       "unit": "",
@@ -32013,7 +31929,7 @@
       "choices": []
     },
     {
-      "index": 1931,
+      "index": 1925,
       "id": "mpe_press_on",
       "name": "MPE Press On",
       "unit": "",
@@ -32027,7 +31943,7 @@
       "choices": []
     },
     {
-      "index": 1932,
+      "index": 1926,
       "id": "mpe_slide_on",
       "name": "MPE Slide On",
       "unit": "",
