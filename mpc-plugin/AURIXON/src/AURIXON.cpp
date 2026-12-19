@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -159,7 +160,55 @@ std::string compactUnits(const std::string& units)
     // abbreviation and keeps the value readable at 22 px.
     if (units == " semitones")
         return " st";
+    if (units == " secs")
+        return " s";
+    if (units == " cents")
+        return " ct";
     return units;
+}
+
+std::string friendlyModName(const std::string& raw)
+{
+    struct Prefix { const char* from; const char* to; };
+    static const Prefix prefixes[] = {
+        {"macro_control_", "Macro "}, {"note_in_octave", "Note Octave"},
+        {"filter_", "Flt "}, {"oscillator_", "Osc "}, {"osc_", "Osc "},
+        {"sample_", "Smp "}, {"random_", "Rand "}, {"mod_wheel", "Mod Wheel"},
+        {"pitch_wheel", "Pitch Wheel"}, {"aftertouch", "Aftertouch"},
+        {"distortion_", "Dist "}, {"compressor_", "Comp "},
+        {"flanger_", "Flanger "}, {"phaser_", "Phaser "},
+        {"chorus_", "Chorus "}, {"reverb_", "Reverb "}, {"delay_", "Delay "},
+        {"voice_", "Voice "}, {"portamento_", "Porta "}, {"soundfont_", "SF "},
+        {"arp_1_", "Arp "}, {"eq_", "EQ "}, {"lfo_", "LFO "}, {"env_", "Env "},
+    };
+    std::string text = raw;
+    for (const Prefix& prefix : prefixes)
+    {
+        const size_t length = std::strlen(prefix.from);
+        if (text.compare(0, length, prefix.from) == 0)
+        {
+            text = std::string(prefix.to) + text.substr(length);
+            break;
+        }
+    }
+    for (char& character : text)
+    {
+        if (character == '_')
+            character = ' ';
+    }
+    bool startOfWord = true;
+    for (char& character : text)
+    {
+        if (character == ' ')
+        {
+            startOfWord = true;
+            continue;
+        }
+        if (startOfWord && character >= 'a' && character <= 'z')
+            character = static_cast<char>(character - ('a' - 'A'));
+        startOfWord = false;
+    }
+    return text;
 }
 
 void traceLog(const char* format, ...)
@@ -368,6 +417,8 @@ public:
         updateMacroParameterNames(*synth_);
         declareFactoryPresetParameter();
         declareVisualizationParameters();
+        declareMatrixParameters();
+        synchronizeMatrixParamsFromSynth();
         // MPE parameters must stay last: the MPC's MPE extension and the
         // generated MPE settings page look for them after all other parameters.
         enableMpe();
@@ -429,6 +480,18 @@ public:
             factoryRawIndex_.store(preset, std::memory_order_relaxed);
             requestFactoryPreset(preset);
             return;
+        }
+
+        for (int row = 0; row < kMatrixRows &&
+                         static_cast<size_t>(row) < matrixSourceParams_.size(); ++row)
+        {
+            if (index == matrixSourceParams_[static_cast<size_t>(row)] ||
+                index == matrixDestinationParams_[static_cast<size_t>(row)])
+            {
+                if (!syncing_.load(std::memory_order_acquire))
+                    applyMatrixRow(row);
+                return;
+            }
         }
 
         if (syncing_.load(std::memory_order_acquire) || !synth_ ||
@@ -582,6 +645,7 @@ private:
     static constexpr int kNumOscillators = vital::kNumOscillators;
     static constexpr int kNumLfos = vital::kNumLfos;
     static constexpr int kNumFilters = vital::kNumFilters;
+    static constexpr int kMatrixRows = 8;
 
     struct FilterGraphIndices
     {
@@ -648,6 +712,16 @@ private:
             graph.model = controlIndexOr("-1", (prefix + "model").c_str());
             graph.style = controlIndexOr("-1", (prefix + "style").c_str());
             filterGraphs_.push_back(graph);
+        }
+
+        {
+            const std::string prefix = "filter_fx_";
+            FilterGraphIndices graph;
+            graph.cutoff = controlIndexOr("filter_fx_cutoff", "filter_fx_cutoff");
+            graph.resonance = controlIndexOr("filter_fx_resonance", "filter_fx_resonance");
+            graph.model = controlIndexOr("filter_fx_model", "filter_fx_model");
+            graph.style = controlIndexOr("filter_fx_style", "filter_fx_style");
+            filterFxGraph_ = graph;
         }
 
         for (int macro = 0; macro < vital::kNumMacros; ++macro)
@@ -782,6 +856,163 @@ private:
                 "ui_filter_plot_" + std::to_string(filter + 1),
                 "Filter " + std::to_string(filter + 1) + " Response"));
         }
+
+        filterFxPlotParameter_ = addVisualizationParameter(
+            "ui_filter_fx_plot", "FX Filter Response");
+    }
+
+    void declareMatrixParameters()
+    {
+        modSourceNames_.clear();
+        modSourceLabels_.clear();
+        modDestinationNames_.clear();
+        modDestinationLabels_.clear();
+        modSourceLabels_.push_back("Off");
+        modDestinationLabels_.push_back("Off");
+
+        vital::SoundEngine* engine = synth_->getEngine();
+        for (const auto& source : engine->getModulationSources())
+        {
+            modSourceNames_.push_back(source.first);
+            modSourceLabels_.push_back(friendlyModName(source.first));
+        }
+        const vital::output_map& destinations = engine->getMonoModulations();
+        std::vector<std::string> wanted = {
+            "volume", "voice_amplitude", "voice_tune", "voice_transpose",
+            "arp_1_gate", "arp_1_octaves",
+            "chorus_dry_wet", "chorus_frequency", "chorus_feedback",
+            "delay_dry_wet", "delay_feedback", "delay_frequency", "delay_filter_cutoff",
+            "reverb_dry_wet", "reverb_decay_time", "reverb_size",
+            "distortion_drive", "distortion_mix", "distortion_filter_cutoff",
+            "phaser_dry_wet", "phaser_frequency", "phaser_mod_depth", "phaser_center",
+            "flanger_dry_wet", "flanger_frequency", "flanger_mod_depth", "flanger_center",
+            "eq_low_gain", "eq_band_gain", "eq_high_gain",
+            "compressor_mix", "compressor_attack", "compressor_release", "compressor_high_gain",
+        };
+        for (int number = 1; number <= kNumOscillators; ++number)
+        {
+            const std::string prefix = "osc_" + std::to_string(number) + "_";
+            for (const char* suffix : {"level", "pan", "tune", "transpose", "wave_frame",
+                                       "phase", "unison_detune", "distortion_amount",
+                                       "spectral_morph_amount"})
+                wanted.push_back(prefix + suffix);
+        }
+        for (int number = 1; number <= kNumFilters; ++number)
+        {
+            const std::string prefix = "filter_" + std::to_string(number) + "_";
+            for (const char* suffix : {"cutoff", "resonance", "drive", "mix", "blend"})
+                wanted.push_back(prefix + suffix);
+        }
+        for (int number = 1; number <= vital::kNumSamplers; ++number)
+        {
+            const std::string prefix = number == 1 ? "sample_" : "sample_" + std::to_string(number) + "_";
+            for (const char* suffix : {"level", "pan", "tune", "position"})
+                wanted.push_back(prefix + suffix);
+        }
+        for (int number = 1; number <= vital::kNumEnvelopes; ++number)
+        {
+            const std::string prefix = "env_" + std::to_string(number) + "_";
+            for (const char* suffix : {"attack", "decay", "sustain", "release"})
+                wanted.push_back(prefix + suffix);
+        }
+        for (int number = 1; number <= vital::kMaxModulationConnections; ++number)
+            wanted.push_back("modulation_" + std::to_string(number) + "_amount");
+
+        for (const std::string& id : wanted)
+        {
+            if (destinations.count(id) != 0 && choiceIndex(modDestinationNames_, id) < 0)
+            {
+                modDestinationNames_.push_back(id);
+                modDestinationLabels_.push_back(friendlyModName(id));
+            }
+        }
+
+        matrixSourceParams_.clear();
+        matrixDestinationParams_.clear();
+        for (int row = 0; row < kMatrixRows; ++row)
+        {
+            const std::string rowNumber = std::to_string(row + 1);
+            mpc::Param source = mpc::choiceParam(
+                ("ui_matrix_source_" + rowNumber).c_str(),
+                ("Mod " + rowNumber + " Source").c_str(), modSourceLabels_, 0);
+            source.automatable = false;
+            matrixSourceParams_.push_back(addParam(source));
+
+            mpc::Param destination = mpc::choiceParam(
+                ("ui_matrix_destination_" + rowNumber).c_str(),
+                ("Mod " + rowNumber + " Destination").c_str(), modDestinationLabels_, 0);
+            destination.automatable = false;
+            matrixDestinationParams_.push_back(addParam(destination));
+        }
+    }
+
+    void synchronizeMatrixParamsFromSynth()
+    {
+        if (!synth_ || matrixSourceParams_.empty())
+            return;
+        const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
+        vital::ModulationConnectionBank& bank = synth_->getModulationBank();
+        for (int row = 0; row < kMatrixRows; ++row)
+        {
+            vital::ModulationConnection* connection = bank.atIndex(row);
+            // Only a complete, actual connection overwrites the adapter's
+            // selection.  A half-made selection (source but no destination,
+            // or the reverse) is legal UI state and must survive a save/load.
+            if (connection != nullptr &&
+                !connection->source_name.empty() && !connection->destination_name.empty())
+            {
+                const int sourceChoice = choiceIndex(modSourceNames_, connection->source_name) + 1;
+                const int destinationChoice = choiceIndex(modDestinationNames_, connection->destination_name) + 1;
+                set(matrixSourceParams_[static_cast<size_t>(row)], static_cast<float>(sourceChoice));
+                set(matrixDestinationParams_[static_cast<size_t>(row)], static_cast<float>(destinationChoice));
+            }
+        }
+        syncing_.store(wasSyncing, std::memory_order_release);
+    }
+
+    static int choiceIndex(const std::vector<std::string>& names, const std::string& value)
+    {
+        auto found = std::find(names.begin(), names.end(), value);
+        return found == names.end() ? -1 : static_cast<int>(found - names.begin());
+    }
+
+    void applyMatrixRow(int row)
+    {
+        if (!synth_ || row < 0 || row >= kMatrixRows)
+            return;
+
+        const int sourceChoice = mpc::clamp(
+            static_cast<int>(std::lround(get(matrixSourceParams_[static_cast<size_t>(row)]))),
+            0, static_cast<int>(modSourceNames_.size()));
+        const int destinationChoice = mpc::clamp(
+            static_cast<int>(std::lround(get(matrixDestinationParams_[static_cast<size_t>(row)]))),
+            0, static_cast<int>(modDestinationNames_.size()));
+        const std::string source = sourceChoice > 0 ? modSourceNames_[static_cast<size_t>(sourceChoice - 1)] : "";
+        const std::string destination = destinationChoice > 0
+            ? modDestinationNames_[static_cast<size_t>(destinationChoice - 1)] : "";
+
+        vital::ModulationConnectionBank& bank = synth_->getModulationBank();
+        vital::ModulationConnection* connection = bank.atIndex(row);
+        if (connection == nullptr)
+            return;
+
+        const bool wasConnected = !connection->source_name.empty() && !connection->destination_name.empty();
+        if (wasConnected)
+            synth_->disconnectModulation(connection);
+
+        if (!source.empty() && !destination.empty() &&
+            synth_->getEngine()->getModulationSource(source) != nullptr &&
+            synth_->getEngine()->getMonoModulationDestination(destination) != nullptr)
+        {
+            connection->source_name = source;
+            connection->destination_name = destination;
+            synth_->connectModulation(connection);
+        }
+        else
+        {
+            connection->source_name.clear();
+            connection->destination_name.clear();
+        }
     }
 
     void ensureEffectInChain(int slotId)
@@ -849,6 +1080,9 @@ private:
         for (size_t filter = 0; filter < filterPlotParameters_.size(); ++filter)
             updateGraphParameter(filterPlotParameters_[filter],
                                  filterResponseValue(filterGraphs_[filter], phase));
+        if (filterFxPlotParameter_ >= 0)
+            updateGraphParameter(filterFxPlotParameter_,
+                                 filterResponseValue(filterFxGraph_, phase));
 
         nextGraphUpdate_ = graphTime_ + 1.0 / kGraphRate;
     }
@@ -936,6 +1170,7 @@ private:
                 ? value - controlMinimums_[i]
                 : parameterValueFromEngine(static_cast<int>(i), value));
         }
+        synchronizeMatrixParamsFromSynth();
         syncing_.store(false, std::memory_order_release);
     }
 
@@ -1219,7 +1454,15 @@ private:
     std::vector<int> filterPlotParameters_;
     std::vector<int> oscFrameParameters_;
     std::vector<FilterGraphIndices> filterGraphs_;
+    FilterGraphIndices filterFxGraph_;
+    int filterFxPlotParameter_ = -1;
     std::vector<int> macroParamIndices_;
+    std::vector<int> matrixSourceParams_;
+    std::vector<int> matrixDestinationParams_;
+    std::vector<std::string> modSourceNames_;
+    std::vector<std::string> modSourceLabels_;
+    std::vector<std::string> modDestinationNames_;
+    std::vector<std::string> modDestinationLabels_;
     std::vector<int> effectOnSlotIds_;
     std::vector<vital::Value*> effectSlotControls_;
     std::unordered_map<std::string, int> controlIndex_;
