@@ -1,0 +1,155 @@
+# AURIXON for MPC — Release Notes / リリースノート / 发布说明
+
+**Version:** 1.0.0 — First Release  
+**Date:** 2026-12-19  
+**Package:** `aurixon-1.0.0-mpc.zip` · 112,210,967 bytes (≈ 107 MiB)  
+**SHA-256:** `1820EDF18BFE551B47658CFCE291AA38105ADD4AA7227DD48120C7004EF5E9A0`
+
+---
+
+## 日本語
+
+### AURIXON を MPC のタッチスクリーンへ
+
+AURIXON for MPC は、AURIXON オリジナルの Vital 派生 `HeadlessSynth` / `SoundEngine` を MPC プラグインとして組み込み、MPC One / MPC One+ の 1280 × 628 タッチ画面で操作できるようにした初回リリースです。1,927 個のホストパラメータ、64 コネクションのモジュレーション、15 個の工場プリセット、Wavetable / LFO エディター、サンプル・SoundFont・チューニングの読み込みを含みます。
+
+### ハイライト
+
+- **デザイン厳守の 6 タブ UI** — VOICE / EFFECTS / MATRIX / ADVANCE / LEGACY / MPE。`AURIXON-Design` のレイアウトを基準に、背景を添付アートワーク、配色を画像由来のシアン＋バイオレットへ変更（BG `#080d12`、アクセント `#63e6df`、セカンダリ `#b9a7ff`、文字 `#eef6f8`）。角丸カード・ガラス表現・ネイティブ MPC 風 UI は不使用。
+- **VOICE** — 左 OSCILLATOR（OSC 1–4 と `+`、波形、Frame スライダー、Level / Pan / Tune / Transpose / Power / Unison Voices / Detune / Distortion）、右 ENVELOPE（ENV 1–3、ADSR、6 ノブ）と LFO（LFO 1–4、RAND 1/2、シェイプ、4 ノブ）。
+- **EFFECTS** — 8 スロットのエフェクトチェーンと、Compressor / Reverb / EQ / Delay / Distortion / Chorus のカード。カードの `EDIT ›` とチェーン行から既存の詳細パラメータページへ移動。
+- **MATRIX** — ルーティング表（Source / Polarity / Amount / Destination / Bypass）と LFO/RAND・Macro モニター。`MOD REMAP` と 8 バンクのページャーで全 64 レーンにアクセス。
+- **ADVANCE** — Filter 1/2 の応答、Voice Level、Pitch & Glide（Pitch Bend Range を含む）、Voice Allocation。`ALL PARAMETERS ›` から全モジュールの詳細ページへ。
+- **LEGACY** — 15 個の実工場プリセットをカテゴリ付き 5 × 3 カードで表示。`FILE ACTIONS ›` でファイルベースのユーザープリセット操作。
+- **MPE** — Zone、Member Channels、Bend Range、Press / Slide、Parameter Lock。Note Expression タイムラインと Expression Mapping を表示。
+- **Wavetable Editor** — 2D / 3D / SAMPLE の 3 ビュー、`← CLOSE`、Frame スライダーと数値、16 個の双極性ポイントエディター、SMOOTH（選択 OSC の `osc_N_smooth_interpolation` に接続）、OSC / SHAPE / WAVETABLE ピッカー、DRAW 表示。
+- **FilmStrip によるカーブ表示** — MPC One G2 実機で `Plotter` が描画されないことを確認したため、EFFECTS の 6 カーブを 32 フレーム、Wavetable の 2D / 3D / SAMPLE を 24 フレームの Image FilmStrip に変更。EFFECTS は `compressor_mix` / `reverb_dry_wet` / `eq_band_gain` / `delay_feedback` / `distortion_mix` / `chorus_mod_depth`、Wavetable は `ui_wt_frame` に直接接続。
+- **Q-Link マップ** — VOICE 01–10 / EFFECTS 01–12 / MATRIX 01–16 / ADVANCE 01–13 / LEGACY 01 / MPE 01–08。各グループを同一パネル内の連続したコントロールになるよう再配置。
+- **プリセット / 状態** — 15 個の `.xpl` を再生成し、読み込み済み工場プリセットの engine state を内包。ホストパラメータのスナップショット復元により state round-trip を安定化。raw 工場プリセット chunk のフォールバックも追加。
+- **ブラウザー画像** — `browser_images/soundsmode.png`（270×110）と `trackedit.png` を同梱。
+- **その他** — LFO Shape Editor、サンプル / SoundFont / チューニングのファイルメニュー、ファイルベースのユーザープリセット保存、マクロ、アルペジエーター等の既存詳細ページを保持。
+
+### 検証
+
+- `validate.py --strict`: **0 errors / 0 warnings**
+- `host_sim test`: **28 passed / 1 warning / 0 failures**（警告は非パラメータ内容のため再保存チャンクがバイト一致しない旨）
+- ARM32 / ARM64 ライブラリを再ビルドし、15 個の `.xpl` を再生成。
+- MPC One G2 実機で画面表示、タブ遷移、Q-Link、プリセット、カーブ / FilmStrip のスモークテストを実施。全 1,927 パラメータの網羅的な実機回帰ではありません。
+
+### インストール / 既知の制限
+
+- MPC OS 3.10.1 以降。Preferences → Enhancements で **Enable Enhancements** と **External Plugin Support** を有効にします。
+- ZIP を展開し、`AURIXON - VST - AURIXON` フォルダーをドライブ直下の `VST2 Plugins` にコピーします（旧フォルダーは削除してから。`Plugin Skins` と `Presets` を含め、フォルダー全体をコピー）。MPC を再起動するかプラグインを挿し直してください。
+- **FilmStrip は事前レンダリングされた 32 / 24 フレームの波形ファミリー**であり、読み込んだウェーブテーブルの 1 サンプル単位の計算結果や、複数パラメータを厳密に反映した伝達関数ではありません。ポイントエディター 16 本、パラメータ値、Frame 値は実値で連動します。
+- **`Plotter` を使うその他のリアルタイムグラフ**（VOICE の OSC / ENV / LFO、ADVANCE のフィルター応答、詳細ページの一部）は、実機ファームウェアによっては描画されない場合があります。EFFECTS と Wavetable はすでに FilmStrip へ移行済みです。
+- MPE の Pressure / Slide メーター、Note Expression タイムライン、VOICE の一部イラスト、MATRIX のスパークライン、Voice Allocation のスロット図は説明的な表示です。MPE の 8 パラメータ、Polyphony、Legato、Pitch Bend Range などの実パラメータは接続済みです。
+- 長い選択リスト（Matrix の Source / Destination、Wavetable の OSC / Shape など）は、シングルタップで Q-Link バンクを選び、**ダブルタップ**でメニューを開きます。
+- FRAME の `-1 / +1` ステップボタンは未実装（対応するホストパラメータなし）。DRAW はモード表示で、16 本のポイントは常時編集可能です。
+- エフェクトの 2–8 インスタンスとラック並べ替えはタッチ画面では未対応。工場プリセット内のマルチインスタンス・チェーンはそのまま読み込まれます。
+- プリセットファイルは Content/Factory と Content/User（サンプル・SoundFont・チューニング）のファイルベース運用で、ネイティブのファイルピッカーはありません。
+- 3D の自由描画 / コンポーネントグラフ編集、デスクトップ JUCE ブラウザー、テーママネージャー、アップデーターは MPC ビルドに含まれません。
+- ライセンス: **GPL-3.0-only**（AURIXON 原著: Futaba / HIGH28、MPC 移植: 39milli）。
+
+---
+
+## English
+
+### AURIXON on the MPC touchscreen
+
+AURIXON for MPC is the first release of the MPC port of AURIXON's original Vital-derived `HeadlessSynth` / `SoundEngine`. It exposes 1,927 host parameters, 64 modulation connections, 15 factory presets, wavetable and LFO editors, and sample / SoundFont / tuning loading on the MPC One / MPC One+ 1280 × 628 touchscreen.
+
+### Highlights
+
+- **Design-strict six-tab UI** — VOICE / EFFECTS / MATRIX / ADVANCE / LEGACY / MPE. Layout follows `AURIXON-Design`; the background is the supplied artwork and the palette is image-derived cyan + violet (BG `#080d12`, accent `#63e6df`, secondary `#b9a7ff`, text `#eef6f8`). Hard rectangles only: no rounded cards, glass, gradients, or stock MPC widgets.
+- **VOICE** — left OSCILLATOR (OSC 1–4 and `+`, waveform, Frame slider, Level / Pan / Tune / Transpose / Power / Unison Voices / Detune / Distortion); right ENVELOPE (ENV 1–3, ADSR, six knobs) and LFO (LFO 1–4, RAND 1/2, shape, four knobs).
+- **EFFECTS** — eight-slot effect chain plus Compressor / Reverb / EQ / Delay / Distortion / Chorus cards. `EDIT ›` and chain rows open the preserved full parameter pages.
+- **MATRIX** — routing table (Source / Polarity / Amount / Destination / Bypass) and LFO/RAND + Macro monitors; `MOD REMAP` and the eight-bank pager expose all 64 lanes.
+- **ADVANCE** — Filter 1/2 response, Voice Level, Pitch & Glide (including Pitch Bend Range), Voice Allocation. `ALL PARAMETERS ›` reaches every module page.
+- **LEGACY** — 15 real factory presets as category-tagged 5 × 3 cards; `FILE ACTIONS ›` keeps file-based user presets.
+- **MPE** — zone, member channels, bend range, press / slide, parameter locks, note-expression timeline and expression mapping.
+- **Wavetable Editor** — 2D / 3D / SAMPLE views, `← CLOSE`, Frame slider and value, 16 bipolar point editors, SMOOTH (bound to the selected `osc_N_smooth_interpolation`), OSC / SHAPE / WAVETABLE pickers, DRAW indicator.
+- **FilmStrip visuals** — after confirming that `Plotter` does not draw on MPC One G2 hardware, the six EFFECTS curves became 32-frame Image FilmStrips and the wavetable 2D / 3D / SAMPLE views became 24-frame Image FilmStrips. EFFECTS bind directly to `compressor_mix`, `reverb_dry_wet`, `eq_band_gain`, `delay_feedback`, `distortion_mix`, `chorus_mod_depth`; Wavetable binds to `ui_wt_frame`.
+- **Q-Link maps** — VOICE 01–10 / EFFECTS 01–12 / MATRIX 01–16 / ADVANCE 01–13 / LEGACY 01 / MPE 01–08. Groups were regrouped so each four-knob bank covers spatially adjacent controls from the same panel.
+- **Presets and state** — all 15 `.xpl` presets were rebuilt with the loaded factory preset's engine state embedded. Host-parameter snapshots stabilise state round-trips; raw factory-preset chunks have a fallback loader.
+- **Browser images** — `browser_images/soundsmode.png` (270×110) and `trackedit.png` are included.
+- **Also included** — LFO Shape Editor, sample / SoundFont / tuning file menus, file-based user presets, retained macros / arpeggiator / modulation pages and all original detailed parameter pages.
+
+### Verification
+
+- `validate.py --strict`: **0 errors / 0 warnings**
+- `host_sim test`: **28 passed / 1 warning / 0 failures** (warning: re-saved state chunk differs because of non-parameter content)
+- ARM32 / ARM64 libraries rebuilt; all 15 `.xpl` presets regenerated.
+- Smoke-tested on MPC One G2 hardware: rendering, tab navigation, Q-Links, preset loading, curves / FilmStrips. Not an exhaustive hardware regression over all 1,927 parameters.
+
+### Install / known limitations
+
+- Requires MPC OS 3.10.1 or later. Enable **Enhancements → External Plugin Support** in Preferences.
+- Unzip and copy the complete `AURIXON - VST - AURIXON` folder into `VST2 Plugins` at the drive root. Delete the previous folder first; copy the whole folder, including `Plugin Skins` and `Presets`. Restart the MPC or re-insert the plugin.
+- **FilmStrips are pre-rendered 32 / 24-frame waveform families**, not per-sample computations of the loaded wavetable and not multi-parameter-exact transfer functions. The 16 point editors, parameter values and Frame value remain live.
+- **Other real-time graphs built on `Plotter`** (VOICE OSC / ENV / LFO, ADVANCE filter response and some detail pages) may not draw on some hardware firmware. EFFECTS and Wavetable have already moved to FilmStrips.
+- MPE Pressure / Slide meters, the Note Expression timeline, some VOICE illustrations, MATRIX sparklines and the Voice Allocation slot diagram are illustrative. The eight MPE parameters, polyphony, legato, pitch-bend range and the other real parameters are bound.
+- Long choice lists (Matrix Source / Destination, Wavetable OSC / Shape, etc.) select the Q-Link bank on a single tap and open the menu on a **double tap**.
+- FRAME `-1 / +1` step buttons are not implemented (no matching host parameter). DRAW is a mode indicator; the 16 point sliders are always editable.
+- Effect instances 2–8 and rack reordering are not editable on the touchscreen; factory presets with multi-instance chains still load intact.
+- Presets and user content are file-based under `Content/Factory` and `Content/User` (samples, SoundFonts, tunings); there is no native file picker.
+- Freehand 3D drawing / component-graph editing, the desktop JUCE browser, theme manager and updater are outside the MPC build.
+- License: **GPL-3.0-only** (original AURIXON by Futaba / HIGH28; MPC port by 39milli).
+
+---
+
+## 中文
+
+### AURIXON 正式登陆 MPC 触摸屏
+
+AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth` / `SoundEngine` 嵌入 MPC 插件，适配 MPC One / MPC One+ 的 1280 × 628 触摸屏。包含 1,927 个宿主参数、64 条调制连接、15 个工厂预置、Wavetable / LFO 编辑器，以及采样、SoundFont、调律文件加载。
+
+### 本版亮点
+
+- **严格按 `AURIXON-Design` 落地的六标签 UI** — VOICE / EFFECTS / MATRIX / ADVANCE / LEGACY / MPE。以附件插画为背景，采用图像提取的青色 + 紫色配色（底色 `#080d12`、主强调 `#63e6df`、辅助 `#b9a7ff`、文字 `#eef6f8`）；仅使用直角矩形，无圆角卡片、玻璃拟态、装饰渐变或 MPC 原生控件风格。
+- **VOICE** — 左侧 OSCILLATOR（OSC 1–4 + `+`、波形、Frame 滑块、Level / Pan / Tune / Transpose / Power / Unison Voices / Detune / Distortion）；右侧 ENVELOPE（ENV 1–3、ADSR、6 旋钮）与 LFO（LFO 1–4、RAND 1/2、形状、4 旋钮）。
+- **EFFECTS** — 8 槽效果链 + Compressor / Reverb / EQ / Delay / Distortion / Chorus 卡片；卡片 `EDIT ›` 与链行可进入原有完整参数页。
+- **MATRIX** — 路由表格（Source / Polarity / Amount / Destination / Bypass）与 LFO/RAND、Macro 监视区；`MOD REMAP` 及 8 组 lane 分页可访问全部 64 条调制通道。
+- **ADVANCE** — Filter 1/2 响应、Voice Level、Pitch & Glide（含 Pitch Bend Range）、Voice Allocation；`ALL PARAMETERS ›` 可进入全部模块页。
+- **LEGACY** — 15 个真实工厂预置，按分类标签以 5 × 3 卡片展示；`FILE ACTIONS ›` 保留文件式用户预置操作。
+- **MPE** — Zone、Member Channels、Bend Range、Press / Slide、Parameter Lock，以及 Note Expression 时间线与 Expression Mapping。
+- **Wavetable 编辑器** — 2D / 3D / SAMPLE 三个视图、`← CLOSE`、Frame 滑块与数值、16 个双极性描点、SMOOTH（绑定所选 OSC 的 `osc_N_smooth_interpolation`）、OSC / SHAPE / WAVETABLE 选择器、DRAW 指示。
+- **FilmStrip 曲线方案** — 实测 MPC One G2 固件不绘制 `Plotter`，因此 EFFECTS 六条曲线改为 32 帧 Image FilmStrip，Wavetable 2D / 3D / SAMPLE 改为 24 帧 Image FilmStrip。EFFECTS 直接绑定 `compressor_mix` / `reverb_dry_wet` / `eq_band_gain` / `delay_feedback` / `distortion_mix` / `chorus_mod_depth`；Wavetable 绑定 `ui_wt_frame`。
+- **Q-Link 映射** — VOICE 01–10 / EFFECTS 01–12 / MATRIX 01–16 / ADVANCE 01–13 / LEGACY 01 / MPE 01–08；重新按面板连续分组，每组 4 个 Q-Link 落在同一块相邻控件上。
+- **预置与状态** — 15 个 `.xpl` 全部重新构建，内嵌已加载工厂预置的引擎状态；宿主参数快照保证 state round-trip 稳定；并为 raw 工厂预置 chunk 增加回退加载路径。
+- **浏览器图片** — 包含 `browser_images/soundsmode.png`（270×110）与 `trackedit.png`。
+- **同时保留** — LFO Shape Editor、采样 / SoundFont / 调律文件菜单、文件式用户预置、Macro、琶音器、调制矩阵及原有全部详细参数页。
+
+### 验证结果
+
+- `validate.py --strict`：**0 errors / 0 warnings**
+- `host_sim test`：**28 passed / 1 warning / 0 failures**（唯一警告为状态 chunk 因非参数内容导致重新保存后非字节一致）
+- ARM32 / ARM64 库已重建；15 个 `.xpl` 预置已全部重新生成。
+- 已在 MPC One G2 真机做冒烟测试：页面显示、标签切换、Q-Link、预置加载、曲线 / FilmStrip。并非对全部 1,927 个参数的完整真机回归。
+
+### 安装与已知限制
+
+- 需要 MPC OS 3.10.1 或更高版本，并在 Preferences → Enhancements 中启用 **Enable Enhancements** 与 **External Plugin Support**。
+- 解压后将完整的 `AURIXON - VST - AURIXON` 文件夹复制到 U 盘 / SD 卡根目录的 `VST2 Plugins`；更新前先删除旧文件夹；务必复制整个目录（包含 `Plugin Skins` 与 `Presets`），不要只复制 TUI。然后重启 MPC 或重新插入插件。
+- **FilmStrip 是预渲染的 32 / 24 帧波形族**，不是对当前加载波表的逐采样真实计算，也不是多参数精确的传递函数；16 个描点、参数读数与 Frame 值仍是真实联动的。
+- **其余依赖 `Plotter` 的实时图**（VOICE 的 OSC / ENV / LFO、ADVANCE 的滤波响应及部分详细页）在部分固件上可能不显示；EFFECTS 与 Wavetable 已迁移到 FilmStrip。
+- MPE 的 Pressure / Slide 电平表、Note Expression 时间线、VOICE 部分插画、MATRIX 迷你曲线、Voice Allocation 声部槽示意为说明性图形；MPE 的 8 个真实参数、Polyphony、Legato、Pitch Bend Range 等已绑定。
+- 长列表（Matrix Source / Destination、Wavetable OSC / Shape 等）单击选择 Q-Link 组，**双击**才打开菜单。
+- FRAME 的 `-1 / +1` 步进按钮未实现（没有对应宿主参数）；DRAW 是模式指示，16 个描点始终可编辑。
+- 效果器 2–8 号实例及机架重排尚不能在触摸屏编辑；工厂预置内的多实例效果链仍会完整加载。
+- 预置与用户内容采用 `Content/Factory`、`Content/User`（采样、SoundFont、调律）文件方式，没有原生文件选择器。
+- 3D 自由绘制 / 组件图编辑、桌面 JUCE 浏览器、主题管理器、更新器不在 MPC 构建内。
+- 许可证：**GPL-3.0-only**（AURIXON 原作：Futaba / HIGH28；MPC 移植：39milli）。
+
+---
+
+## Release artifacts / 配布物 / 发布产物
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `dist/aurixon-1.0.0-mpc.zip` | 112,210,967 bytes | `1820EDF18BFE551B47658CFCE291AA38105ADD4AA7227DD48120C7004EF5E9A0` |
+
+**Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 rebuilt `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes.
+
+**License / ライセンス / 许可证:** GPL-3.0-only. AURIXON original by Futaba and HIGH28; MPC port by 39milli.
+
+**Repository / リポジトリ / 仓库:** https://github.com/iXeor/AURIXON-MPC
