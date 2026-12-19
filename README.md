@@ -22,6 +22,10 @@ The Windows x64 installer includes VST3 and an optional standalone app. Choose *
 
 See [Build from source](docs/build-windows.md) for the Windows build and installer sources.
 
+## MPC One
+
+The MPC Plugin SDK port in [`mpc-plugin/AURIXON`](mpc-plugin/AURIXON/README.md) runs AURIXON's original Vital-derived synthesis engine headlessly, exposes its sound controls and MPE settings to MPC, and includes the factory presets and content. Its touchscreen skin follows AURIXON's dark violet and teal visual style. The desktop JUCE editor, library browser, theme manager, and desktop-only services are not part of the MPC plugin.
+
 ## Factory library
 
 Setup installs factory presets, wavetables, LFO shapes and samples to `Documents/AURIXON/Factory`. When update checks are enabled, AURIXON checks the installed files against the GitHub inventory at startup. If files are missing or differ, choose **Restore Factory content** to download and run Setup in upgrade mode. This replaces the Factory library and keeps the User folder.
@@ -34,7 +38,7 @@ Middle-click a preset in the browser to audition one second of C4 without loadin
 
 ## License and attribution
 
-AURIXON is a modified distribution of the [upstream synthesizer](https://github.com/mtytel/vital), originally developed by Matt Tytel and contributors. The original copyright and licensing notices are retained. This project is licensed under the [GNU General Public License, version 3 or later](LICENSE). The applicable notices for bundled dependencies remain with their sources.
+AURIXON is a modified distribution of the [upstream synthesizer](https://github.com/mtytel/vital), originally developed by Matt Tytel and contributors. The original copyright and licensing notices are retained. This project is licensed under the [GNU General Public License, version 3](LICENSE). The applicable notices for bundled dependencies remain with their sources.
 
 ## Star history
 

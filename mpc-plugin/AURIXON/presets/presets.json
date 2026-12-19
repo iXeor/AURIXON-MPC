@@ -1,0 +1,19 @@
+{
+  "presets": [
+    { "name": "Init", "number": 0, "values": { "factory_preset": "Init" } },
+    { "folder": "Chords", "name": "Faded Chord", "number": 1, "values": { "factory_preset": "Faded Chord" } },
+    { "folder": "Leads", "name": "Faded Lead", "number": 2, "values": { "factory_preset": "Faded Lead" } },
+    { "folder": "Plucks", "name": "Soul Lead Pluck", "number": 3, "values": { "factory_preset": "Soul Lead Pluck" } },
+    { "folder": "Leads", "name": "Soul Lead", "number": 4, "values": { "factory_preset": "Soul Lead" } },
+    { "folder": "Leads", "name": "Levels Lead", "number": 5, "values": { "factory_preset": "Levels Lead" } },
+    { "folder": "Leads", "name": "Better Off Alone", "number": 6, "values": { "factory_preset": "Better Off Alone" } },
+    { "folder": "Leads", "name": "Animal Fire Lead", "number": 7, "values": { "factory_preset": "Animal Fire Lead" } },
+    { "folder": "Plucks", "name": "Animal Pluck", "number": 8, "values": { "factory_preset": "Animal Pluck" } },
+    { "folder": "Leads", "name": "Animal", "number": 9, "values": { "factory_preset": "Animal" } },
+    { "folder": "Bass", "name": "Alone Bass", "number": 10, "values": { "factory_preset": "Alone Bass" } },
+    { "folder": "Waves", "name": "Saw", "number": 11, "values": { "factory_preset": "Saw" } },
+    { "folder": "Waves", "name": "Sine", "number": 12, "values": { "factory_preset": "Sine" } },
+    { "folder": "Waves", "name": "Square", "number": 13, "values": { "factory_preset": "Square" } },
+    { "folder": "Waves", "name": "Triangle", "number": 14, "values": { "factory_preset": "Triangle" } }
+  ]
+}

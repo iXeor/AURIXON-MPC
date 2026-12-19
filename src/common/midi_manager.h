@@ -120,6 +120,13 @@ class MidiManager : public MidiInputCallback {
     force_inline int upperMasterChannel() { return mpe_zone_layout_.getUpperZone().getMasterChannel() - 1; }
 
     void setMpeEnabled(bool enabled) { mpe_enabled_ = enabled; }
+    void setMpeSettings(bool enabled, bool upper_zone, int num_member_channels) {
+      mpe_enabled_ = enabled;
+      if (upper_zone)
+        mpe_zone_layout_.setUpperZone(num_member_channels);
+      else
+        mpe_zone_layout_.setLowerZone(num_member_channels);
+    }
 
     midi_map getMidiLearnMap() { return midi_learn_map_; }
     void setMidiLearnMap(const midi_map& midi_learn_map) { midi_learn_map_ = midi_learn_map; }

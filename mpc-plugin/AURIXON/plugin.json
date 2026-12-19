@@ -1,0 +1,19 @@
+{
+  "name": "AURIXON",
+  "manufacturer": "AURIXON",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "AHGn",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "supportsMPE": true,
+  "file32": "VST/aurixon-arm32.so",
+  "file64": "VST/aurixon-arm64.so",
+  "description": "AURIXON open-source wavetable synthesizer by Futaba and HIGH28, Ported by 39milli",
+  "author": "high28hutaba & 39milli",
+  "url": "https://github.com/iXeor/AURIXON-MPC",
+  "license": "GPL-3.0-only"
+}

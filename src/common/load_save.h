@@ -149,6 +149,7 @@ class LoadSave {
     static std::vector<std::string> getAdditionalFolders(const std::string& name);
 
     static File getDataDirectory();
+    static void setDataDirectoryOverride(const File& directory);
     static File getLegacyDataDirectory();
     static std::vector<File> getDirectories(const String& folder_name);
     static std::vector<File> getPresetDirectories();

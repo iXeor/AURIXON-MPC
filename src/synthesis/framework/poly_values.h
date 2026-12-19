@@ -583,7 +583,7 @@ namespace vital {
 #elif VITAL_SSE2
       return _mm_div_ps(one, two);
 #elif VITAL_NEON
-#if defined(NEON_ARM32)
+#if defined(NEON_ARM32) || defined(__arm__)
       simd_type reciprocal = vrecpeq_f32(two);
       reciprocal = vmulq_f32(vrecpsq_f32(two, reciprocal), reciprocal);
       reciprocal = vmulq_f32(vrecpsq_f32(two, reciprocal), reciprocal);

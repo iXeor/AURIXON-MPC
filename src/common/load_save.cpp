@@ -34,6 +34,7 @@ namespace {
   const std::string kLinuxUserDataDirectory = "~/.local/share/aurixon/";
   const std::string kAvailablePacksFile = "available_packs.json";
   const std::string kInstalledPacksFile = "packs.json";
+  File plugin_data_directory;
 
   Time getBuildTime() {
     StringArray date_tokens;
@@ -1829,6 +1830,9 @@ std::vector<std::string> LoadSave::getAdditionalFolders(const std::string& name)
 }
 
 File LoadSave::getDataDirectory() {
+  if (plugin_data_directory.isDirectory())
+    return plugin_data_directory;
+
   json data = getConfigJson();
   if (data.count("data_directory")) {
     std::string path = data["data_directory"];
@@ -1865,6 +1869,11 @@ File LoadSave::getDataDirectory() {
   }
 
   return directory;
+}
+
+void LoadSave::setDataDirectoryOverride(const File& directory) {
+  if (!plugin_data_directory.exists() && directory.isDirectory())
+    plugin_data_directory = directory;
 }
 
 // Vital's original folder. Read only, kept so the legacy browser can list
