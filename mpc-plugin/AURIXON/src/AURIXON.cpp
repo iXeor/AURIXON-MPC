@@ -869,8 +869,6 @@ public:
     {
         if (data == nullptr || size == 0)
             return;
-        lastStateLoadMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_release);
 
         std::unique_ptr<MpcHeadlessSynth> candidate;
         std::map<std::pair<int, int>, std::vector<float>> loaded_frames;
@@ -881,9 +879,13 @@ public:
             const std::string state(reinterpret_cast<const char*>(data), size);
             if (!candidate->loadStateForMpc(state))
             {
-                mpc::log("AURIXON: saved engine state is not compatible; keeping the current sound.");
+                // Not an engine state: an original factory-preset chunk. Let the restored
+                // factory_preset parameter (and the loader thread) apply the preset normally.
+                mpc::log("AURIXON: saved state is not an engine state; treating it as a preset chunk.");
                 return;
             }
+            lastStateLoadMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count(), std::memory_order_release);
             try
             {
                 const json parsed = json::parse(state);
