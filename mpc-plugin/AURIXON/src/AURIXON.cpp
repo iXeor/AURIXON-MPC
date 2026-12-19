@@ -791,8 +791,7 @@ public:
         else if (graphActive)
             refreshRemaining_ = std::max(refreshRemaining_, 0.5);
 
-        if (graphActive || refreshRemaining_ > 0.0)
-            updateGraphParameters();
+        updateGraphParameters();
         refreshRemaining_ = std::max(0.0, refreshRemaining_ -
             context.numFrames / sampleRate_.load(std::memory_order_relaxed));
     }
@@ -1117,7 +1116,7 @@ private:
     int addVisualizationParameter(const std::string& id, const std::string& name)
     {
         mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), 0.0f, 1.0f, 0.5f);
-        parameter.automatable = false;
+        parameter.automatable = true;
         return addParam(parameter);
     }
 
@@ -1155,6 +1154,12 @@ private:
                 "ui_wt_slice_" + std::to_string(slice + 1),
                 "Wavetable Slice " + std::to_string(slice + 1)));
         }
+        fxCompressorPlot_ = addVisualizationParameter("ui_fx_plot_compressor", "Compressor Graph");
+        fxReverbPlot_ = addVisualizationParameter("ui_fx_plot_reverb", "Reverb Decay Graph");
+        fxEqPlot_ = addVisualizationParameter("ui_fx_plot_eq", "EQ Response Graph");
+        fxDelayPlot_ = addVisualizationParameter("ui_fx_plot_delay", "Delay Echo Graph");
+        fxDistortionPlot_ = addVisualizationParameter("ui_fx_plot_distortion", "Distortion Curve Graph");
+        fxChorusPlot_ = addVisualizationParameter("ui_fx_plot_chorus", "Chorus Modulation Graph");
     }
 
     void declareMatrixParameters()
@@ -2055,6 +2060,12 @@ private:
         }
     }
 
+    float controlValue(const char* name, float fallback) const
+    {
+        auto it = controlIndex_.find(name);
+        return it == controlIndex_.end() ? fallback : get(it->second);
+    }
+
     void updateGraphParameter(int index, float value)
     {
         if (index < 0)
@@ -2063,7 +2074,6 @@ private:
             return;
 
         set(index, value);
-        notifyHostParameterChanged(index);
     }
 
     void updateGraphParameters()
@@ -2124,6 +2134,54 @@ private:
                                          graphValue(sampleWavetable(data, sliceFrame, phase)));
                 }
             }
+        }
+
+        {
+            const float t = mpc::clamp(phase, 0.0f, 1.0f);
+            const float mix = controlValue("compressor_mix", 0.21f);
+            const float att = controlValue("compressor_attack", 0.5f);
+            const float rel = controlValue("compressor_release", 0.5f);
+            const float comp = 0.95f - 0.68f * mpc::clamp(mix, 0.0f, 1.0f) *
+                (1.0f - std::exp(-t * (1.0f + 3.0f * rel))) * (0.65f + 0.35f * att);
+            updateGraphParameter(fxCompressorPlot_, mpc::clamp(comp, 0.04f, 0.97f));
+
+            const float revMix = controlValue("reverb_dry_wet", 0.25f);
+            const float decay = controlValue("reverb_decay_time", 1.0f);
+            const float revSize = controlValue("reverb_size", 0.5f);
+            const float rev = 0.08f + 0.86f * std::exp(-t * (1.4f + 2.8f * revSize) / std::max(0.18f, 0.35f + 0.35f * decay)) *
+                (0.30f + 0.70f * mpc::clamp(revMix, 0.0f, 1.0f));
+            updateGraphParameter(fxReverbPlot_, mpc::clamp(rev, 0.05f, 0.97f));
+
+            const float low = controlValue("eq_low_gain", 0.0f);
+            const float band = controlValue("eq_band_gain", 0.0f);
+            const float high = controlValue("eq_high_gain", 0.0f);
+            const float eq = 0.5f + 0.10f * low * std::exp(-t * 4.0f) +
+                0.11f * band * std::exp(-((t - 0.5f) * (t - 0.5f)) / 0.022f) +
+                0.10f * high * std::exp(-(1.0f - t) * 4.0f);
+            updateGraphParameter(fxEqPlot_, mpc::clamp(eq, 0.06f, 0.94f));
+
+            const float dMix = controlValue("delay_dry_wet", 0.33f);
+            const float fb = controlValue("delay_feedback", 0.5f);
+            const float rate = std::abs(controlValue("delay_frequency", 2.0f));
+            const float echo = 0.5f + 0.36f * mpc::clamp(dMix, 0.0f, 1.0f) * std::exp(-t * (1.0f + 2.0f * fb)) *
+                std::sin(6.2831853f * t * (1.0f + 0.35f * rate));
+            updateGraphParameter(fxDelayPlot_, mpc::clamp(echo, 0.04f, 0.96f));
+
+            const float drive = controlValue("distortion_drive", 0.0f);
+            const float dmix = controlValue("distortion_mix", 1.0f);
+            const float cutoff = controlValue("distortion_filter_cutoff", 80.0f);
+            const float x = 2.0f * t - 1.0f;
+            const float amp = 0.55f + 0.45f * mpc::clamp(cutoff / 127.0f, 0.0f, 1.0f);
+            const float shaped = std::tanh(x * (0.6f + 0.09f * std::max(0.0f, drive)));
+            const float dist = 0.5f + 0.42f * amp * ((1.0f - mpc::clamp(dmix, 0.0f, 1.0f)) * x + mpc::clamp(dmix, 0.0f, 1.0f) * shaped);
+            updateGraphParameter(fxDistortionPlot_, mpc::clamp(dist, 0.04f, 0.96f));
+
+            const float cMix = controlValue("chorus_dry_wet", 0.5f);
+            const float cDepth = controlValue("chorus_mod_depth", 0.5f);
+            const float cRate = std::abs(controlValue("chorus_frequency", -3.0f));
+            const float chorus = 0.5f + 0.38f * mpc::clamp(cMix, 0.0f, 1.0f) * mpc::clamp(cDepth, 0.0f, 1.0f) *
+                std::sin(6.2831853f * t * (1.0f + 0.16f * cRate));
+            updateGraphParameter(fxChorusPlot_, mpc::clamp(chorus, 0.04f, 0.96f));
         }
 
         nextGraphUpdate_ = graphTime_ + 1.0 / kGraphRate;
@@ -2408,8 +2466,35 @@ private:
                     }
                 }
             }
+            notifyVisualizationParameters();
             std::this_thread::sleep_for(std::chrono::milliseconds(12));
         }
+    }
+
+    void notifyVisualizationParameters()
+    {
+        auto notify = [this](int index) {
+            if (index < 0 || index >= numParams())
+                return;
+            const float normalised = getNormalised(index);
+            if (std::abs(normalised - lastNotified_[static_cast<size_t>(index)]) > 0.00001f)
+            {
+                notifyHostParameterChanged(index);
+                lastNotified_[static_cast<size_t>(index)] = normalised;
+            }
+        };
+        for (int index : lfoPlotParameters_) notify(index);
+        for (int index : oscWaveParameters_) notify(index);
+        for (int index : filterPlotParameters_) notify(index);
+        notify(filterFxPlotParameter_);
+        notify(wtPlotParameter_);
+        for (int index : wtSliceParameters_) notify(index);
+        notify(fxCompressorPlot_);
+        notify(fxReverbPlot_);
+        notify(fxEqPlot_);
+        notify(fxDelayPlot_);
+        notify(fxDistortionPlot_);
+        notify(fxChorusPlot_);
     }
 
     void notifyHostAfterLoad()
@@ -2513,6 +2598,12 @@ private:
     FilterGraphIndices filterFxGraph_;
     int filterFxPlotParameter_ = -1;
     int wtPlotParameter_ = -1;
+    int fxCompressorPlot_ = -1;
+    int fxReverbPlot_ = -1;
+    int fxEqPlot_ = -1;
+    int fxDelayPlot_ = -1;
+    int fxDistortionPlot_ = -1;
+    int fxChorusPlot_ = -1;
     std::vector<int> wtSliceParameters_;
     int voicePanelParam_ = -1;
     int effectsPanelParam_ = -1;

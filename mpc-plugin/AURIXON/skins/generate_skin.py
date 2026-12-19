@@ -22,16 +22,16 @@ import subprocess
 
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-ACCENT = "#b9a7ff"
-LIME = "#c8f56a"
-TEAL = "#63e6d2"
-TEXT = "#eef0f5"
-MUTED = "#9aa2b1"
-DIM = "#6f7787"
-PANEL = "#1a1d24"
-PANEL_DARK = "#14161b"
-EDGE = "#303542"
-BG = "#0e1015"
+ACCENT = "#63e6df"
+LIME = "#63e6df"
+TEAL = "#63e6df"
+TEXT = "#eef6f8"
+MUTED = "#9bb0ba"
+DIM = "#6f8690"
+PANEL = "#0f1a21dc"
+PANEL_DARK = "#0b1319e3"
+EDGE = "#273b45"
+BG = "#080d12"
 FONT = "Roboto, Arial, sans-serif"
 
 SCREEN_W, SCREEN_H = 1280, 628
@@ -39,7 +39,7 @@ COL_X = [24, 272, 520, 768]
 ROW_Y = [98, 222, 346, 470]
 SLOT_W, SLOT_H = 232, 116
 
-FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY", ""]
+FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY", "MPE"]
 FACTORY_PRESETS = [
     "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
     "Levels Lead", "Better Off Alone", "Animal Fire Lead", "Animal Pluck",
@@ -641,7 +641,7 @@ def svg_line(x1, y1, x2, y2, color=EDGE, width=1):
 def plot_grid(parts, x, y, w, h):
     for i in range(1, 5):
         yy = y + i * h / 5
-        parts.append(svg_line(x, yy, x + w, yy, "#252a34"))
+        parts.append(svg_line(x, yy, x + w, yy, "#16252e"))
     for i in range(1, 9):
         xx = x + i * w / 9
         parts.append(svg_line(xx, y, xx, y + h, "#1a201a"))
@@ -669,17 +669,17 @@ def header_svg(parts, page):
     for i, name in enumerate(names):
         x = left + cell * (i + 0.5)
         color = ACCENT if i == fn else MUTED
-        parts.append(svg_text("%.1f" % x, 36, name, 22, color, 700, "middle", 0.8))
+        parts.append(svg_text("%.1f" % x, 36, name, 18, color, 700, "middle", 0.7))
         if i == fn:
             width = len(name) * 12 + 8
             parts.append(svg_rect("%.1f" % (x - width / 2), 50, width, 4, ACCENT, radius=2))
-    parts.append(svg_rect(718, 7, 288, 42, "#1a1d24", EDGE, 1, 8))
+    parts.append(svg_rect(718, 7, 288, 42, "#0f1a21", EDGE, 1, 8))
     parts.append(svg_text(734, 37, "‹", 26, MUTED, 600, "middle"))
     parts.append(svg_text(992, 37, "›", 26, MUTED, 600, "middle"))
     parts.append(svg_text(754, 24, "PRESET", 15, MUTED, 600, spacing=0.8))
     parts.append(svg_line(708, 12, 708, 44, EDGE))
     if page.get("panel_index", 0) > 0:
-        parts.append(svg_rect(24, 46, 96, 48, "#1c241c", "#3d4455", 1, 8))
+        parts.append(svg_rect(24, 46, 96, 48, "#1c241c", "#2e4652", 1, 8))
         parts.append(svg_text(72, 77, "CLOSE", 22, ACCENT, 700, "middle"))
         parts.append(svg_text(132, 84, page["title"], 26, TEXT, 700, spacing=0.6))
     else:
@@ -690,7 +690,7 @@ def local_tab_labels(parts, page):
     if not page.get("local_tabs"):
         return
     for i, ((x, y, w, h), label) in enumerate(zip(local_tab_positions(len(page["local_tabs"])), page["local_tabs"])):
-        parts.append(svg_text(x + w / 2, y + 31, label, 22, "#e4e7ee" if i == 0 else "#9aa2b1", 600, "middle"))
+        parts.append(svg_text(x + w / 2, y + 31, label, 22, "#e4e7ee" if i == 0 else "#9bb0ba", 600, "middle"))
 
 
 def view_slot_cells(page):
@@ -708,7 +708,7 @@ def page_background(page):
         return voice_background(page)
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-        svg_rect(0, 0, 1280, 628, "#0e1015"),
+        svg_rect(0, 0, 1280, 628, "#080d12"),
     ]
     header_svg(parts, page)
     local_tab_labels(parts, page)
@@ -721,7 +721,7 @@ def page_background(page):
         if graph["kind"] == "plot":
             plot_grid(parts, gx + 6, gy + 30, gw - 12, gh - 36)
         else:
-            parts.append(svg_rect(gx + 6, gy + 30, gw - 12, gh - 36, "#15181e", "#252a34", 1, 4))
+            parts.append(svg_rect(gx + 6, gy + 30, gw - 12, gh - 36, "#15181e", "#16252e", 1, 4))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -729,7 +729,7 @@ def page_background(page):
 def voice_background(page):
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-        svg_rect(0, 0, 1280, 628, "#0e1015"),
+        svg_rect(0, 0, 1280, 628, "#080d12"),
     ]
     header_svg(parts, page)
     # The original Voice screen: macro rail | synth/oscillator card | envelope and LFO column.
@@ -766,9 +766,9 @@ def knob_svg(frame_count=64, size=64):
         pointer_x = cx + math.cos(angle) * (size * 0.25)
         pointer_y = cy + math.sin(angle) * (size * 0.25) + yoff
         parts.extend([
-            '<circle cx="%s" cy="%s" r="%s" fill="#161920" stroke="#3d4455" stroke-width="2"/>'
+            '<circle cx="%s" cy="%s" r="%s" fill="#0a141b" stroke="#2e4652" stroke-width="2"/>'
             % (cx, cy + yoff, radius + 2),
-            '<circle cx="%s" cy="%s" r="%s" fill="#222631" stroke="#566078" stroke-width="1.5"/>'
+            '<circle cx="%s" cy="%s" r="%s" fill="#12212b" stroke="#3a5868" stroke-width="1.5"/>'
             % (cx, cy + yoff, radius - 3),
         ])
         if frame > 0:
@@ -782,7 +782,7 @@ def knob_svg(frame_count=64, size=64):
                 '<path d="M%.2f %.2f A%.2f %.2f 0 %d 1 %.2f %.2f" fill="none" stroke="%s" '
                 'stroke-width="3.2" stroke-linecap="round" opacity=".95"/>'
                 % (sx, sy, arc_radius, arc_radius, large, ex, ey, ACCENT))
-        parts.append('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#eef0f5"/>' % (pointer_x, pointer_y))
+        parts.append('<circle cx="%.1f" cy="%.1f" r="2.6" fill="#eef6f8"/>' % (pointer_x, pointer_y))
     parts.append("</svg>")
     return "".join(parts)
 
@@ -794,9 +794,9 @@ def switch_svg(on):
     label = "ON" if on else "OFF"
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="88" height="48" viewBox="0 0 88 48">'
-        '<rect x="1" y="1" width="86" height="46" rx="23" fill="#1a1d24" stroke="#3d4455" stroke-width="2"/>'
+        '<rect x="1" y="1" width="86" height="46" rx="23" fill="#0f1a21" stroke="#2e4652" stroke-width="2"/>'
         '<circle cx="%d" cy="24" r="14" fill="%s"/>' % (x, color)
-        + '<text x="%d" y="30" fill="#eef0f5" font-family="%s" font-size="18" font-weight="700" '
+        + '<text x="%d" y="30" fill="#eef6f8" font-family="%s" font-size="18" font-weight="700" '
           'text-anchor="middle">%s</text>' % (text_x, FONT, label)
         + '</svg>'
     )
@@ -807,13 +807,13 @@ def local_tab_svg(on):
     if on:
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
-            '<rect x="3" y="3" width="%d" height="%d" rx="8" fill="#b9a7ff" fill-opacity="0.10"/>'
-            '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#b9a7ff"/>'
+            '<rect x="3" y="3" width="%d" height="%d" rx="8" fill="#63e6df" fill-opacity="0.10"/>'
+            '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#63e6df"/>'
             '</svg>' % (width, height, width, height, width - 6, height - 6, width - 20)
         )
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">'
-        '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#303542"/>'
+        '<rect x="10" y="43" width="%d" height="3" rx="1.5" fill="#273b45"/>'
         '</svg>' % (width, height, width, height, width - 20)
     )
 
@@ -821,10 +821,10 @@ def local_tab_svg(on):
 def param_tab_svg(on):
     if on:
         return ('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
-                '<rect x="3" y="3" width="42" height="42" rx="8" fill="#b9a7ff" fill-opacity="0.10"/>'
-                '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#b9a7ff"/></svg>')
+                '<rect x="3" y="3" width="42" height="42" rx="8" fill="#63e6df" fill-opacity="0.10"/>'
+                '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#63e6df"/></svg>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">'
-            '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#303542"/></svg>')
+            '<rect x="5" y="43" width="38" height="3" rx="1.5" fill="#273b45"/></svg>')
 
 
 def write_svg(name, content):
@@ -1510,7 +1510,7 @@ def wt_editor_bg():
     pg = {"fn": 0, "title": "WAVETABLE EDITOR", "panel_index": 1,
           "local_tabs": ["2D", "3D", "SAMPLE"]}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     local_tab_labels(parts, pg)
     parts.extend([
@@ -1526,7 +1526,7 @@ def wt_editor_bg():
         x = 766 + index * 46 + 24
         parts.append(svg_text(x, 396, "%d" % (index + 1), 22, "#e4e7ee", 600, "middle"))
     for slice in range(5):
-        parts.append(svg_rect(96, 156 + slice * 56, 640, 46, PANEL, "#252a34", 1, 4))
+        parts.append(svg_rect(96, 156 + slice * 56, 640, 46, PANEL, "#16252e", 1, 4))
     parts.append(svg_text(54, 464, "FRAME", 22, MUTED, 600))
     parts.append("</svg>")
     return "".join(parts)
@@ -1535,7 +1535,7 @@ def wt_editor_bg():
 def lfo_editor_bg():
     pg = {"fn": 3, "title": "LFO SHAPE EDITOR", "panel_index": 1}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     parts.extend([
         svg_rect(40, 126, 712, 300, PANEL_DARK, EDGE, 1, 8),
@@ -1555,7 +1555,7 @@ def simple_home_bg(fn, title, cards, subtitle=""):
     """Hub background. cards = [(x,y,w,h,label,small), ...]"""
     pg = {"fn": fn, "title": title, "panel_index": 0}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     if subtitle:
         parts.append(svg_text(24, 130, subtitle, 22, MUTED, 500))
@@ -1571,7 +1571,7 @@ def simple_home_bg(fn, title, cards, subtitle=""):
 def library_bg():
     pg = {"fn": 4, "title": "LEGACY / PRESET LIBRARY", "panel_index": 0}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     parts.extend([
         svg_text(24, 124, "PRESET is a file browser: it lists the 15 factory .aurixon files plus every .aurixon in Content/User/Presets.", 22, MUTED),
@@ -1591,7 +1591,7 @@ def library_bg():
 def voice_home_bg():
     pg = {"fn": 0, "title": "VOICE / PERFORMANCE", "panel_index": 0}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     parts.extend([
         svg_rect(12, 90, 176, 504, PANEL_DARK, EDGE, 1, 8),
@@ -1756,7 +1756,7 @@ def lfo_editor_controls(handle, idx, count, gate):
 def files_bg():
     pg = {"fn": 3, "title": "FILES / TUNING", "panel_index": 1}
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
-             svg_rect(0, 0, 1280, 628, "#0e1015")]
+             svg_rect(0, 0, 1280, 628, "#080d12")]
     header_svg(parts, pg)
     notes = [
         "Copy your files into the plugin's Content/User folders, then choose them here.",
@@ -2027,6 +2027,63 @@ def voice_home_controls(handle, idx, count, gate):
     return controls
 
 
+
+def mpe_bg():
+    pg = {"fn": 5, "title": "", "panel_index": 0}
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="628" viewBox="0 0 1280 628">',
+             svg_rect(0, 0, 1280, 628, BG)]
+    header_svg(parts, pg)
+    parts.extend([
+        svg_rect(16, 68, 452, 288, PANEL_DARK, EDGE, 1, 0),
+        svg_rect(16, 368, 452, 244, PANEL_DARK, EDGE, 1, 0),
+        svg_rect(484, 68, 780, 406, PANEL_DARK, EDGE, 1, 0),
+        svg_rect(484, 486, 780, 126, PANEL_DARK, EDGE, 1, 0),
+        svg_text(34, 98, "MPE ZONE", 22, TEXT, 700, spacing=1.2),
+        svg_text(34, 398, "PRESSURE & SLIDE", 22, TEXT, 700, spacing=1.2),
+        svg_text(502, 98, "NOTE EXPRESSION", 22, TEXT, 700, spacing=1.2),
+        svg_text(502, 516, "EXPRESSION MAPPING", 18, MUTED, 600, spacing=1.0),
+    ])
+    # timeline: notes and expression lanes (static overview, parameter lanes are on the live engine side)
+    for i,(x,w,label,row) in enumerate([(92,168,"C3",0),(300,208,"E3",1),(476,190,"G3",0)]):
+        parts.append(svg_rect(484+x, 136+row*26, w, 20, "#15200d" if i==2 else "#101410", ACCENT if i==2 else "#5c6a5d", 1, 0))
+        parts.append(svg_text(484+x+8, 151+row*26, label, 12, ACCENT if i==2 else "#c6cec6", 600))
+    for i,(label) in enumerate(["PITCH BEND","PRESSURE","SLIDE / CC74"]):
+        top=214+i*72
+        parts.append(svg_line(484,top,1264,top,"#1c231c"))
+        parts.append(svg_text(500,top+26,label,12,"#c6cec6",600,spacing=0.8))
+        pts=[]
+        vals=[[0.5,0.56,0.67,0.82,0.7,0.55,0.4,0.46,0.58,0.72,0.74,0.64,0.52,0.5],
+              [0.18,0.3,0.62,0.82,0.7,0.58,0.42,0.55,0.74,0.88,0.72,0.48,0.3,0.16],
+              [0.35,0.38,0.46,0.55,0.62,0.72,0.64,0.54,0.6,0.7,0.78,0.7,0.6,0.52]][i]
+        for j,v in enumerate(vals):
+            pts.append((584+j/(len(vals)-1)*656, top+10+(1-v)*42))
+        parts.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round"/>' % (" ".join("%.1f,%.1f"%p for p in pts), ACCENT if i<2 else "#aab2ab"))
+        parts.append(svg_line(584+0.62*656,top+6,584+0.62*656,top+58,"#5f6a60"))
+    parts.append(svg_text(584, 452, "MEMBER EXPRESSION OVERVIEW", 16, DIM, 500, spacing=1.0))
+    # mapping cells
+    for i,(a,b,sub) in enumerate([("PITCH","±48 st BEND","PER NOTE"),("PRESSURE","AFTERTOUCH","PER NOTE"),("SLIDE","CC74 TIMBRE","PER NOTE"),("ZONE","LOWER 1–15","MASTER CH 1")]):
+        x=500+i*186
+        parts.append(svg_rect(x, 534, 176, 62, "#0b0e0b", "#1c231c", 1, 0))
+        parts.append(svg_text(x+10, 562, a, 12, MUTED, 600, spacing=1.0))
+        parts.append(svg_text(x+10, 580, b, 14, TEXT, 600, spacing=0.8))
+        parts.append(svg_text(x+10, 592, sub, 9, DIM, 500, spacing=1.0))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def mpe_controls(gate=None):
+    controls = [image_entry("skin-background", "bg-5-0.png", (0, 0, 1280, 628), gate=gate),
+                simple_entry("preset-display", "Label", {"version": 1, "textStyle": text_style(22, "ffeef6f8"), "type": "Value",
+                "handleName": param_handle("factory_preset")}, (814, 12, 186, 32), gate=gate)]
+    for i,(pid,label) in enumerate([("mpe_on","MPE On"),("mpe_zone","Zone"),("mpe_bend_range","Bend Range"),
+                                    ("mpe_channels","Channels"),("mpe_lock","Param Lock"),("mpe_perf_lock","Perf Lock")]):
+        r,c = divmod(i,3)
+        controls.append(slot_entry(pid, label, 36+c*124, 126+r*108, 108, 110, family="compact", gate=gate))
+    for i,(pid,label) in enumerate([("mpe_press_on","Press On"),("mpe_slide_on","Slide On")]):
+        controls.append(slot_entry(pid, label, 36+i*124, 440, 108, 110, family="compact", gate=gate))
+    return controls
+
+
 def build():
 
     # ---- panel inventory ------------------------------------------------
@@ -2080,27 +2137,29 @@ def build():
         {"fn": 0, "name": "VOICE", "title": "VOICE", "handle": "ui_voice_panel", "panels": voice_panels},
         {"fn": 1, "name": "EFFECTS", "title": "EFFECTS", "handle": "ui_effects_panel", "panels": effects_panels},
         {"fn": 2, "name": "MATRIX", "title": "MATRIX", "handle": None,
-         "panels": [{"kind": "standard_nogate", "fn": 2, "sub": 0, "spec": matrix_p}]},
+         "panels": [{"kind": "matrix", "fn": 2, "sub": 0, "title": "MODULATION MATRIX"}]},
         {"fn": 3, "name": "ADVANCE", "title": "ADVANCE", "handle": "ui_advance_panel", "panels": advance_panels},
         {"fn": 4, "name": "LEGACY", "title": "LEGACY", "handle": None,
          "panels": [{"kind": "library", "fn": 4, "sub": 0, "title": "LEGACY / PRESET LIBRARY"}]},
+        {"fn": 5, "name": "MPE", "title": "MPE", "handle": None,
+         "panels": [{"kind": "mpe", "fn": 5, "sub": 0, "title": "MPE / EXPRESSION"}]},
     ]
     qlink_maps = {
         0: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_transpose",
-            "osc_1_wave_frame", "osc_1_unison_voices", "osc_1_unison_detune",
-            "osc_1_distortion_amount", "osc_1_on",
-            "env_1_attack", "env_1_decay", "env_1_sustain", "env_1_release",
-            "lfo_1_frequency", "lfo_1_phase", "volume"],
-        1: ["chorus_on", "compressor_on", "delay_on", "eq_on", "filter_fx_on", "distortion_on",
-            "flanger_on", "phaser_on", "reverb_on", "effect_chain_bypass", "effect_chain_mix",
-            "volume", "voice_amplitude", "polyphony", "voice_transpose", "voice_tune"],
-        2: [("macro_control_%d" % (i + 1)) for i in range(8)] + ["volume"] * 8,
-        3: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_wave_frame",
-            "filter_1_cutoff", "filter_1_resonance", "filter_1_drive", "filter_1_mix",
-            "env_1_attack", "env_1_decay", "env_1_sustain", "env_1_release",
-            "lfo_1_frequency", "lfo_1_phase", "volume", "voice_amplitude"],
-        4: ["factory_preset", "ui_preset_action", "ui_tuning_file",
-            "ui_sample_target", "ui_sample_file", "ui_sf_file", "volume"] + ["macro_control_1"] * 8,
+            "osc_1_on", "osc_1_unison_voices", "osc_1_unison_detune", "osc_1_distortion_amount",
+            "env_1_attack", "env_1_decay"],
+        1: ["compressor_mix", "compressor_attack", "compressor_release", "compressor_high_gain",
+            "reverb_dry_wet", "reverb_decay_time", "reverb_size", "reverb_delay",
+            "eq_low_gain", "eq_band_gain", "eq_high_gain", "delay_dry_wet"],
+        2: [("modulation_%d_amount" % (i + 1)) for i in range(8)] +
+           [("modulation_%d_bypass" % (i + 1)) for i in range(8)],
+        3: ["filter_1_cutoff", "filter_1_resonance", "filter_1_drive", "filter_1_on",
+            "filter_2_cutoff", "filter_2_resonance", "filter_2_drive", "filter_2_on",
+            "voice_amplitude", "volume", "effect_chain_mix", "effect_chain_bypass",
+            "pitch_bend_range"],
+        4: ["factory_preset"],
+        5: ["mpe_on", "mpe_zone", "mpe_channels", "mpe_bend_range",
+            "mpe_press_on", "mpe_slide_on", "mpe_lock", "mpe_perf_lock"],
     }
     matrix_p["qlink_map"] = [p for p in qlink_maps[2][:16]]
 
@@ -2119,7 +2178,7 @@ def build():
         "osctab-4.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">4</text></svg>',
         "osctab-5.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="32" fill="#e4e7ee" font-family="Roboto, Arial" font-size="22" font-weight="600" text-anchor="middle">5</text></svg>',
         "osctab-plus.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="34" fill="#e4e7ee" font-family="Roboto, Arial" font-size="28" font-weight="600" text-anchor="middle">+</text></svg>',
-        "osctab-minus.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="34" fill="#b9a7ff" font-family="Roboto, Arial" font-size="28" font-weight="600" text-anchor="middle">-</text></svg>',
+        "osctab-minus.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><text x="24" y="34" fill="#63e6df" font-family="Roboto, Arial" font-size="28" font-weight="600" text-anchor="middle">-</text></svg>',
     }
     sizes = {
         "aurixon-knob.svg": (64, 64 * 64),
@@ -2133,6 +2192,7 @@ def build():
         "osctab-4.svg": (48, 48), "osctab-5.svg": (48, 48),
         "osctab-plus.svg": (48, 48), "osctab-minus.svg": (48, 48),
     }
+    art, sizes = design_ui.extra_art(art, sizes)
     tabs = []
     replacement_strings = {}
     for tab in tab_defs:
@@ -2167,6 +2227,11 @@ def build():
             elif kind == "library":
                 art["bg-4-0.svg"] = library_bg(); sizes["bg-4-0.svg"] = (1280, 628)
                 controls.extend(library_controls(None))
+            elif kind == "mpe":
+                art["bg-5-0.svg"] = mpe_bg(); sizes["bg-5-0.svg"] = (1280, 628)
+                controls.extend(mpe_controls(None))
+            elif kind == "matrix":
+                controls.extend(design_ui.matrix_controls())
             elif kind == "standard_nogate":
                 p = panel["spec"]
                 p["panel_index"] = 0
@@ -2255,7 +2320,12 @@ def build():
         file.write(dump_json(tui) + "\n")
     with open(os.path.join(ROOT, "Q-Links.json"), "w", encoding="utf-8", newline="\n") as file:
         file.write(dump_json(qlinks) + "\n")
+    import re as _re
     for name, svg in art.items():
+        if name.startswith("bg-") and name.endswith(".svg"):
+            svg = _re.sub(r'(<rect[^>]*width="1280"[^>]*height="628"[^>]*/>)',
+                          r'\1<image href="ui-background.png" x="0" y="0" width="1280" height="628" preserveAspectRatio="xMidYMid slice" opacity="0.27"/>',
+                          svg, count=1)
         write_svg(name, svg)
     return tab_defs, art, sizes
 
@@ -2290,10 +2360,17 @@ def main():
     pages, art, sizes = build()
     print("wrote TUI.json, Q-Links.json: %d main tabs before the MPE sub-page" % len(pages))
     if args.render:
+        only = os.environ.get("AURIXON_RENDER_ONLY", "").strip()
         for name in art:
+            if only and not any(name.startswith(prefix) for prefix in only.split(",")):
+                continue
             width, height = sizes[name]
             render_svg(name, width, height)
         print("rendered %d SVG assets" % len(art))
+
+
+import design_ui  # noqa: E402  (design-strict pages; overrides the generators above)
+design_ui.apply(globals())
 
 
 if __name__ == "__main__":
