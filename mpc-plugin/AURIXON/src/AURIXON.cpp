@@ -87,6 +87,21 @@ size_t stringTableSize(const std::string* table)
     return 0;
 }
 
+float volumeRatioFromEngine(float value, const vital::ValueDetails& details)
+{
+    const float scaled = std::sqrt(std::max(value, 0.0f));
+    const float decibels = scaled * details.display_multiply + details.post_offset;
+    return std::pow(10.0f, decibels / 20.0f);
+}
+
+float engineVolumeFromRatio(float ratio, const vital::ValueDetails& details)
+{
+    const float minimumRatio = std::pow(10.0f, details.post_offset / 20.0f);
+    const float decibels = 20.0f * std::log10(std::max(ratio, minimumRatio));
+    const float scaled = std::max((decibels - details.post_offset) / details.display_multiply, 0.0f);
+    return mpc::clamp(scaled * scaled, details.min, details.max);
+}
+
 class MpcHeadlessSynth final : public HeadlessSynth
 {
 public:
@@ -130,6 +145,14 @@ public:
 mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& details,
                          float currentValue, std::string displayName)
 {
+    if (id == "volume")
+    {
+        const float maximumRatio = volumeRatioFromEngine(details.max, details);
+        const float defaultRatio = mpc::clamp(volumeRatioFromEngine(currentValue, details), 0.0f, maximumRatio);
+        return mpc::floatParam(id.c_str(), displayName.c_str(), 0.0f, maximumRatio,
+                               defaultRatio, "x", 2);
+    }
+
     const float minimum = details.min;
     const float maximum = std::max(details.max, minimum + 0.0001f);
     const float defaultValue = mpc::clamp(currentValue, minimum, maximum);
@@ -427,11 +450,20 @@ private:
         if (param(index).kind == mpc::Param::Kind::Choice)
             set(index, currentValue - details.min);
         else
-            set(index, currentValue);
+            set(index, parameterValueFromEngine(index, currentValue));
+    }
+
+    float parameterValueFromEngine(int index, float value) const
+    {
+        if (controlNames_[static_cast<size_t>(index)] == "volume")
+            return volumeRatioFromEngine(value, vital::Parameters::getDetails("volume"));
+        return value;
     }
 
     float toEngineValue(int index, float value) const
     {
+        if (controlNames_[static_cast<size_t>(index)] == "volume")
+            return engineVolumeFromRatio(value, vital::Parameters::getDetails("volume"));
         if (param(index).kind == mpc::Param::Kind::Choice)
             return value + controlMinimums_[static_cast<size_t>(index)];
         return value;
@@ -447,7 +479,8 @@ private:
             {
                 const float value = control->second->value();
                 set(static_cast<int>(i), param(static_cast<int>(i)).kind == mpc::Param::Kind::Choice
-                    ? value - controlMinimums_[i] : value);
+                    ? value - controlMinimums_[i]
+                    : parameterValueFromEngine(static_cast<int>(i), value));
             }
         }
     }

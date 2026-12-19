@@ -5,7 +5,12 @@ This MPC plugin embeds AURIXON's original Vital-derived `HeadlessSynth` and
 sound engine. The adapter exposes the engine's controls as MPC parameters,
 routes MIDI through AURIXON's MIDI manager (including MPE zones), and packages
 the original Factory library. The touchscreen pages use AURIXON's dark violet
-and teal palette.
+and teal palette with a hand-authored screen layout, custom waveform displays,
+and skinned controls. The master Volume control is displayed as a linear gain
+ratio (`0x` to `2x`) rather than exposing the engine's internal dB-scaled value.
+The custom pages omit the piano-key strip; on-screen spatial tabs switch among
+the three envelopes, four LFOs, and two random LFOs without duplicating their
+modules.
 
 The port targets MPC One and other MPC Plugin SDK hosts. It includes the
 synthesis, modulation, effects, and factory sounds provided by the headless
@@ -24,10 +29,10 @@ next to this repository, then run:
 
 By default the helper expects the SDK at `../mpc-plugin-builder-sdk`. Set
 `MPC_PLUGIN_BUILDER_SDK` if it is checked out elsewhere. The build creates
-native, ARMv7, and ARM64 artifacts, packages the Factory content, generates MPC
-presets and Plugin Skins, and runs SDK validation. `Content/Factory` links to
-the repository's `factory/` directory; keep that link intact so builds include
-the original content.
+native, ARMv7, and ARM64 artifacts, packages the Factory content, copies the
+custom Plugin Skins, and runs SDK validation. `Content/Factory` links to the
+repository's `factory/` directory; keep that link intact so builds include the
+original content.
 
 To render the UI separately:
 
@@ -36,15 +41,22 @@ python3 /path/to/mpc-plugin-builder-sdk/tools/preview_ui.py \
   ./mpc-plugin/AURIXON
 ```
 
+The checked-in skin artwork and layouts can be regenerated with
+`python3 mpc-plugin/AURIXON/skins/generate_skin.py --render`; this requires
+Google Chrome or Chromium. The regular plugin build uses the generated assets
+already in `skins/`.
+
 The SDK host simulator can exercise the native plugin before installation.
 
 ## CI and releases
 
 GitHub Actions builds and tests the native, ARMv7, and ARM64 variants on pull
 requests and pushes to `main`. To publish an MPC release, push a tag matching
-`mpc-v*` (for example, `mpc-v1.0.0`). The workflow packages the plugin and
-creates or updates the GitHub release with the ZIP artifact. The SDK checkout
-is pinned to version `v1.2`.
+`mpc-v*` (for example, `mpc-v1.0.0`); the workflow creates the GitHub Release
+and attaches the ZIP package directly. Publishing a release from the GitHub UI
+also triggers a build and attaches the package to that release. Pull requests
+and branch builds retain their ZIP as a temporary Actions artifact. The SDK
+checkout is pinned to version `v1.2`.
 
 ## Install on MPC One
 

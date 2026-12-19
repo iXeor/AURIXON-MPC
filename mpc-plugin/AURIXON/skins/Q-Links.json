@@ -1,0 +1,168 @@
+{
+  "version": 4,
+  "info": {
+    "version": 1,
+    "type": "CompleteDescription"
+  },
+  "Screen Mode Q-Links": {
+    "version": 4,
+    "map": [
+      {
+        "Tab": 1,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 1048,
+          "Q-Link 2": 1049,
+          "Q-Link 3": 1050,
+          "Q-Link 4": 1051,
+          "Q-Link 5": 1052,
+          "Q-Link 6": 1053,
+          "Q-Link 7": 1054,
+          "Q-Link 8": 1055,
+          "Q-Link 9": 0,
+          "Q-Link 10": 1409,
+          "Q-Link 11": 1386,
+          "Q-Link 12": 1441,
+          "Q-Link 13": 1418,
+          "Q-Link 14": 528,
+          "Q-Link 15": 953,
+          "Q-Link 16": -1
+        }
+      },
+      {
+        "Tab": 2,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 128,
+          "Q-Link 2": 124,
+          "Q-Link 3": 385,
+          "Q-Link 4": 380,
+          "Q-Link 5": 451,
+          "Q-Link 6": 445,
+          "Q-Link 7": 1615,
+          "Q-Link 8": 1611,
+          "Q-Link 9": 1758,
+          "Q-Link 10": 1753,
+          "Q-Link 11": 1751,
+          "Q-Link 12": 291,
+          "Q-Link 13": -1,
+          "Q-Link 14": -1,
+          "Q-Link 15": -1,
+          "Q-Link 16": -1
+        }
+      },
+      {
+        "Tab": 3,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 953,
+          "Q-Link 2": 960,
+          "Q-Link 3": 962,
+          "Q-Link 4": 952,
+          "Q-Link 5": 1626,
+          "Q-Link 6": 1631,
+          "Q-Link 7": 1633,
+          "Q-Link 8": 1630,
+          "Q-Link 9": 1048,
+          "Q-Link 10": 1049,
+          "Q-Link 11": 1050,
+          "Q-Link 12": 1051,
+          "Q-Link 13": 1052,
+          "Q-Link 14": 1053,
+          "Q-Link 15": 1054,
+          "Q-Link 16": 1055
+        }
+      },
+      {
+        "Tab": 4,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 701,
+          "Q-Link 2": 688,
+          "Q-Link 3": 702,
+          "Q-Link 4": 689,
+          "Q-Link 5": 700,
+          "Q-Link 6": 703,
+          "Q-Link 7": 698,
+          "Q-Link 8": 699,
+          "Q-Link 9": 719,
+          "Q-Link 10": 706,
+          "Q-Link 11": 720,
+          "Q-Link 12": 707,
+          "Q-Link 13": 1825,
+          "Q-Link 14": -1,
+          "Q-Link 15": -1,
+          "Q-Link 16": -1
+        }
+      },
+      {
+        "Tab": 5,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 1827,
+          "Q-Link 2": -1,
+          "Q-Link 3": -1,
+          "Q-Link 4": -1,
+          "Q-Link 5": -1,
+          "Q-Link 6": -1,
+          "Q-Link 7": -1,
+          "Q-Link 8": -1,
+          "Q-Link 9": -1,
+          "Q-Link 10": -1,
+          "Q-Link 11": -1,
+          "Q-Link 12": -1,
+          "Q-Link 13": -1,
+          "Q-Link 14": -1,
+          "Q-Link 15": -1,
+          "Q-Link 16": -1
+        }
+      },
+      {
+        "Tab": 6,
+        "SubTab": 1,
+        "Bank Direction": "Column",
+        "Q-Links": {
+          "Q-Link 1": 1829,
+          "Q-Link 2": 1830,
+          "Q-Link 3": 1831,
+          "Q-Link 4": 1832,
+          "Q-Link 5": 1834,
+          "Q-Link 6": 1835,
+          "Q-Link 7": 1828,
+          "Q-Link 8": 1833,
+          "Q-Link 9": -1,
+          "Q-Link 10": -1,
+          "Q-Link 11": -1,
+          "Q-Link 12": -1,
+          "Q-Link 13": -1,
+          "Q-Link 14": -1,
+          "Q-Link 15": -1,
+          "Q-Link 16": -1
+        }
+      }
+    ]
+  },
+  "Program Mode Q-Links": {
+    "Q-Link 1": 0,
+    "Q-Link 2": 1409,
+    "Q-Link 3": 1386,
+    "Q-Link 4": 1391,
+    "Q-Link 5": 1404,
+    "Q-Link 6": 1441,
+    "Q-Link 7": 1418,
+    "Q-Link 8": 1423,
+    "Q-Link 9": 1436,
+    "Q-Link 10": 528,
+    "Q-Link 11": 530,
+    "Q-Link 12": 536,
+    "Q-Link 13": 534,
+    "Q-Link 14": 953,
+    "Q-Link 15": 960,
+    "Q-Link 16": 962
+  }
+}
