@@ -26,6 +26,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <map>
 #include <mutex>
@@ -815,10 +817,10 @@ public:
             // one case write the original preset file into the chunk so the
             // preset picks up the complete original sound (not only parameter
             // values). Normal project saves always serialise the live engine.
-            const int rawIndex = factoryRawIndex_.load(std::memory_order_relaxed);
-            if (factoryRawPending_.load(std::memory_order_relaxed) &&
-                rawIndex > 0 && rawIndex < static_cast<int>(factoryPaths_.size()) &&
-                controlsAreAtDefaults())
+            int rawIndex = factoryRawIndex_.load(std::memory_order_relaxed);
+            if (rawIndex <= 0 && factoryPresetParam_ >= 0 && factoryPresetParam_ < numParams())
+                rawIndex = static_cast<int>(std::lround(get(factoryPresetParam_)));
+            if (controlsAreAtDefaults() && rawIndex > 0 && rawIndex < static_cast<int>(factoryPaths_.size()))
             {
                 std::vector<uint8_t> raw;
                 std::string rawPath;
@@ -827,10 +829,22 @@ public:
                     if (rawIndex < static_cast<int>(factoryPaths_.size()))
                         rawPath = factoryPaths_[static_cast<size_t>(rawIndex)];
                 }
-                if (mpc::readFile(rawPath, raw))
+                try
                 {
-                    out = std::move(raw);
-                    return;
+                    auto candidate = std::make_unique<MpcHeadlessSynth>();
+                    std::string error;
+                    if (candidate->loadFactoryInit(rawPath, error))
+                    {
+                        const json preset_state = candidate->saveStateForMpc();
+                        const std::string preset_json = preset_state.dump();
+                        out.assign(preset_json.begin(), preset_json.end());
+                        return;
+                    }
+                    mpc::log("AURIXON: could not snapshot factory preset: %s", error.c_str());
+                }
+                catch (const std::exception& error)
+                {
+                    mpc::log("AURIXON: could not snapshot factory preset: %s", error.what());
                 }
             }
 
@@ -877,11 +891,34 @@ public:
         {
             candidate = std::make_unique<MpcHeadlessSynth>();
             const std::string state(reinterpret_cast<const char*>(data), size);
-            if (!candidate->loadStateForMpc(state))
+            bool stateLoaded = candidate->loadStateForMpc(state);
+            if (!stateLoaded)
             {
-                // Not an engine state: an original factory-preset chunk. Let the restored
-                // factory_preset parameter (and the loader thread) apply the preset normally.
-                mpc::log("AURIXON: saved state is not an engine state; treating it as a preset chunk.");
+                // MPC preset files built from the original AURIXON presets carry the
+                // original preset JSON (wavetables + settings) as their extra state.
+                try
+                {
+                    const json raw = json::parse(state);
+                    if (raw.is_object() && raw.find("author") != raw.end() && raw.find("settings") != raw.end())
+                    {
+                        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+                        const auto tmp = std::filesystem::temp_directory_path() /
+                            ("aurixon_raw_preset_" + std::to_string(stamp) + ".json");
+                        {
+                            std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+                            out.write(state.data(), static_cast<std::streamsize>(state.size()));
+                        }
+                        std::string error;
+                        stateLoaded = candidate->loadFactoryInit(tmp.string(), error);
+                        std::error_code ignored;
+                        std::filesystem::remove(tmp, ignored);
+                    }
+                }
+                catch (...) { stateLoaded = false; }
+            }
+            if (!stateLoaded)
+            {
+                mpc::log("AURIXON: saved state is not compatible; keeping the current sound.");
                 return;
             }
             lastStateLoadMs_.store(std::chrono::duration_cast<std::chrono::milliseconds>(
