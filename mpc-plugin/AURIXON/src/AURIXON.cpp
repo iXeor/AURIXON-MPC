@@ -425,7 +425,7 @@ private:
 
     int addVisualizationParameter(const std::string& id, const std::string& name)
     {
-        mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), -1.0f, 1.0f, 0.0f);
+        mpc::Param parameter = mpc::floatParam(id.c_str(), name.c_str(), 0.0f, 1.0f, 0.5f);
         parameter.automatable = false;
         return addParam(parameter);
     }
@@ -483,7 +483,7 @@ private:
         for (size_t i = 0; i < lfoPlotParameters_.size(); ++i)
         {
             const float value = synth_->getLfoSource(static_cast<int>(i))->getValueAtPhase(phase);
-            updateGraphParameter(lfoPlotParameters_[i], value);
+            updateGraphParameter(lfoPlotParameters_[i], graphValue(value));
         }
 
         for (size_t oscillator = 0; oscillator < oscWaveParameters_.size(); ++oscillator)
@@ -507,7 +507,7 @@ private:
             }
 
             updateGraphParameter(oscWaveParameters_[oscillator],
-                                 sampleWavetable(wavetable, currentFrame, phase));
+                                 graphValue(sampleWavetable(wavetable, currentFrame, phase)));
             for (size_t slice = 0; slice < oscSurfaceParameters_[oscillator].size(); ++slice)
             {
                 const float position = static_cast<float>(slice) /
@@ -515,7 +515,7 @@ private:
                 const int surfaceFrame = static_cast<int>(
                     std::lround(position * (data->num_frames - 1)));
                 updateGraphParameter(oscSurfaceParameters_[oscillator][slice],
-                                     sampleWavetable(wavetable, surfaceFrame, phase));
+                                     graphValue(sampleWavetable(wavetable, surfaceFrame, phase)));
             }
         }
         nextGraphUpdate_ = engineTime_ + (1.0 / 30.0);
@@ -535,6 +535,11 @@ private:
             static_cast<int>(phase * vital::Wavetable::kWaveformSize),
             0, vital::Wavetable::kWaveformSize - 1);
         return data->wave_data[frame][sample];
+    }
+
+    static float graphValue(float value)
+    {
+        return mpc::clamp(value * 0.5f + 0.5f, 0.0f, 1.0f);
     }
 
     bool writeFactoryPresetState(int index, std::vector<uint8_t>& out) const

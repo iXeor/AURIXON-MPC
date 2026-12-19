@@ -98,8 +98,8 @@ def line(x1, y1, x2, y2, color=EDGE, width=1, dash=""):
     return f'<path d="M{x1} {y1} L{x2} {y2}" fill="none" stroke="{color}" stroke-width="{width}"{dash_attr}/>'
 
 
-def module(x, y, w, h, title, caption=""):
-    parts = [rect(x, y, w, h), text(x + 13, y + 22, title.upper(), 12, TEXT, 700, spacing=1.1)]
+def module(x, y, w, h, title, caption="", title_size=12):
+    parts = [rect(x, y, w, h), text(x + 13, y + 22, title.upper(), title_size, TEXT, 700, spacing=1.1)]
     if caption:
         parts.append(text(x + w - 13, y + 22, caption.upper(), 9, MUTED, 500, "end", .8))
     parts.append(line(x + 12, y + 31, x + w - 12, y + 31, EDGE))
@@ -150,13 +150,13 @@ def background(page, body):
 
 
 def voice_art():
-    parts = [module(10, 55, 205, 520, "Macro Controls")]
+    parts = [module(10, 55, 205, 520, "Macro Controls", title_size=14)]
     for i in range(8):
         cy = 119 + i * 59
         parts.append(f'<circle cx="175" cy="{cy}" r="22" fill="#17181e" stroke="#373945" stroke-width="2"/>')
         parts.append(f'<circle cx="175" cy="{cy}" r="15" fill="#171b17" stroke="#4b5449" stroke-width="1"/>')
         parts.append(line(175, cy, 175, cy - 13, ACCENT, 2))
-    parts.append(module(228, 55, 599, 520, "Oscillator"))
+    parts.append(module(228, 55, 599, 520, "Oscillator", title_size=14))
     parts.append(wave_plot(245, 108, 565, 126, "WAVETABLE FRAME VIEW"))
     parts.append(text(245, 251, "FRAME", 9, MUTED, 600, spacing=.8))
     parts.append(text(290, 365, "LEVEL", 9, MUTED, 600, "middle", .7))
@@ -167,22 +167,22 @@ def voice_art():
     for x, label in [(378, "UNISON VOICES"), (508, "DETUNE"), (638, "DISTORTION")]:
         parts.append(text(x, 468, label, 8, MUTED, 600, "middle", .35))
     for i, label in enumerate(["OSC 1", "OSC 2", "OSC 3", "OSC 4", "+"]):
-        parts.append(text(572 + i * 48, 77, label, 7, MUTED, 650, "middle", .2))
-    parts.append(module(839, 55, 431, 234, "Envelope", ""))
+        parts.append(text(572 + i * 48, 77, label, 11, MUTED, 650, "middle", .2))
+    parts.append(module(839, 55, 431, 234, "Envelope", title_size=14))
     for i, label in enumerate(["ENV 1", "ENV 2", "ENV 3"]):
-        parts.append(text(1074 + i * 61, 77, label, 8, MUTED, 650, "middle", .3))
+        parts.append(text(1074 + i * 61, 77, label, 11, MUTED, 650, "middle", .3))
     parts.append(rect(850, 91, 409, 126, PANEL_DARK, EDGE))
     parts.append(text(861, 108, "ADSR", 9, MUTED, 600, spacing=.8))
     parts.append(line(861, 202, 1248, 202, "#343641"))
     parts.append(line(861, 130, 1248, 130, "#2a2c35"))
     for i, label in enumerate(["DELAY", "HOLD", "ATTACK", "DECAY", "SUSTAIN", "RELEASE"]):
-        parts.append(text(877 + i * 74, 270, label, 8, MUTED, 600, "middle", .35))
-    parts.append(module(839, 300, 431, 275, "Low Frequency Oscillator", ""))
+        parts.append(text(877 + i * 74, 283, label, 9, MUTED, 600, "middle", .35))
+    parts.append(module(839, 300, 431, 275, "LFO", title_size=14))
     for i in range(4):
-        parts.append(text(1049 + i * 52, 322, f"LFO {i + 1}", 8, MUTED, 650, "middle", .2))
+        parts.append(text(1067 + i * 52, 322, f"LFO {i + 1}", 11, MUTED, 650, "middle", .2))
     parts.append(wave_plot(850, 344, 409, 105, "MODULATION SHAPE", ACCENT))
     for i, label in enumerate(["RATE", "SYNC", "TEMPO", "FADE"]):
-        parts.append(text(895 + i * 91, 548, label, 8, MUTED, 600, "middle", .4))
+        parts.append(text(890 + i * 91, 480, label, 10, MUTED, 600, "middle", .4))
     return "".join(parts)
 
 
@@ -472,16 +472,16 @@ def value_label(name, index, x, y, w=88, h=24, size=22):
     }, (x, y, w, h), focus="No")
 
 
-def plotter(name, index, bounds, data_min=0.0, data_max=1.0, color=ACCENT, alpha="ff"):
+def plotter(name, index, bounds, color=ACCENT, alpha="ff"):
     colour = alpha + color.lstrip("#")
     return entry(name, "Plotter", {
-        "version": 2, "backgroundColour": "00000000", "drawLine": False,
+        "version": 2, "backgroundColour": "00000000", "drawLine": True,
         "lineDirection": "Right", "tightClip": True,
         "lineColourStart": colour, "lineColourEnd": colour,
         "horizLineGradient": False, "lineWidth": 2.0,
         "fillColourStart": "35" + color.lstrip("#"), "fillColourEnd": "00" + color.lstrip("#"),
-        "horizFillGradient": False, "fillZero": 0.0,
-        "dataHandle": f"Parameter {index}", "dataMin": data_min, "dataMax": data_max,
+        "horizFillGradient": False, "fillZero": 0.5,
+        "dataHandle": f"Parameter {index}", "dataMin": 0.0, "dataMax": 1.0,
         "drawHistory": True, "historyDirection": "Left",
         "historyColour1": colour, "historyColour2": "00" + color.lstrip("#"),
         "historyTime": 1.0, "historySkipFrames": 1,
@@ -645,7 +645,7 @@ def waveform_component_definitions():
         overlay_name = f"osc-wave-overlay-{number}"
         preview_plot = plotter(
             f"osc{number}-live-wave", PARAMS["osc_wave_plot"][oscillator],
-            (0, 0, 565, 126), -1.0, 1.0,
+            (0, 0, 565, 126),
         )
         definitions.append({
             "key": preview_name,
@@ -681,7 +681,7 @@ def waveform_component_definitions():
                              gated([overlay_components[2]], mode_name, 2, 3)
         overlay_components.extend(gated([
             plotter(f"osc{number}-editor-2d-wave", PARAMS["osc_wave_plot"][oscillator],
-                    (190, 188, 900, 410), -1.0, 1.0),
+                    (190, 188, 900, 410)),
         ], mode_name, 0, 3))
         surface = []
         for slice_index, parameter in enumerate(PARAMS["osc_surface"][oscillator]):
@@ -689,12 +689,12 @@ def waveform_component_definitions():
                 f"osc{number}-editor-3d-frame-{slice_index + 1}", parameter,
                 (220 + slice_index * 20, 190 + slice_index * 32,
                  830 - slice_index * 20, 300),
-                -1.0, 1.0, color=ACCENT, alpha=("45", "65", "85", "b0", "ff")[slice_index],
+                color=ACCENT, alpha=("45", "65", "85", "b0", "ff")[slice_index],
             ))
         overlay_components.extend(gated(surface, mode_name, 1, 3))
         overlay_components.extend(gated([
             plotter(f"osc{number}-editor-sample-wave", PARAMS["osc_wave_plot"][oscillator],
-                    (190, 188, 900, 410), -1.0, 1.0),
+                    (190, 188, 900, 410)),
         ], mode_name, 2, 3))
         overlay_components.extend(local_tabs(
             f"osc{number}-wave-view", mode_name, 3, [556, 620, 684], 48,
@@ -780,7 +780,7 @@ def make_voice():
         group = [plotter(f"lfo{i + 1}-waveform", PARAMS["lfo_plot"][i],
                          (862, 365, 385, 76))]
         for label, index, x in zip(("rate", "sync", "tempo", "fade"), parameters, lfo_positions):
-            add_knob(group, f"lfo{i + 1}-{label}", index, x, 499, 52)
+            add_knob(group, f"lfo{i + 1}-{label}", index, x, 490, 52)
         c.extend(gated(group, "voiceLfo", i, 4))
     c.extend(local_tabs("voice-lfo", "voiceLfo", 4, [1043, 1095, 1147, 1199], 292))
     return c
