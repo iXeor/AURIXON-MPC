@@ -118,7 +118,7 @@ def wave_plot(x, y, w, h, title, color=ACCENT):
     return "".join(parts)
 
 
-def background(page, body):
+def background(page, body, qlink_label):
     nav = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY"]
     nav_left, nav_right = 138, 798
     nav_cell = (nav_right - nav_left) / len(nav)
@@ -143,10 +143,30 @@ def background(page, body):
         line(887, 13, 887, 33, EDGE),
         text(1132, 14, "MASTER", 8, MUTED, 600, spacing=.8),
         line(1110, 8, 1110, 37, EDGE),
+        text(1215, 54, qlink_label, 10, ACCENT, 650, "end", .4),
         body,
         '</svg>',
     ])
     return "".join(parts)
+
+
+def qlink_range_label(parameters):
+    slots = [slot + 1 for slot, parameter in enumerate(parameters) if parameter >= 0]
+    if not slots:
+        return "Q-LINK MAP NONE"
+
+    ranges = []
+    start = previous = slots[0]
+    for slot in slots[1:]:
+        if slot != previous + 1:
+            ranges.append((start, previous))
+            start = slot
+        previous = slot
+    ranges.append((start, previous))
+    return "Q-LINK MAP " + ", ".join(
+        f"{start:02d}-{end:02d}" if start != end else f"{start:02d}"
+        for start, end in ranges
+    )
 
 
 def voice_art():
@@ -962,12 +982,12 @@ def build():
         file.write("\n")
 
     artworks = {
-        "aurixon-voice.svg": background("VOICE", voice_art()),
-        "aurixon-effects.svg": background("EFFECTS", effects_art()),
-        "aurixon-matrix.svg": background("MATRIX", matrix_art()),
-        "aurixon-advance.svg": background("ADVANCE", advance_art()),
-        "aurixon-legacy.svg": background("LEGACY", legacy_art()),
-        "aurixon-mpe.svg": background("ADVANCE", mpe_art()),
+        "aurixon-voice.svg": background("VOICE", voice_art(), qlink_range_label(tabs_params[0])),
+        "aurixon-effects.svg": background("EFFECTS", effects_art(), qlink_range_label(tabs_params[1])),
+        "aurixon-matrix.svg": background("MATRIX", matrix_art(), qlink_range_label(tabs_params[2])),
+        "aurixon-advance.svg": background("ADVANCE", advance_art(), qlink_range_label(tabs_params[3])),
+        "aurixon-legacy.svg": background("LEGACY", legacy_art(), qlink_range_label(tabs_params[4])),
+        "aurixon-mpe.svg": background("ADVANCE", mpe_art(), qlink_range_label(tabs_params[5])),
         "wave-osc1.svg": wave_svg(color=ACCENT, variant=1),
         "wave-osc2.svg": wave_svg(color=ACCENT, variant=2),
         "aurixon-knob.svg": knob_svg(),

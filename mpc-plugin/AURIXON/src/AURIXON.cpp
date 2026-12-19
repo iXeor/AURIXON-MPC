@@ -268,6 +268,8 @@ public:
         synth_->getEngine()->allSoundsOff();
         synth_->setMpcMpe(mpe());
         synth_->getEngine()->updateAllModulationSwitches();
+        if (macroNamesNeedDisplayUpdate_.exchange(false, std::memory_order_acq_rel))
+            requestDisplayUpdate();
         engineTime_ = 0.0;
         nextGraphUpdate_ = 0.1;
     }
@@ -407,7 +409,7 @@ private:
         }
 
         if (changed)
-            requestDisplayUpdate();
+            macroNamesNeedDisplayUpdate_.store(true, std::memory_order_release);
     }
 
     void declareFactoryPresetParameter()
@@ -672,6 +674,7 @@ private:
     std::atomic<int> selectedFactoryPreset_ { 0 };
     std::atomic<bool> factoryPresetRequested_ { false };
     std::atomic<bool> factoryStateDirty_ { false };
+    std::atomic<bool> macroNamesNeedDisplayUpdate_ { false };
     bool pendingFactoryState_ = false;
     double sampleRate_ = 44100.0;
     double engineTime_ = 0.0;

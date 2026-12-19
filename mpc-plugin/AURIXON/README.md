@@ -20,7 +20,8 @@ Macro labels follow the names stored in the loaded AURIXON preset. The selected
 preset is shown in the header, in the space formerly occupied by the duplicate
 logo. The custom pages omit the piano-key strip; on-screen spatial tabs switch
 among the three envelopes, four LFOs, and two random LFOs without duplicating
-their modules.
+their modules. Each page header also shows the Q-Link slot range assigned to
+that page, generated directly from its Q-Link map.
 
 The port targets MPC One and other MPC Plugin SDK hosts. It includes the
 synthesis, modulation, effects, and factory sounds provided by the headless
