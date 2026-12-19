@@ -38,6 +38,14 @@ python3 /path/to/mpc-plugin-builder-sdk/tools/preview_ui.py \
 
 The SDK host simulator can exercise the native plugin before installation.
 
+## CI and releases
+
+GitHub Actions builds and tests the native, ARMv7, and ARM64 variants on pull
+requests and pushes to `main`. To publish an MPC release, push a tag matching
+`mpc-v*` (for example, `mpc-v1.0.0`). The workflow packages the plugin and
+creates or updates the GitHub release with the ZIP artifact. The SDK checkout
+is pinned to version `v1.2`.
+
 ## Install on MPC One
 
 MPC One requires MPC OS 3.10.1 or later. In **Preferences → Enhancements

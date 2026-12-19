@@ -1,0 +1,83 @@
+name: MPC plugin
+
+on:
+  push:
+    branches: [main]
+    tags: ["mpc-v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mpc-plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      MPC_PLUGIN_BUILDER_SDK: ${{ github.workspace }}/mpc-plugin-builder-sdk
+    steps:
+      - name: Check out AURIXON
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out MPC Plugin Builder SDK
+        uses: actions/checkout@v4
+        with:
+          repository: inmusic-software/mpc-plugin-builder-sdk
+          ref: v1.2
+          path: mpc-plugin-builder-sdk
+          persist-credentials: false
+
+      - name: Build native, ARMv7, and ARM64 plugins
+        run: ./mpc-plugin/AURIXON/build_mpc.sh
+
+      - name: Test native plugin in MPC host simulator
+        run: >-
+          "$MPC_PLUGIN_BUILDER_SDK/.sdk-tools/host_sim"
+          mpc-plugin/AURIXON/build/native/aurixon.so
+          test --seconds 2 --block 512
+
+      - name: Package MPC plugin
+        run: python3 "$MPC_PLUGIN_BUILDER_SDK/tools/package.py" mpc-plugin/AURIXON
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurixon-mpc-${{ github.sha }}
+          path: mpc-plugin/AURIXON/dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/mpc-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download MPC plugin package
+        uses: actions/download-artifact@v4
+        with:
+          name: aurixon-mpc-${{ github.sha }}
+          path: dist
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.zip \
+              --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.zip \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "AURIXON MPC $GITHUB_REF_NAME" \
+              --generate-notes --verify-tag
+          fi
