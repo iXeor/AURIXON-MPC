@@ -1,10 +1,12 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.3.0  
+**Version:** 1.3.1  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.3.0-mpc.zip` · 112,212,693 bytes (≈ 107 MiB)  
-**SHA-256:** `83B1463DE2E5040B2543C13A61A0A8E775FC19E8CEA464AA357A0DE89827B0F3`
+**Package:** `aurixon-1.3.1-mpc.zip` · 112,212,690 bytes (≈ 107 MiB)  
+**SHA-256:** `2D995C151B923D51F587541E9A67F36226BFE1265BD5997F13519E445ACC5EF3`
 
+> **v1.3.1 (2026-12-20):** Converter: merged direction+target into one **CONVERT TO** selector (→ AURIXON / → VITAL / → SERUM 2 / → SERUM); fixed all first-character underlines (Tk underline index is now -1); switched Chinese/English/Japanese to one subsettable **OFL Noto Sans CJK SC** UI font (OPPO Sans removed); single windowed binary.
+>
 > **v1.3.0 (2026-12-20):** Bidirectional converter: `--direction from-aurixon --target vital|serum2|serum` (GUI: DIRECTION / TARGET) exports AURIXON `.aurixon` to Vital (full state, 3 oscillators), Serum 2 and Serum 1 (core parameter mapping, approximate). Converter is now a **single windowed binary** (CLI mode via arguments) — 82 MB → 28.3 MB archive; GUI opens with no console. Fonts: OPPO Sans 4.0 for EN/中文, Noto CJK subset for 日本語. OPPO's licence forbids subsetting, so <10 MB is not possible while bundling OPPO Sans 4.0.
 >
 > **v1.3.0 (2026-12-20):** 双方向変換：`--direction from-aurixon --target vital|serum2|serum`（GUI の DIRECTION / TARGET）で AURIXON `.aurixon` を Vital（フル状態・3 オシレーター）、Serum 2 / Serum 1（主要パラメータの近似）へ書き出し。変換器を **単一 windowed バイナリ**に統合（引数で CLI）— アーカイブ 82 MB → 28.3 MB、GUI はコンソールなしで起動。フォントは EN/中文 OPPO Sans 4.0、日本語 Noto CJK サブセット。OPPO ライセンスはサブセット化を禁止するため OPPO Sans 同梱で 10 MB 未満は不可。
@@ -176,7 +178,7 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.3.0-mpc.zip` | 112,212,693 bytes | `83B1463DE2E5040B2543C13A61A0A8E775FC19E8CEA464AA357A0DE89827B0F3` |
+| `dist/aurixon-1.3.1-mpc.zip` | 112,212,690 bytes | `2D995C151B923D51F587541E9A67F36226BFE1265BD5997F13519E445ACC5EF3` |
 
 **Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 

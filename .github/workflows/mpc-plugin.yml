@@ -181,7 +181,6 @@ jobs:
           cp tools/serum_converter/README.md "$STAGE/README.md"
           cp tools/serum_converter/vendor/LICENSE-serum-to-vital.txt "$STAGE/LICENSE-serum-to-vital.txt"
           cp tools/serum_converter/assets/fonts/OFL.txt "$STAGE/OFL-NotoSansCJK.txt"
-          cp "tools/serum_converter/assets/fonts/OPPO-Sans-4.0-License.txt" "$STAGE/OPPO-Sans-4.0-License.txt"
           cat > "$STAGE/QUICKSTART.txt" <<EOF
           AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binary)
 
@@ -196,12 +195,11 @@ jobs:
             AURIXON-Preset-Converter --help
 
           GUI options:
-            DIRECTION: TO AURIXON (Serum 1/2, Vital -> .aurixon) | FROM AURIXON (export .vital / .SerumPreset / .fxp)
-            TARGET: VITAL / SERUM 2 / SERUM (used with FROM AURIXON)
+            CONVERT TO: → AURIXON | → VITAL | → SERUM 2 | → SERUM (one merged selector)
             CONVERT TO MPC PRESETS (XPL): ON -> Presets/*.xpl; OFF -> AURIXON presets only
 
-          Python is NOT required. The conversion engine, GUI, OPPO Sans 4.0 (EN/中文) + Noto
-          Sans CJK (日本語) fonts and plugin metadata are bundled. See README.md for details.
+          Python is NOT required. The conversion engine, GUI, Noto Sans CJK OFL subset (EN/中文/日本語)
+          and plugin metadata are bundled. See README.md for details.
           EOF
           if [ "$PLATFORM" = "windows" ]; then
             ARCHIVE="dist/${NAME}.zip"

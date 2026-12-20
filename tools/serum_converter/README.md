@@ -39,7 +39,7 @@ AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --directi
 AURIXON-Preset-Converter.exe --help
 ```
 
-On macOS/Linux use `./AURIXON-Preset-Converter ...`. Support for `--direction from-aurixon` / `--target` is also available in the GUI (DIRECTION / TARGET selectors).
+On macOS/Linux use `./AURIXON-Preset-Converter ...`. Support for `--direction from-aurixon` / `--target` is also available in the GUI (CONVERT TO selector: → AURIXON / → VITAL / → SERUM 2 / → SERUM).
 
 ## Start the GUI from source (MPC-style dark / cyan / violet)
 
@@ -134,7 +134,7 @@ Release page:
 - matching `.sha256` files, plus `aurixon-<version>-mpc.zip` (plugin)
 
 Each archive contains the windowed GUI binary (macOS `.app`), the console CLI binary, `README.md`,
-`QUICKSTART.txt`, the engine licence, the OPPO Sans licence/notice and the Noto Sans CJK OFL licence — **no Python sources or
+`QUICKSTART.txt`, the engine licence and the Noto Sans CJK OFL licence — **no Python sources or
 runtime need to be installed by the user**. Every change bumps `plugin.json` (`python tools/bump_version.py`); release tags are
 `mpc-v<version>` and must match it. See `docs/RELEASING.md`.
 
@@ -147,8 +147,8 @@ runtime need to be installed by the user**. Every change bumps `plugin.json` (`p
 - **Serum 2** `.SerumPreset` — template-based, maps ENV 1 ADSR, oscillator 1 level/octave/tuning/unison/table position/embedded wavetable, filter 1 enable/cutoff/resonance/drive and polyphony. Approximate: Serum-only effects/modulation are not rebuilt.
 - **Serum 1** `.fxp` — template state blob with normalized parameter mapping of oscillator A level/pan/tuning/unison/WT position, ENV 1, filter cutoff/resonance/drive, polyphony/mono/legato and names. Approximate; embedded table/effects/modulation are not fully reconstructed.
 
-GUI: choose **FROM AURIXON** under DIRECTION and pick **VITAL / SERUM 2 / SERUM** under TARGET. XPL/MPC and wavetable options are ignored in this direction.
+GUI: choose **→ VITAL / → SERUM 2 / → SERUM** under **CONVERT TO** (one merged selector). XPL/MPC and wavetable options are ignored in this export direction.
 
 ## Binary size
 
-The single Windows binary is ~28.6 MB; archive ~28.3 MB. The dominant item is the unmodified **OPPO Sans 4.0** TTF (21.7 MB): its licence forbids modifying/subsetting the font, so it cannot be shrunk legally. The Japanese Noto font is subset to the UI glyph set (SIL OFL 1.1) and is ~0.25 MB. Reaching <10 MB would require dropping OPPO Sans (or replacing it with an OFL font such as Noto Sans SC/JP) — the single-runtime binary already removes the former duplicate runtime.
+The single Windows binary is ~28.6 MB; archive ~28.3 MB. The UI font is an OFL Noto Sans CJK SC subset (~0.25 MB) covering English / 中文 / 日本語. The archive contains one windowed binary; no OPPO Sans is bundled (removed for size and licence clarity).
