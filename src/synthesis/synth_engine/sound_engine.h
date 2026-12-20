@@ -108,6 +108,7 @@ namespace vital {
     private:
       void setOversamplingAmount(int oversampling_amount, int sample_rate);
       void publishKeyboardNotes(const KeyboardNoteState& state);
+      void rebindEffectStatusOutputs(int type, int instance);
     
       SynthVoiceHandler* voice_handler_;
       ReorderableEffectChain* effect_chain_;
@@ -133,4 +134,3 @@ namespace vital {
       JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(SoundEngine)
   };
 } // namespace vital
-

@@ -705,6 +705,14 @@ namespace vital {
     note_processor_->process(voice_handler_, num_samples, getSampleRate());
     ProcessorRouter::process(num_samples);
 
+    // Effect instances are built and released on demand while the chain
+    // processes. Point the engine's status outputs at the live module's
+    // outputs, or back at the control-only host when it is released.
+    std::vector<std::pair<int, int>> status_changes;
+    effect_chain_->takeEffectStatusChanges(status_changes);
+    for (const auto& change : status_changes)
+      rebindEffectStatusOutputs(change.first, change.second);
+
     if (getNumActiveVoices() == 0) {
       CircularQueue<ModulationConnectionProcessor*>& connections = voice_handler_->enabledModulationConnection();
       for (ModulationConnectionProcessor* modulation : connections) {
@@ -719,6 +727,44 @@ namespace vital {
     KeyboardNoteState keyboard_notes = note_processor_->getKeyboardNotes();
     voice_handler_->collectGatedNotes(keyboard_notes);
     publishKeyboardNotes(keyboard_notes);
+  }
+
+  void SoundEngine::rebindEffectStatusOutputs(int type, int instance) {
+    SynthModule* module = effect_chain_->getEffect(static_cast<constants::Effect>(type), instance);
+    if (module == nullptr)
+      return;
+
+    std::string suffix = instance == 0 ? "" : "_" + std::to_string(instance + 1);
+    auto bind = [&](const std::string& name, Output* source) {
+      auto found = data_->status_outputs.find(name);
+      if (found != data_->status_outputs.end())
+        found->second->setSource(source);
+    };
+
+    if (type == constants::kCompressor) {
+      bind("compressor" + suffix + "_low_input",
+           module->output(CompressorModule::kLowInputMeanSquared));
+      bind("compressor" + suffix + "_band_input",
+           module->output(CompressorModule::kBandInputMeanSquared));
+      bind("compressor" + suffix + "_high_input",
+           module->output(CompressorModule::kHighInputMeanSquared));
+      bind("compressor" + suffix + "_low_output",
+           module->output(CompressorModule::kLowOutputMeanSquared));
+      bind("compressor" + suffix + "_band_output",
+           module->output(CompressorModule::kBandOutputMeanSquared));
+      bind("compressor" + suffix + "_high_output",
+           module->output(CompressorModule::kHighOutputMeanSquared));
+    }
+    else if (type == constants::kChorus) {
+      for (int i = 0; i < ChorusModule::kMaxDelayPairs; ++i)
+        bind("chorus" + suffix + "_delays" + std::to_string(i + 1), module->output(i + 1));
+    }
+    else if (type == constants::kPhaser)
+      bind("phaser" + suffix + "_cutoff", module->output(PhaserModule::kCutoffOutput));
+    else if (type == constants::kFlanger) {
+      bind("flanger" + suffix + "_delay_frequency",
+           module->output(FlangerModule::kFrequencyOutput));
+    }
   }
 
   void SoundEngine::publishKeyboardNotes(const KeyboardNoteState& state) {

@@ -44,6 +44,8 @@ namespace vital {
         value_ = source_->buffer[0];
       }
 
+      force_inline void setSource(Output* source) { source_ = source; }
+
       force_inline void clear() { value_ = kClearValue; }
       force_inline bool isClearValue(poly_float value) const { return poly_float::equal(value, kClearValue).anyMask(); }
       force_inline bool isClearValue(float value) const { return value == kClearValue; }
@@ -68,6 +70,17 @@ namespace vital {
     output_map poly_modulation_readout;
     std::map<std::string, ValueSwitch*> mono_modulation_switches;
     std::map<std::string, ValueSwitch*> poly_modulation_switches;
+
+    // Bookkeeping for on-demand effect instances. The create*Control helpers
+    // record every processor they create and the final output of each named
+    // control. A later instance can then adopt the existing control graph
+    // instead of building a second parameter set, and the original module can
+    // drop its heavy DSP processors while keeping every control alive.
+    std::map<std::string, Output*> base_mod_outputs;
+    std::map<std::string, Output*> mono_control_outputs;
+    std::map<std::string, Output*> poly_control_outputs;
+    std::map<std::string, Output*> tempo_control_outputs;
+    std::vector<Processor*> control_processors;
 
     JUCE_LEAK_DETECTOR(ModuleData)
   };
@@ -117,6 +130,33 @@ namespace vital {
         return controlInstanceName(name, instance_);
       }
 
+      // Frees this module's (and its submodules') DSP processors while keeping
+      // the complete control/modulation graph alive. The module can still be
+      // used as a control host but its audio processing functions must not be
+      // called afterwards.
+      void releaseDspProcessors();
+      bool dspProcessorsReleased() const { return dsp_released_; }
+
+      // Processes the control graph of a control-only host. Submodule hosts
+      // (FX filter / Formant / Comb) are walked recursively instead of going
+      // through their virtual process() implementations, which still belong
+      // to the released DSP module.
+      void processControlGraph(int num_samples);
+
+      // Mirrors another module's control and modulation bookkeeping into this
+      // module's data, so engine-wide control/modulation lookups keep finding
+      // it after the other module was turned into a control-only host.
+      void absorbControlData(SynthModule* source);
+
+      const std::shared_ptr<ModuleData>& moduleData() const { return data_; }
+
+      // While adoption is active, create*Control helpers return the outputs
+      // recorded in the given ModuleData instead of creating new controls.
+      // The bracketed module's init() must run inside begin/end.
+      static void beginControlAdoption(const std::shared_ptr<ModuleData>& adopted);
+      static void endControlAdoption();
+      static bool adoptingControls();
+
     protected:
       // Creates a basic linear non-scaled control.
       Value* createBaseControl(std::string name, bool audio_rate = false, bool smooth_value = false);
@@ -148,8 +188,8 @@ namespace vital {
 
       int instance_ = 0;
       std::shared_ptr<ModuleData> data_;
+      bool dsp_released_ = false;
 
       JUCE_LEAK_DETECTOR(SynthModule)
   };
 } // namespace vital
-

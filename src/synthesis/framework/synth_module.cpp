@@ -16,15 +16,48 @@
 
 #include "synth_module.h"
 
+#include "feedback.h"
 #include "synth_constants.h"
 #include "smooth_value.h"
 #include "value_switch.h"
 #include "operators.h"
 
+#include <set>
+
 namespace vital {
+
+  namespace {
+    // Set while a lazily constructed DSP module adopts the controls recorded
+    // by its control-only host. Only one module init runs at a time, and the
+    // whole init (including nested submodule inits) shares this context.
+    thread_local std::shared_ptr<ModuleData> g_adopted_controls;
+
+    ModuleData* adoptedModuleData() {
+      return g_adopted_controls.get();
+    }
+  }
+
+  void SynthModule::beginControlAdoption(const std::shared_ptr<ModuleData>& adopted) {
+    g_adopted_controls = adopted;
+  }
+
+  void SynthModule::endControlAdoption() {
+    g_adopted_controls.reset();
+  }
+
+  bool SynthModule::adoptingControls() {
+    return g_adopted_controls != nullptr;
+  }
 
   Value* SynthModule::createBaseControl(std::string name, bool audio_rate, bool smooth_value) {
     name = instanceName(name);
+    if (ModuleData* adopted = adoptedModuleData()) {
+      auto existing = adopted->controls.find(name);
+      if (existing != adopted->controls.end() && existing->second != nullptr) {
+        data_->controls[name] = existing->second;
+        return existing->second;
+      }
+    }
     mono_float default_value = Parameters::getDetails(name).default_value;
 
     Value* val = nullptr;
@@ -50,12 +83,18 @@ namespace vital {
     }
 
     data_->controls[name] = val;
+    data_->control_processors.push_back(val);
     return val;
   }
 
   Output* SynthModule::createBaseModControl(std::string name, bool audio_rate,
                                             bool smooth_value, Output* internal_modulation) {
     name = instanceName(name);
+    if (ModuleData* adopted = adoptedModuleData()) {
+      auto existing = adopted->base_mod_outputs.find(name);
+      if (existing != adopted->base_mod_outputs.end())
+        return existing->second;
+    }
     Processor* base_val = createBaseControl(name, audio_rate, smooth_value);
 
     Processor* mono_total = nullptr;
@@ -66,6 +105,7 @@ namespace vital {
 
     mono_total->plugNext(base_val);
     addMonoProcessor(mono_total, false);
+    data_->control_processors.push_back(mono_total);
     data_->mono_mod_destinations[name] = mono_total;
     data_->mono_modulation_readout[name] = mono_total->output();
 
@@ -79,22 +119,32 @@ namespace vital {
       control_switch->addProcessor(mono_total);
 
     addIdleMonoProcessor(control_switch);
+    data_->control_processors.push_back(control_switch);
     if (smooth_value || internal_modulation)
       control_switch->set(1);
     else
       control_switch->set(0);
     data_->mono_modulation_switches[name] = control_switch;
 
-    return control_switch->output(ValueSwitch::kSwitch);
+    Output* result = control_switch->output(ValueSwitch::kSwitch);
+    data_->base_mod_outputs[name] = result;
+    return result;
   }
 
   Output* SynthModule::createMonoModControl(std::string name, bool audio_rate,
                                             bool smooth_value, Output* internal_modulation) {
     name = instanceName(name);
+    if (ModuleData* adopted = adoptedModuleData()) {
+      auto existing = adopted->mono_control_outputs.find(name);
+      if (existing != adopted->mono_control_outputs.end())
+        return existing->second;
+    }
     ValueDetails details = Parameters::getDetails(name);
     Output* control_rate_total = createBaseModControl(name, audio_rate, smooth_value, internal_modulation);
-    if (audio_rate)
+    if (audio_rate) {
+      data_->mono_control_outputs[name] = control_rate_total;
       return control_rate_total;
+    }
 
     if (details.value_scale == ValueDetails::kQuadratic) {
       Processor* scale = nullptr;
@@ -105,6 +155,7 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addMonoProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kCubic) {
@@ -117,6 +168,7 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addMonoProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kQuartic) {
@@ -129,27 +181,36 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addMonoProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kExponential) {
       cr::ExponentialScale* exponential = new cr::ExponentialScale(details.min, details.max, 2.0f);
       exponential->plug(control_rate_total);
       addMonoProcessor(exponential);
+      data_->control_processors.push_back(exponential);
       control_rate_total = exponential->output();
     }
     else if (details.value_scale == ValueDetails::kSquareRoot) {
       cr::Root* root = new cr::Root(details.post_offset);
       root->plug(control_rate_total);
       addMonoProcessor(root);
+      data_->control_processors.push_back(root);
       control_rate_total = root->output();
     }
 
+    data_->mono_control_outputs[name] = control_rate_total;
     return control_rate_total;
   }
 
   Output* SynthModule::createPolyModControl(std::string name, bool audio_rate,
                                             bool smooth_value, Output* internal_modulation, Input* reset) {
     name = instanceName(name);
+    if (ModuleData* adopted = adoptedModuleData()) {
+      auto existing = adopted->poly_control_outputs.find(name);
+      if (existing != adopted->poly_control_outputs.end())
+        return existing->second;
+    }
     ValueDetails details = Parameters::getDetails(name);
     Output* base_control = createBaseModControl(name, audio_rate, smooth_value);
 
@@ -162,6 +223,7 @@ namespace vital {
     else
       poly_total = new cr::VariableAdd();
     addProcessor(poly_total);
+    data_->control_processors.push_back(poly_total);
     data_->poly_mod_destinations[name] = poly_total;
 
     Processor* modulation_total;
@@ -173,6 +235,7 @@ namespace vital {
     modulation_total->plug(base_control, 0);
     modulation_total->plug(poly_total, 1);
     addProcessor(modulation_total);
+    data_->control_processors.push_back(modulation_total);
 
     data_->poly_modulation_readout[name] = poly_total->output();
 
@@ -190,11 +253,14 @@ namespace vital {
       control_switch->set(0);
     }
     addIdleProcessor(control_switch);
+    data_->control_processors.push_back(control_switch);
     data_->poly_modulation_switches[name] = control_switch;
 
     Output* control_rate_total = control_switch->output(ValueSwitch::kSwitch);
-    if (audio_rate)
+    if (audio_rate) {
+      data_->poly_control_outputs[name] = control_rate_total;
       return control_rate_total;
+    }
 
     if (details.value_scale == ValueDetails::kQuadratic) {
       Processor* scale = nullptr;
@@ -205,6 +271,7 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kCubic) {
@@ -217,6 +284,7 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kQuartic) {
@@ -229,27 +297,36 @@ namespace vital {
 
       scale->plug(control_rate_total);
       addProcessor(scale);
+      data_->control_processors.push_back(scale);
       control_rate_total = scale->output();
     }
     else if (details.value_scale == ValueDetails::kExponential) {      
       Processor* exponential = new cr::ExponentialScale(details.min, details.max, 2.0f, details.post_offset);
       exponential->plug(control_rate_total);
       addProcessor(exponential);
+      data_->control_processors.push_back(exponential);
       control_rate_total = exponential->output();
     }
     else if (details.value_scale == ValueDetails::kSquareRoot) {      
       cr::Root* root = new cr::Root(details.post_offset);
       root->plug(control_rate_total);
       addProcessor(root);
+      data_->control_processors.push_back(root);
       control_rate_total = root->output();
     }
 
+    data_->poly_control_outputs[name] = control_rate_total;
     return control_rate_total;
   }
 
   Output* SynthModule::createTempoSyncSwitch(std::string name, Processor* frequency,
                                              const Output* beats_per_second, bool poly, Input* midi) {
     name = instanceName(name);
+    if (ModuleData* adopted = adoptedModuleData()) {
+      auto existing = adopted->tempo_control_outputs.find(name);
+      if (existing != adopted->tempo_control_outputs.end())
+        return existing->second;
+    }
     Output* tempo = nullptr;
     if (poly)
       tempo = createPolyModControl(name + "_tempo");
@@ -258,6 +335,7 @@ namespace vital {
 
     cr::Value* sync = new cr::Value(1.0f);
     data_->controls[name + "_sync"] = sync;
+    data_->control_processors.push_back(sync);
     addIdleProcessor(sync);
 
     TempoChooser* tempo_chooser = new TempoChooser();
@@ -287,8 +365,11 @@ namespace vital {
       addProcessor(tempo_chooser);
     else
       addMonoProcessor(tempo_chooser);
+    data_->control_processors.push_back(tempo_chooser);
 
-    return tempo_chooser->output();
+    Output* result = tempo_chooser->output();
+    data_->tempo_control_outputs[name] = result;
+    return result;
   }
 
   void SynthModule::createStatusOutput(std::string name, Output* source) {
@@ -518,5 +599,173 @@ namespace vital {
     addMonoProcessor(clamped);
 
     return clamped->output();
+  }
+
+  void SynthModule::absorbControlData(SynthModule* source) {
+    if (source == nullptr || source == this)
+      return;
+
+    // The getters merge submodule maps into the source's own maps and return
+    // references; copy the aggregated entries into our own data.
+    control_map controls = source->getControls();
+    data_->controls.insert(controls.begin(), controls.end());
+
+    output_map sources = source->getModulationSources();
+    data_->mod_sources.insert(sources.begin(), sources.end());
+
+    input_map mono_destinations = source->getMonoModulationDestinations();
+    data_->mono_mod_destinations.insert(mono_destinations.begin(), mono_destinations.end());
+    input_map poly_destinations = source->getPolyModulationDestinations();
+    data_->poly_mod_destinations.insert(poly_destinations.begin(), poly_destinations.end());
+
+    output_map mono_readouts = source->getMonoModulations();
+    data_->mono_modulation_readout.insert(mono_readouts.begin(), mono_readouts.end());
+    output_map poly_readouts = source->getPolyModulations();
+    data_->poly_modulation_readout.insert(poly_readouts.begin(), poly_readouts.end());
+
+    data_->mono_modulation_switches.insert(source->data_->mono_modulation_switches.begin(),
+                                           source->data_->mono_modulation_switches.end());
+    data_->poly_modulation_switches.insert(source->data_->poly_modulation_switches.begin(),
+                                           source->data_->poly_modulation_switches.end());
+
+    // The create*Control bookkeeping is not part of the getter maps above.
+    // Pull it from the whole subtree so a nested module (the FX filter and its
+    // Formant child) can adopt its existing controls as well.
+    std::vector<SynthModule*> pending;
+    pending.push_back(source);
+    while (!pending.empty()) {
+      SynthModule* current = pending.back();
+      pending.pop_back();
+      ModuleData& from = *current->data_;
+      data_->base_mod_outputs.insert(from.base_mod_outputs.begin(), from.base_mod_outputs.end());
+      data_->mono_control_outputs.insert(from.mono_control_outputs.begin(),
+                                         from.mono_control_outputs.end());
+      data_->poly_control_outputs.insert(from.poly_control_outputs.begin(),
+                                         from.poly_control_outputs.end());
+      data_->tempo_control_outputs.insert(from.tempo_control_outputs.begin(),
+                                          from.tempo_control_outputs.end());
+      data_->control_processors.insert(data_->control_processors.end(),
+                                       from.control_processors.begin(),
+                                       from.control_processors.end());
+      for (SynthModule* sub_module : from.sub_modules)
+        pending.push_back(sub_module);
+    }
+  }
+
+  void SynthModule::releaseDspProcessors() {
+    if (dsp_released_)
+      return;
+    dsp_released_ = true;
+
+    // Keep every processor that computes a control / modulation value, plus
+    // anything those processors read from (an internal modulation helper such
+    // as the filter's keytrack multiplier is only reachable through inputs).
+    std::set<const Processor*> keep;
+    std::vector<const Processor*> work;
+    auto keep_if_owned = [&](const Processor* processor) {
+      if (processor == nullptr || keep.count(processor) != 0)
+        return;
+      if (processors_.count(processor) == 0 && idle_processors_.count(processor) == 0)
+        return;
+      keep.insert(processor);
+      work.push_back(processor);
+    };
+
+    for (Processor* processor : data_->control_processors)
+      keep_if_owned(processor);
+    for (auto& control : data_->controls)
+      keep_if_owned(control.second);
+    for (auto& entry : data_->mono_modulation_switches)
+      keep_if_owned(entry.second);
+    for (auto& entry : data_->poly_modulation_switches)
+      keep_if_owned(entry.second);
+    for (auto& entry : data_->mono_mod_destinations)
+      keep_if_owned(entry.second);
+    for (auto& entry : data_->poly_mod_destinations)
+      keep_if_owned(entry.second);
+    // Submodule modules are owned by this router (the FX filter's FilterModule
+    // and its Comb/Formant children). Keep the module objects and let each of
+    // them strip its own DSP.
+    for (SynthModule* sub_module : data_->sub_modules)
+      keep_if_owned(sub_module);
+
+    while (!work.empty()) {
+      const Processor* processor = work.back();
+      work.pop_back();
+      for (int i = 0; i < processor->numInputs(); ++i) {
+        const Output* source = processor->input(i)->source;
+        if (source != nullptr && source->owner != nullptr)
+          keep_if_owned(source->owner);
+      }
+    }
+
+    std::vector<Processor*> to_remove;
+    for (auto& entry : processors_) {
+      if (keep.count(entry.first) == 0)
+        to_remove.push_back(const_cast<Processor*>(entry.first));
+    }
+    // Detach every input of the processors that are about to go first:
+    // removeProcessor() consults the source owner, which may already have
+    // been deleted if the DSP graph has chains of its own.
+    for (Processor* processor : to_remove) {
+      for (int i = 0; i < processor->numInputs(); ++i)
+        processor->input(i)->source = &Processor::null_source_;
+    }
+    for (Processor* processor : to_remove) {
+      removeProcessor(processor);
+      delete processor;
+    }
+
+    to_remove.clear();
+    for (auto& entry : idle_processors_) {
+      if (keep.count(entry.first) == 0)
+        to_remove.push_back(const_cast<Processor*>(entry.first));
+    }
+    for (Processor* processor : to_remove) {
+      processor->router(nullptr);
+      idle_processors_.erase(processor);
+    }
+
+    for (SynthModule* sub_module : data_->sub_modules)
+      sub_module->releaseDspProcessors();
+  }
+
+  void SynthModule::processControlGraph(int num_samples) {
+    if (shouldUpdate())
+      updateAllProcessors();
+
+    int num_feedbacks = static_cast<int>(local_feedback_order_.size());
+    for (int i = 0; i < num_feedbacks; ++i)
+      local_feedback_order_[i]->refreshOutput(num_samples);
+
+    std::set<const Processor*> submodule_hosts;
+    for (SynthModule* sub_module : data_->sub_modules)
+      submodule_hosts.insert(sub_module);
+    std::set<const Processor*> processed_hosts;
+
+    int normal_samples = std::max(1, num_samples / getOversampleAmount());
+    for (Processor* processor : local_order_) {
+      if (submodule_hosts.count(processor) != 0) {
+        static_cast<SynthModule*>(processor)->processControlGraph(num_samples);
+        processed_hosts.insert(processor);
+        continue;
+      }
+      int processor_samples = normal_samples * processor->getOversampleAmount();
+      VITAL_ASSERT(processor->checkInputAndOutputSize(processor_samples));
+      processor->process(processor_samples);
+      VITAL_ASSERT(utils::isFinite(processor->output()->buffer, processor->isControlRate() ? 0 : processor_samples));
+    }
+
+    // A host may have been registered as a submodule without being added to
+    // this router's processing order; its control graph still has to run.
+    for (SynthModule* sub_module : data_->sub_modules) {
+      if (processed_hosts.count(sub_module) == 0)
+        sub_module->processControlGraph(num_samples);
+    }
+
+    for (int i = 0; i < num_feedbacks; ++i) {
+      if (global_feedback_order_->at(i)->enabled())
+        local_feedback_order_[i]->process(num_samples);
+    }
   }
 } // namespace vital

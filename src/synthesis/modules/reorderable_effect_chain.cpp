@@ -25,7 +25,12 @@
 #include "filter_module.h"
 #include "phaser_module.h"
 #include "reverb_module.h"
+#include "synth_parameters.h"
 #include "synth_strings.h"
+
+#include <algorithm>
+#include <cmath>
+#include <new>
 
 namespace vital {
 
@@ -76,17 +81,42 @@ namespace vital {
     for (int instance = 0; instance < constants::kMaxEffectInstances; ++instance)
       equalizer_memory_[instance] = nullptr;
 
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      effects_[slot] = nullptr;
+      carriers_[slot] = nullptr;
+      effects_on_[slot] = nullptr;
+      chain_slots_[slot] = nullptr;
+    }
+
     for (int instance = 0; instance < constants::kMaxEffectInstances; ++instance) {
       for (int i = 0; i < constants::kNumEffects; ++i) {
         int slot = instance * constants::kNumEffects + i;
-        SynthModule* effect_module = createEffectModule(i, instance);
-        VITAL_ASSERT(effect_module);
+        SynthModule* host = createEffectModule(i, instance);
+        VITAL_ASSERT(host);
+        if (host == nullptr)
+          continue;
 
-        effect_module->setInstance(instance);
-        addSubmodule(effect_module);
-        addProcessor(effect_module);
+        host->setInstance(instance);
+        // Build the control graph (and, temporarily, the DSP wiring) for one
+        // instance at a time. The heavy DSP processors are released again
+        // immediately; only the control/modulation graph is kept alive. This
+        // keeps the full host parameter layout and the modulation routes while
+        // the peak memory is one instance instead of the whole pool.
+        host->init();
+        host->releaseDspProcessors();
+        carriers_[slot] = host;
+        absorbControlData(host);
+
+        control_map controls = host->getControls();
+        std::vector<std::pair<Value*, mono_float>>& defaults = control_defaults_[slot];
+        defaults.reserve(controls.size());
+        for (auto& entry : controls) {
+          if (!Parameters::isParameter(entry.first))
+            continue;
+          defaults.emplace_back(entry.second, Parameters::getDetails(entry.first).default_value);
+        }
+
         effects_on_[slot] = createBaseControl(effectOnControl(i, instance));
-        effects_[slot] = effect_module;
       }
     }
 
@@ -95,6 +125,13 @@ namespace vital {
 
     chain_mix_ = createBaseControl("effect_chain_mix");
     chain_bypass_ = createBaseControl("effect_chain_bypass");
+  }
+
+  ReorderableEffectChain::~ReorderableEffectChain() {
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      delete carriers_[slot];
+      carriers_[slot] = nullptr;
+    }
   }
 
   SynthModule* ReorderableEffectChain::createEffectModule(int index, int instance) {
@@ -129,12 +166,145 @@ namespace vital {
     }
   }
 
+  bool ReorderableEffectChain::slotHasNonDefaultControls(int slot) const {
+    for (const auto& entry : control_defaults_[slot]) {
+      if (std::abs(entry.first->value() - entry.second) > 1.0e-4f)
+        return true;
+    }
+    return false;
+  }
+
+  void ReorderableEffectChain::notifyStatusChanged(int slot) {
+    int type = slot % constants::kNumEffects;
+    int instance = slot / constants::kNumEffects;
+    status_changes_.emplace_back(type, instance);
+  }
+
+  void ReorderableEffectChain::takeEffectStatusChanges(std::vector<std::pair<int, int>>& changes) {
+    changes.insert(changes.end(), status_changes_.begin(), status_changes_.end());
+    status_changes_.clear();
+  }
+
+  bool ReorderableEffectChain::realizeEffect(int slot) {
+    if (effects_[slot] != nullptr || carriers_[slot] == nullptr)
+      return effects_[slot] != nullptr;
+
+    const int instance = slot / constants::kNumEffects;
+    const int type = slot % constants::kNumEffects;
+
+    SynthModule* module = nullptr;
+    try {
+      module = createEffectModule(type, instance);
+    }
+    catch (...) {
+      module = nullptr;
+    }
+    if (module == nullptr)
+      return false;
+
+    module->setInstance(instance);
+    bool initialized = false;
+    try {
+      // Return the controls recorded by the control-only host instead of
+      // building a second parameter graph. The DSP plugs into the same
+      // outputs the host parameter/value objects keep alive.
+      // data_ holds the aggregated control/modulation bookkeeping of every
+      // carrier (including nested FX filter / Formant modules).
+      SynthModule::beginControlAdoption(data_);
+      module->init();
+      SynthModule::endControlAdoption();
+      initialized = true;
+    }
+    catch (...) {
+      SynthModule::endControlAdoption();
+      initialized = false;
+    }
+    if (!initialized) {
+      delete module;
+      return false;
+    }
+
+    addProcessor(module);
+    const int oversample = std::max(1, getOversampleAmount());
+    module->setSampleRate(getSampleRate() / oversample);
+    module->setOversampleAmount(oversample);
+    // The chain has already been told the current time for this block, before
+    // the instance existed. Bring the fresh module to the same timeline as
+    // the other effects (phase-locked chorus/flanger/phaser).
+    module->correctToTime(last_corrected_seconds_);
+    // A module that has been alive since engine construction would have been
+    // reset by the engine's initial allSoundsOff(); do the same for a freshly
+    // realized instance so its transient state matches a long-lived one.
+    module->hardReset();
+
+    effects_[slot] = module;
+    if (type == constants::kEq)
+      equalizer_memory_[instance] = static_cast<EqualizerModule*>(module)->getAudioMemory();
+    notifyStatusChanged(slot);
+    return true;
+  }
+
+  void ReorderableEffectChain::releaseEffect(int slot) {
+    SynthModule* module = effects_[slot];
+    if (module == nullptr)
+      return;
+
+    effects_[slot] = nullptr;
+    const int instance = slot / constants::kNumEffects;
+    const int type = slot % constants::kNumEffects;
+    if (type == constants::kEq)
+      equalizer_memory_[instance] = nullptr;
+
+    // removeProcessor() only detaches (and releases ownership of) the
+    // processor, so delete it explicitly to return its DSP buffers.
+    removeProcessor(module);
+    delete module;
+    notifyStatusChanged(slot);
+  }
+
+  void ReorderableEffectChain::setSampleRate(int sample_rate) {
+    SynthModule::setSampleRate(sample_rate);
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      if (carriers_[slot] != nullptr)
+        carriers_[slot]->ProcessorRouter::setSampleRate(sample_rate);
+    }
+  }
+
+  void ReorderableEffectChain::setOversampleAmount(int oversample) {
+    SynthModule::setOversampleAmount(oversample);
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      if (carriers_[slot] != nullptr)
+        carriers_[slot]->ProcessorRouter::setOversampleAmount(oversample);
+    }
+  }
+
   void ReorderableEffectChain::process(int num_samples) {
     const poly_float* audio_in = input(kAudio)->source->buffer;
     processWithInput(audio_in, num_samples);
   }
 
   void ReorderableEffectChain::processWithInput(const poly_float* audio_in, int num_samples) {
+    bool referenced[constants::kMaxEffectSlots] = {};
+    for (int chain_index = 0; chain_index < constants::kMaxEffectSlots; ++chain_index) {
+      int slot_id = (int)std::round(chain_slots_[chain_index]->value());
+      if (slot_id > 0 && slot_id <= constants::kMaxEffectSlots)
+        referenced[slot_id - 1] = true;
+    }
+
+    auto needed = [&](int slot) {
+      return referenced[slot] || effects_on_[slot]->value() >= 0.5f ||
+             slotHasNonDefaultControls(slot);
+    };
+
+    // Realize what this block needs and advance the control graphs of all live
+    // instances (the DSP modules only contain processors, not controls).
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      if (effects_[slot] == nullptr && needed(slot))
+        realizeEffect(slot);
+      if (effects_[slot] != nullptr)
+        carriers_[slot]->processControlGraph(num_samples);
+    }
+
     const poly_float* dry = audio_in;
     const poly_float* wet = audio_in;
 
@@ -145,14 +315,17 @@ namespace vital {
           continue;
 
         int slot = slot_id - 1;
+        SynthModule* effect = effects_[slot];
+        if (effect == nullptr)
+          continue;
         bool on = effects_on_[slot]->value();
-        bool enabled = effects_[slot]->enabled();
+        bool enabled = effect->enabled();
         if (on != enabled)
-          effects_[slot]->enable(on);
+          effect->enable(on);
 
         if (on) {
-          effects_[slot]->processWithInput(wet, num_samples);
-          wet = effects_[slot]->output(0)->buffer;
+          effect->processWithInput(wet, num_samples);
+          wet = effect->output(0)->buffer;
         }
       }
     }
@@ -171,15 +344,27 @@ namespace vital {
     }
 
     VITAL_ASSERT(utils::isFinite(output_buffer, num_samples));
+
+    // Give the DSP buffers of instances that are no longer needed back. Their
+    // controls stay in the host and keep their values for the next preset.
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      if (effects_[slot] != nullptr && !needed(slot))
+        releaseEffect(slot);
+    }
   }
 
   void ReorderableEffectChain::hardReset() {
-    for (int i = 0; i < constants::kMaxEffectSlots; ++i)
-      effects_[i]->hardReset();
+    for (int i = 0; i < constants::kMaxEffectSlots; ++i) {
+      if (effects_[i] != nullptr)
+        effects_[i]->hardReset();
+    }
   }
 
   void ReorderableEffectChain::correctToTime(double seconds) {
-    for (int i = 0; i < constants::kMaxEffectSlots; ++i)
-      effects_[i]->correctToTime(seconds);
+    last_corrected_seconds_ = seconds;
+    for (int i = 0; i < constants::kMaxEffectSlots; ++i) {
+      if (effects_[i] != nullptr)
+        effects_[i]->correctToTime(seconds);
+    }
   }
 } // namespace vital
