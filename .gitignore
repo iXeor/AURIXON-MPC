@@ -33,3 +33,14 @@ build
 Debug
 Profile
 Release
+
+# Local converted user content (not committed; use tools/serum_converter)
+mpc-plugin/AURIXON/Content/User/Presets/*
+!mpc-plugin/AURIXON/Content/User/Presets/.gitkeep
+mpc-plugin/AURIXON/Content/User/Wavetables/*
+!mpc-plugin/AURIXON/Content/User/Wavetables/.gitkeep
+tools/serum_converter/__pycache__/
+tools/serum_converter/vendor/serum2vital/__pycache__/
+converted_presets/
+converted_presets.zip
+

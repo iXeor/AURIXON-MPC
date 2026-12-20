@@ -1,0 +1,83 @@
+# AURIXON Preset Converter
+
+Local, offline converter for **Serum 1 (`.fxp`)**, **Serum 2 (`.SerumPreset`)**, **Vital (`.vital`)**
+and **Serum wavetables (`.wav`)**. It produces ready-to-copy **AURIXON user presets**,
+**full-frame `.aurixontable` wavetables**, **MPC `.xpl` preset-list entries** and a ZIP package.
+
+No presets from the conversion test packs are committed to this repository: only the converter,
+its vendored conversion engine and launcher scripts live here.
+
+## Start the GUI (MPC-style dark / cyan / violet)
+
+```powershell
+cd tools\serum_converter
+python -m pip install -r requirements.txt      # first time: zstandard, cbor2
+python gui.py
+```
+
+or double-click `run_gui.bat`.
+
+- Pick a **source folder** (recursively finds `.SerumPreset`, `.fxp`, `.vital`, and full-frame wavetable `.wav`)
+  or select individual preset files.
+- Pick an **output folder** (default `../../converted_presets`, next to the repository).
+- Press **CONVERT + PACKAGE**. Output is written to the folder and a sibling `<folder>.zip`.
+- **XPL start #** is the first MPC preset number; the shipped base plugin uses `001–015`, so `16` is the default.
+  Increase it when converting another pack if you already copied previous converted XPLs.
+
+## CLI
+
+```powershell
+python converter.py "D:\path\to\pack" --out "D:\path\to\converted_presets" --xpl-start 16
+# options: --no-xpl   --no-wavetables
+```
+
+## What gets produced
+
+```
+<out>/
+  Content/User/Presets/*.aurixon          AURIXON user presets (PRESET menu + FILE ACTIONS)
+  Content/User/Wavetables/*.aurixontable  wavetables, every source frame preserved
+  Presets/NNN-<Folder>-<Name>.xpl         MPC preset-list entries (grouped Bass/Chord/Lead/Pad/Pluck/FX)
+  INSTALL.txt
+<out>.zip                                 same tree, for copying to the MPC
+```
+
+Copy the ZIP contents over the installed plugin folder on the MPC (merge folders):
+`Presets/` into `<plugin>/Presets/`, `Content/User/...` into `<plugin>/Content/User/...`.
+Restart the MPC or re-insert the plugin. See `INSTALL.txt` inside the package for details.
+
+## Metadata rules
+
+- The converter **keeps the original preset metadata unchanged**: preset name, author, comments,
+  style/macros, LFO labels and wavetable names are passed through from the source. Nothing is
+  renamed, stripped or credited with an extra suffix by this tool.
+- File names follow the source preset names; only illegal path characters are replaced.
+- The Serum-to-Vital engine fills in Serum metadata (author from `presetAuthor`, preset name and
+  comments) when reading Serum presets. Vital inputs keep their own fields.
+- Source WAV wavetables carry no author metadata, so the generated `.aurixontable` leaves `author` empty
+  instead of inventing or rewriting one. Every source frame is written as a keyframe (no frame thinning,
+  up to 256 frames, 2048 float32 samples per frame).
+- MPC XPL files are only an alternate way to load the same `.aurixon` state from the MPC preset
+  list; they use the original preset name inside and a category folder (Bass/Chord/Lead/Pad/Pluck/FX)
+  only for the file grouping.
+
+## Requirements
+
+- Python 3.10+ with Tkinter (bundled with the Windows Python installer).
+- `pip install -r requirements.txt` (zstandard, cbor2) for Serum 2 decoding.
+- For **MPC `.xpl` generation**: a native AURIXON build (`build/native/aurixon.dll`) and the
+  MPC Plugin Builder SDK (`tools/presets.py`, `.sdk-tools/host_sim.exe`). The tool finds the SDK at
+  `../../mpc-plugin-builder-sdk` (relative to the repo), `MPC_PLUGIN_BUILDER_SDK`, or `D:\MPC Porting\mpc-plugin-builder-sdk`.
+  If either is missing, the preset/wavetable output is still produced and XPL generation is skipped with a log message.
+- `--no-xpl` forces Content-only output.
+
+## Notes and fidelity
+
+- Serum 2 LFOs 9–10 have no Vital counterpart and are dropped; some effects are approximated
+  (Hyper/Dimension → Chorus/Flanger, compressor/reverb mapping, some distortion modes). Missing Serum
+  factory noise samples fall back to white noise.
+- The conversion engine is the open-source [serum-to-vital](https://github.com/iamkhalid2/serum-to-vital)
+  project, vendored under `vendor/serum2vital` (GPL-3.0; see `vendor/LICENSE-serif-to-vital.txt` and
+  `vendor/NOTICE-serum-to-vital.md`). This tool does not require a Serum installation.
+- Converted presets are ordinary `.aurixon` files: edit, save-as and delete them from the plugin as usual.
+- MPC XPL entries embed the loaded preset engine state so they work from the MPC built-in preset list.
