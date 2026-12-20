@@ -504,6 +504,9 @@ public:
 
     void parameterChanged(int index, float plainValue) override
     {
+        // Any real UI/automation change enables lightweight idle graph drawing.
+        if (!syncing_.load(std::memory_order_acquire))
+            uiTouched_.store(true, std::memory_order_relaxed);
         if (!syncing_.load(std::memory_order_acquire) && index != presetActionParam_)
             pendingPresetAction_.store(0, std::memory_order_relaxed);
         if (!syncing_.load(std::memory_order_acquire) &&
@@ -834,6 +837,15 @@ public:
                 engineIdle_ = true;
             }
             copySilence(context);
+            // Draw the LFO / wavetable / filter Plotters even while the synth
+            // DSP is bypassed, once the user has interacted (opened the editor,
+            // moved a control, loaded a factory preset).  No DSP is run here;
+            // only the 30 Hz graph math runs.  A pure host state restore leaves
+            // uiTouched_ false so its saved parameter values stay intact.
+            if (uiTouched_.load(std::memory_order_relaxed)) {
+                graphTime_ += context.numFrames / sr;
+                updateGraphParameters();
+            }
             if (refreshRemaining_ > 0.0)
                 refreshRemaining_ = std::max(0.0, refreshRemaining_ - context.numFrames / sr);
             idleSeconds_ = kIdleTailSeconds;
@@ -2490,6 +2502,7 @@ private:
         // their plots refresh on the next UI interaction (parameter change).
         refreshRemaining_ = restoredFromState ? 0.0 : 3.0;
         nextGraphUpdate_ = graphTime_;
+        uiTouched_.store(!restoredFromState, std::memory_order_relaxed);
         factoryRawPending_.store(false, std::memory_order_relaxed);
         appliedSerial_.store(requestedSerial_.load(std::memory_order_acquire), std::memory_order_release);
         retireSynth(old);
@@ -2844,6 +2857,7 @@ private:
     std::atomic<int> factoryRawIndex_ {-1};
     std::atomic<uint64_t> parameterEpoch_ {0};
     std::atomic<bool> refreshRequested_ {false};
+    std::atomic<bool> uiTouched_ {false};
     std::atomic<int> pendingPresetAction_ {0};
     std::atomic<int64_t> pendingPresetDueMs_ {0};
     std::atomic<int64_t> lastStateLoadMs_ {0};

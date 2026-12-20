@@ -38,7 +38,7 @@ WARM = "#ff9a8f"
 FONT = "Roboto, Arial, sans-serif"
 MONO = "Consolas, 'Courier New', monospace"
 
-FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "LEGACY", "MPE"]
+FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "MPE"]
 HEADER_RANGE = {0: "01-10", 1: "01-12", 2: "01-16", 3: "01-13", 4: "01", 5: "01-08"}
 FACTORY_PRESETS = [
     "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
@@ -1429,7 +1429,7 @@ def legacy_files_bg():
 # ---------------------------------------------------------------------------
 def mpe_bg():
     parts = start_svg()
-    header_svg(parts, {"fn": 5, "panel_index": 0})
+    header_svg(parts, {"fn": 4, "panel_index": 0})
     # MPE ZONE
     parts.append(rect(16, 68, 452, 288, PANEL_DARK, EDGE, 1, 0))
     parts.append(txt(34, 96, "MPE ZONE", 17, TEXT, 700, spacing=1.4))
@@ -2131,7 +2131,7 @@ def advance_home_controls(handle, idx, count, gate):
 
 def mpe_bg():
     parts = start_svg()
-    header_svg(parts, {"fn": 5, "panel_index": 0})
+    header_svg(parts, {"fn": 4, "panel_index": 0})
     parts.append(rect(16, 68, 452, 288, PANEL_DARK, EDGE, 1, 0))
     parts.append(txt(34, 96, "MPE ZONE", 17, TEXT, 700, spacing=1.4))
     parts.append(txt(450, 94, "ZONE \u00b7 EXPRESSION", 8.5, MUTED, 600, "end", 1.1))

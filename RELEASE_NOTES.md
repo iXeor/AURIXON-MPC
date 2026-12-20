@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.8  
+**Version:** 1.4.9  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.8-mpc.zip` · 112090485 bytes (≈ 107 MiB)  
-**SHA-256:** `084DCFFB86D1250B7EDDE5C5CD2CCCCEA7BC22EACC6974284AF5761D018A855B`
+**Package:** `aurixon-1.4.9-mpc.zip` · 112009877 bytes (≈ 107 MiB)  
+**SHA-256:** `609CD220858047EBE58110F387811F9EB6DE9D2CFDFE18DDFA2917D4CD428A98`
+
+> **v1.4.9 (2026-12-20):** Removed the LEGACY page entirely (tab, card page, file-action page) — 5 tabs now: VOICE / EFFECTS / MATRIX / ADVANCE / MPE. Presets remain loadable via MPC's own preset browser / native PRESET menu. Visualisation fix reworked: idle bypass now still runs the lightweight 30 Hz Plotter math after any user interaction (opening Wavetable/LFO editor or touching a control), and factory preset loads start in that state automatically; pure host state restores leave saved values untouched (host_sim test 28 passed / 0 failures). No full DSP runs while idle. Built-in preset factory_preset / LEGACY card params remain in the engine for compatibility but have no UI page.
 
 > **v1.4.8 (2026-12-20):** Visualization refresh fix refined: factory-preset loads keep the graph/Plotter refresh window alive for 3 s after the swap (home wavetable, LFO shape, Wavetable Editor 2D / 3D filmstrip slices / SAMPLE, filter graphs populate even while idle). Host state restores keep restored visualization values intact (host_sim state round-trip passes 28/0); opening an editor or touching any control triggers a fresh 3 s graph refresh. Test: 28 passed / 1 warning / 0 failures.
 

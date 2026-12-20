@@ -2150,10 +2150,8 @@ def build():
         {"fn": 2, "name": "MATRIX", "title": "MATRIX", "handle": None,
          "panels": [{"kind": "matrix", "fn": 2, "sub": 0, "title": "MODULATION MATRIX"}]},
         {"fn": 3, "name": "ADVANCE", "title": "ADVANCE", "handle": "ui_advance_panel", "panels": advance_panels},
-        {"fn": 4, "name": "LEGACY", "title": "LEGACY", "handle": None,
-         "panels": [{"kind": "library", "fn": 4, "sub": 0, "title": "LEGACY / PRESET LIBRARY"}]},
-        {"fn": 5, "name": "MPE", "title": "MPE", "handle": None,
-         "panels": [{"kind": "mpe", "fn": 5, "sub": 0, "title": "MPE / EXPRESSION"}]},
+        {"fn": 4, "name": "MPE", "title": "MPE", "handle": None,
+         "panels": [{"kind": "mpe", "fn": 4, "sub": 0, "title": "MPE / EXPRESSION"}]},
     ]
     qlink_maps = {
         0: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_transpose",
@@ -2168,8 +2166,7 @@ def build():
             "filter_2_cutoff", "filter_2_resonance", "filter_2_drive", "filter_2_on",
             "voice_amplitude", "volume", "effect_chain_mix", "effect_chain_bypass",
             "pitch_bend_range"],
-        4: ["factory_preset"],
-        5: ["mpe_on", "mpe_zone", "mpe_channels", "mpe_bend_range",
+        4: ["mpe_on", "mpe_zone", "mpe_channels", "mpe_bend_range",
             "mpe_press_on", "mpe_slide_on", "mpe_lock", "mpe_perf_lock"],
     }
     matrix_p["qlink_map"] = [p for p in qlink_maps[2][:16]]
