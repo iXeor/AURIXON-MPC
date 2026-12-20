@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -25,7 +26,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
+from xml.sax.saxutils import escape, quoteattr
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -232,14 +235,79 @@ Notes
 """
 
 
+def _fxb_wrap(chunk: bytes, uid: int, vst_version: int, num_programs: int) -> bytes:
+    total = 160 + len(chunk)
+    head = struct.pack(">4sI4sIIII", b"CcnK", total - 8, b"FBCh", 1, uid & 0xFFFFFFFF,
+                       vst_version & 0xFFFFFFFF, num_programs & 0xFFFFFFFF)
+    head += b"\0" * 128 + struct.pack(">I", len(chunk))
+    return head + chunk
+
+
+def _xpl_text(meta: dict, preset_name: str, state: bytes) -> str:
+    manifest = meta["manifest"]
+    attrs = [("name", manifest["name"]), ("format", "VST"), ("category", manifest.get("category", "")),
+             ("manufacturer", manifest["manufacturer"]), ("version", manifest.get("version", "")),
+             ("file", "VST:" + manifest["name"]), ("uid", "%x" % meta["uid"]),
+             ("isInstrument", 1 if str(manifest.get("kind", "")).lower() != "effect" else 0),
+             ("fileTime", 0), ("infoUpdateTime", 0),
+             ("numInputs", manifest.get("numInputs", 0)),
+             ("numOutputs", manifest.get("numOutputs", 2)), ("isShell", 0),
+             ("sdkPresets", "1"), ("sdkFingerprint", meta["fingerprint"])]
+    plugin = "<PLUGIN " + " ".join("%s=%s" % (k, quoteattr(str(v))) for k, v in attrs) + "/>"
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n\n<pluginstate>\n  <version file="1" date="%s"/>\n  %s\n'
+            '  <preset>%s</preset>\n  <state64>%s</state64>\n</pluginstate>\n'
+            % (time.strftime("%Y-%m-%d-%H-%M"), plugin, escape(preset_name),
+               base64.b64encode(state).decode("ascii")))
+
+
+def _generate_xpls_pure(out_dir: Path, preset_names: list[str], xpl_start: int, log) -> tuple[int, str | None]:
+    """Standalone XPL generation (no SDK / host_sim / native build required).
+
+    The parameter block carries AURIXON's default parameter values (the plugin
+    syncs its controls from the loaded engine state) and the extra state is the
+    original .aurixon JSON, which the plugin's raw-state loader accepts.
+    """
+    meta_path = VENDOR / "plugin_meta.json"
+    if not meta_path.is_file():
+        return 0, "plugin_meta.json missing - skipped XPL generation"
+    meta = json.load(open(meta_path, encoding="utf-8"))
+    params = meta["params"]
+    choices = sorted(p.stem for p in (out_dir / "Content" / "User" / "Presets").glob("*.aurixon"))
+    fi = next((i for i, (pid, _) in enumerate(params) if pid == "factory_preset"), -1)
+    xpl_dir = out_dir / "Presets"
+    xpl_dir.mkdir(parents=True, exist_ok=True)
+    made = 0
+    for i, name in enumerate(preset_names):
+        pfile = out_dir / "Content" / "User" / "Presets" / (_safe_filename(name) + ".aurixon")
+        if not pfile.is_file():
+            continue
+        extra = pfile.read_bytes()
+        values = [float(v) for _, v in params]
+        if fi >= 0:
+            # Match the sorted user-preset index after the 15 factory presets when possible.
+            stem = _safe_filename(name)
+            values[fi] = float(meta.get("factory_count", 15) + (choices.index(stem) if stem in choices else i))
+        buf = bytearray(b"MPCP" + struct.pack("<II", 2, len(params)))
+        for (pid, _), val in zip(params, values):
+            b = pid.encode("utf-8")[:255]
+            buf += bytes([len(b)]) + b + struct.pack("<ff", val, -1.0)  # normalised -1 -> plain wins
+        buf += struct.pack("<I", len(extra)) + extra
+        state = _fxb_wrap(bytes(buf), int(meta["uid"]), int(meta["vst_version"]), int(meta["num_programs"]))
+        cat, title = _category(name)
+        folder = FOLDER.get(cat, "Presets")
+        (xpl_dir / ("%03d-%s-%s.xpl" % (xpl_start + i, folder, _safe_filename(title)))).write_text(
+            _xpl_text(meta, title, state), encoding="utf-8", newline="\n")
+        made += 1
+    return made, None
+
+
 def _generate_xpls(out_dir: Path, preset_names: list[str], xpl_start: int, log) -> tuple[int, str | None]:
     sdk = find_sdk()
-    if sdk is None:
-        return 0, "MPC Plugin Builder SDK not found - skipped XPL generation"
     host = _host_sim(sdk)
     native = _native(sdk)
-    if host is None or native is None:
-        return 0, "host_sim / native plugin not built - skipped XPL generation"
+    if sdk is None or host is None or native is None:
+        log("SDK / native build not available - using standalone XPL generation (no SDK required)")
+        return _generate_xpls_pure(out_dir, preset_names, xpl_start, log)
     sys.path.insert(0, str(sdk / "tools"))
     try:
         import presets as sdk_presets

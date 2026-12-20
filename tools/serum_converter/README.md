@@ -65,10 +65,14 @@ Restart the MPC or re-insert the plugin. See `INSTALL.txt` inside the package fo
 
 - Python 3.10+ with Tkinter (bundled with the Windows Python installer).
 - `pip install -r requirements.txt` (zstandard, cbor2) for Serum 2 decoding.
-- For **MPC `.xpl` generation**: a native AURIXON build (`build/native/aurixon.dll`) and the
-  MPC Plugin Builder SDK (`tools/presets.py`, `.sdk-tools/host_sim.exe`). The tool finds the SDK at
-  `../../mpc-plugin-builder-sdk` (relative to the repo), `MPC_PLUGIN_BUILDER_SDK`, or `D:\MPC Porting\mpc-plugin-builder-sdk`.
-  If either is missing, the preset/wavetable output is still produced and XPL generation is skipped with a log message.
+- For **MPC `.xpl` generation** the tool has two paths:
+  - *With SDK + native build present* (`build/native/aurixon.dll`, `tools/presets.py`, `.sdk-tools/host_sim.exe`;
+    looked up under `../../mpc-plugin-builder-sdk`, `MPC_PLUGIN_BUILDER_SDK`, or `D:\MPC Porting\mpc-plugin-builder-sdk`):
+    XPLs embed the full engine state returned by the real plugin, exactly like the factory presets.
+  - *Standalone (Windows / macOS / Linux releases, no SDK required)*: XPLs are generated with a bundled
+    default parameter block and the original `.aurixon` JSON as extra state; AURIXON's raw-state loader
+    loads that and the plugin syncs its controls. `vendor/plugin_meta.json` bundles the fingerprint and
+    parameter defaults; `update_plugin_meta.py` refreshes it after a version/parameter change.
 - `--no-xpl` forces Content-only output.
 
 ## Notes and fidelity
@@ -81,3 +85,19 @@ Restart the MPC or re-insert the plugin. See `INSTALL.txt` inside the package fo
   `vendor/NOTICE-serum-to-vital.md`). This tool does not require a Serum installation.
 - Converted presets are ordinary `.aurixon` files: edit, save-as and delete them from the plugin as usual.
 - MPC XPL entries embed the loaded preset engine state so they work from the MPC built-in preset list.
+
+
+## CI / release artifacts (Windows, macOS, Linux)
+
+GitHub Actions (`.github/workflows/mpc-plugin.yml`) packages this tool on a 3-OS matrix and
+publishes the archives together with the MPC plugin on the GitHub Release page:
+
+- `AURIXON-Preset-Converter-<version>-windows.zip`
+- `AURIXON-Preset-Converter-<version>-macos.tar.gz`
+- `AURIXON-Preset-Converter-<version>-linux.tar.gz`
+- matching `.sha256` files, plus `aurixon-<version>-mpc.zip` (plugin)
+
+Each archive contains `run_gui.bat` / `run_gui.sh`, `run_cli.bat` / `run_cli.sh`, the converter,
+vendored engine, README and `QUICKSTART.txt`. On Linux install Tk if needed
+(`sudo apt install python3-tk`). Every change bumps `plugin.json` (`python tools/bump_version.py`);
+release tags are `mpc-v<version>` and must match it. See `docs/RELEASING.md`.

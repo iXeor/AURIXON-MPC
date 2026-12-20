@@ -1,4 +1,4 @@
-name: MPC plugin
+name: MPC plugin + preset converter
 
 on:
   push:
@@ -20,13 +20,36 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       MPC_PLUGIN_BUILDER_SDK: ${{ github.workspace }}/mpc-plugin-builder-sdk
     steps:
       - name: Check out AURIXON
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Read version and enforce version bump
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(python3 -c "import json; print(json.load(open('mpc-plugin/AURIXON/plugin.json'))['version'])")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "AURIXON plugin version: $VERSION"
+
+          TAG_ARGS=()
+          BASE_ARGS=()
+          if [[ "$GITHUB_REF" == refs/tags/mpc-v* || "$GITHUB_EVENT_NAME" == "release" ]]; then
+            TAG_ARGS=(--tag "${GITHUB_REF_NAME}")
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            BASE_ARGS=(--base "${{ github.event.pull_request.base.sha }}")
+          elif [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" != refs/tags/* ]]; then
+            BASE_ARGS=(--base "${{ github.event.before }}")
+          fi
+          python3 tools/check_version.py "${TAG_ARGS[@]}" "${BASE_ARGS[@]}"
 
       - name: Check out MPC Plugin Builder SDK
         uses: actions/checkout@v4
@@ -57,9 +80,107 @@ jobs:
           compression-level: 0
           retention-days: 30
 
+  converter:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            archive: zip
+          - os: macos-latest
+            platform: macos
+            archive: tar.gz
+          - os: ubuntu-latest
+            platform: linux
+            archive: tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out AURIXON
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install converter prerequisites
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r tools/serum_converter/requirements.txt
+
+      - name: Smoke-test converter
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/serum_converter/update_plugin_meta.py
+          cd tools/serum_converter
+          python -m py_compile converter.py gui.py
+          python converter.py --help > /dev/null
+          echo "converter CLI and GUI source compile on ${{ matrix.platform }}"
+
+      - name: Package converter for ${{ matrix.platform }}
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ needs.build.outputs.version }}"
+          PLATFORM="${{ matrix.platform }}"
+          NAME="AURIXON-Preset-Converter-${VERSION}-${PLATFORM}"
+          STAGE="dist/${NAME}"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -R tools/serum_converter/. "$STAGE/"
+          find "$STAGE" -type d -name '__pycache__' -prune -exec rm -rf {} +
+          find "$STAGE" -type f -name '*.pyc' -delete
+          chmod +x "$STAGE/run_gui.sh" "$STAGE/run_cli.sh"
+          cat > "$STAGE/QUICKSTART.txt" <<EOF
+          AURIXON Preset Converter ${VERSION} - ${PLATFORM}
+
+          Windows: double-click run_gui.bat (or run: python gui.py)
+          macOS/Linux: run ./run_gui.sh (or: python3 gui.py)
+          CLI: python converter.py "<source folder>" --out "<output folder>" --xpl-start 16
+
+          First run: python -m pip install -r requirements.txt
+          Linux GUI may need Tk: sudo apt install python3-tk
+          MPC XPL generation needs a native AURIXON build + the MPC Plugin Builder SDK.
+          See README.md for details.
+          EOF
+          if [ "$PLATFORM" = "windows" ]; then
+            ARCHIVE="dist/${NAME}.zip"
+            (cd dist && python -m zipfile -c "${NAME}.zip" "${NAME}")
+          else
+            ARCHIVE="dist/${NAME}.tar.gz"
+            tar -czf "$ARCHIVE" -C dist "$NAME"
+          fi
+          python - "$ARCHIVE" <<'PY'
+          import hashlib, pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          h = hashlib.sha256(p.read_bytes()).hexdigest()
+          p.with_name(p.name + ".sha256").write_text("%s  %s\n" % (h, p.name), encoding="utf-8")
+          print("artifact:", p, h)
+          PY
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload converter package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurixon-converter-${{ matrix.platform }}-${{ github.sha }}
+          path: |
+            dist/AURIXON-Preset-Converter-*.zip
+            dist/AURIXON-Preset-Converter-*.tar.gz
+            dist/AURIXON-Preset-Converter-*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
   release:
     if: startsWith(github.ref, 'refs/tags/mpc-v') || github.event_name == 'release'
-    needs: build
+    needs: [build, converter]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -70,16 +191,29 @@ jobs:
           name: aurixon-mpc-${{ github.sha }}
           path: dist
 
+      - name: Download converter packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: aurixon-converter-*
+          path: dist
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh dist
+
       - name: Create or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+          PLUGIN_VERSION: ${{ needs.build.outputs.version }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/*.zip \
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/*.zip dist/*.tar.gz dist/*.sha256 \
               --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            gh release create "$RELEASE_TAG" dist/*.zip dist/*.tar.gz dist/*.sha256 \
               --repo "$GITHUB_REPOSITORY" \
-              --title "AURIXON MPC $GITHUB_REF_NAME" \
+              --title "AURIXON MPC $PLUGIN_VERSION — $RELEASE_TAG" \
               --generate-notes --verify-tag
           fi

@@ -1,9 +1,15 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.0.0 — First Release  
-**Date:** 2026-12-19  
-**Package:** `aurixon-1.0.0-mpc.zip` · 112,210,967 bytes (≈ 107 MiB)  
-**SHA-256:** `1820EDF18BFE551B47658CFCE291AA38105ADD4AA7227DD48120C7004EF5E9A0`
+**Version:** 1.0.1  
+**Date:** 2026-12-20  
+**Package:** `aurixon-1.0.1-mpc.zip` · 112,211,386 bytes (≈ 107 MiB)  
+**SHA-256:** `89E954259B9E30655354B5AE51019645E4E597AF5CD4A4104B9BEDD924F01146`
+
+> **v1.0.1 (2026-12-20):** the repository ships only the 15 factory presets. Converted Serum/Vital presets and wavetables are produced locally by `tools/serum_converter` (CLI + GUI) and packaged as ready-to-copy ZIPs; CI/CD now also packages the converter for Windows, macOS and Linux and publishes all artifacts together on the Release page. The plugin version is bumped on every change (`tools/bump_version.py`); release tags are `mpc-v<version>`.
+>
+> **v1.0.1 (2026-12-20):** リポジトリには 15 個の工場プリセットのみを同梱します。Serum/Vital プリセットとウェーブテーブルの変換は `tools/serum_converter`（CLI + GUI）でローカル実行し、コピー可能な ZIP にまとめます。CI/CD は Windows / macOS / Linux 用のコンバーターもパッケージし、プラグインと一緒に Release へ公開します。変更時は必ずプラグインバージョンを上げます（`tools/bump_version.py`）。リリースタグは `mpc-v<version>` です。
+>
+> **v1.0.1 (2026-12-20):** 仓库只保留 15 个工厂预置；Serum/Vital 预置与波表由 `tools/serum_converter`（CLI + GUI）在本地转换并打包成可直接拷贝的 ZIP。CI/CD 同时为 Windows / macOS / Linux 打包转换器，并与插件一起发布到 Release。每次修改都递增插件版本号（`tools/bump_version.py`），发布标签为 `mpc-v<version>`。
 
 ---
 
@@ -146,9 +152,9 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.0.0-mpc.zip` | 112,210,967 bytes | `1820EDF18BFE551B47658CFCE291AA38105ADD4AA7227DD48120C7004EF5E9A0` |
+| `dist/aurixon-1.0.1-mpc.zip` | 112,211,386 bytes | `89E954259B9E30655354B5AE51019645E4E597AF5CD4A4104B9BEDD924F01146` |
 
-**Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 rebuilt `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes.
+**Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 
 **License / ライセンス / 许可证:** GPL-3.0-only. AURIXON original by Futaba and HIGH28; MPC port by 39milli.
 
