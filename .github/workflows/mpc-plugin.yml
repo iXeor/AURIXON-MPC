@@ -170,11 +170,11 @@ jobs:
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
           if [ "$PLATFORM" = "macos" ]; then
-            cp -R "../../build/pyinstaller/gui/AURIXON-Preset-Converter.app" "$STAGE/"
+            cp -R "build/pyinstaller/gui/AURIXON-Preset-Converter.app" "$STAGE/"
             BIN="$STAGE/AURIXON-Preset-Converter.app/Contents/MacOS/AURIXON-Preset-Converter"
             chmod +x "$BIN"
           else
-            cp "../../build/pyinstaller/gui/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )" "$STAGE/"
+            cp "build/pyinstaller/gui/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )" "$STAGE/"
             if [ "$PLATFORM" = "linux" ]; then chmod +x "$STAGE/AURIXON-Preset-Converter"; fi
             BIN="$STAGE/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )"
           fi

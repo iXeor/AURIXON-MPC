@@ -1810,7 +1810,7 @@ def apply(g):
         "voice_home_bg": voice_home_bg, "voice_home_controls": voice_home_controls,
         "effects_home_bg": effects_home_bg, "effects_home_controls": effects_home_controls,
         "advance_home_bg": advance_home_bg, "advance_home_controls": advance_home_controls,
-        "library_bg": library_bg, "library_controls": library_controls,
+        "library_bg": legacy_files_bg, "library_controls": library_controls,
         "wt_editor_bg": wt_editor_bg, "wt_editor_controls": wt_editor_controls,
         "lfo_editor_bg": lfo_editor_bg, "lfo_editor_controls": lfo_editor_controls,
         "files_bg": files_bg, "files_controls": files_controls,
@@ -2210,27 +2210,12 @@ def mpe_controls(gate=None):
 
 
 def library_controls(gate=None):
-    v0 = idx_gate(0, 2, LEGACY_VIEW_SEL)
-    v1 = idx_gate(1, 2, LEGACY_VIEW_SEL)
-    controls = [ie("skin-background", "bg-4-0.png", (0, 0, 1280, 628), gate=v0)]
+    """LEGACY opens directly in the file-based preset browser (stale card grid removed)."""
+    controls = [ie("skin-background", "bg-4-0-files.png", (0, 0, 1280, 628))]
     controls.extend(header_controls(None))
-    for i in range(7):
-        controls.append(btn("legacy cat %d" % i, 608 + i * 92, 68, 88, 44, LEGACY_CAT_SEL, i, 7,
-                            "cattab-%d-on.png" % i, "cattab-%d-off.png" % i, gate=[v0]))
-    for i in range(15):
-        col, row = i % 5, i // 5
-        x, y = CARD_X0 + col * CARD_DX, CARD_Y0 + row * CARD_DY
-        for state in (0, CATEGORY_OF[i]):
-            g = [idx_gate(state, 7, LEGACY_CAT_SEL), v0]
-            controls.append(ie("legacy-card-img-%d-%d" % (i, state), "card-%d.png" % i, (x, y, CARD_W, CARD_H), gate=g))
-            controls.append(btn("legacy-card-%d-%d" % (i, state), x, y, CARD_W, CARD_H, ph("factory_preset"), i, 15,
-                                "cardsel.png", "hit.png", g))
-    controls.append(hit(1128, 116, 120, 48, LEGACY_VIEW_SEL, 1, 2, [v0], "legacy file actions"))
-    controls.append(ie("legacy-files-bg", "bg-4-0-files.png", (0, 0, 1280, 628), gate=v1))
-    controls.append(hit(16, 60, 150, 48, LEGACY_VIEW_SEL, 0, 2, v1, "back to library"))
     for c, (pid, label) in enumerate([("factory_preset", "Preset File"), ("ui_preset_action", "File Action"),
                                       ("ui_preset_page", "File Page")]):
-        controls.append(G["slot_entry"](pid, label, 44 + c * 126, 184, 88, 94, family="d_ctl_menu", gate=v1))
+        controls.append(G["slot_entry"](pid, label, 44 + c * 126, 184, 88, 94, family="d_ctl_menu"))
     return controls
 
 
