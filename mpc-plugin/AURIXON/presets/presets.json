@@ -137,48 +137,152 @@
     },
     {
       "folder": "Bass",
-      "name": "Bouncing The Mid",
+      "name": "Black Crystal",
       "number": 17,
+      "values": {
+        "factory_preset": "User: BASS - Black Crystal"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Blaster Alpha",
+      "number": 18,
+      "values": {
+        "factory_preset": "User: BASS - Blaster Alpha"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Blaster Beta",
+      "number": 19,
+      "values": {
+        "factory_preset": "User: BASS - Blaster Beta"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Bouncing The Mid",
+      "number": 20,
       "values": {
         "factory_preset": "User: BASS - Bouncing The Mid"
       }
     },
     {
       "folder": "Bass",
+      "name": "Buzz Alarm",
+      "number": 21,
+      "values": {
+        "factory_preset": "User: BASS - Buzz Alarm"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Chess",
-      "number": 18,
+      "number": 22,
       "values": {
         "factory_preset": "User: BASS - Chess"
       }
     },
     {
       "folder": "Bass",
+      "name": "Computer Baby",
+      "number": 23,
+      "values": {
+        "factory_preset": "User: BASS - Computer Baby"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Digital CPU",
+      "number": 24,
+      "values": {
+        "factory_preset": "User: BASS - Digital CPU"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Digital Phase",
+      "number": 25,
+      "values": {
+        "factory_preset": "User: BASS - Digital Phase"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Digital Select",
+      "number": 26,
+      "values": {
+        "factory_preset": "User: BASS - Digital Select"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Digital Wave",
+      "number": 27,
+      "values": {
+        "factory_preset": "User: BASS - Digital Wave"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Dirty Square",
-      "number": 19,
+      "number": 28,
       "values": {
         "factory_preset": "User: BASS - Dirty Square"
       }
     },
     {
       "folder": "Bass",
+      "name": "Dish",
+      "number": 29,
+      "values": {
+        "factory_preset": "User: BASS - Dish"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Distortion Pluck",
-      "number": 20,
+      "number": 30,
       "values": {
         "factory_preset": "User: BASS - Distortion Pluck"
       }
     },
     {
       "folder": "Bass",
+      "name": "Evil Laugh",
+      "number": 31,
+      "values": {
+        "factory_preset": "User: BASS - Evil Laugh"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "First Bite",
+      "number": 32,
+      "values": {
+        "factory_preset": "User: BASS - First Bite"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "FUUU I LUV THIS",
-      "number": 21,
+      "number": 33,
       "values": {
         "factory_preset": "User: BASS - FUUU I LUV THIS"
       }
     },
     {
       "folder": "Bass",
+      "name": "Good AI",
+      "number": 34,
+      "values": {
+        "factory_preset": "User: BASS - Good AI"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Heavy Thick Layer",
-      "number": 22,
+      "number": 35,
       "values": {
         "factory_preset": "User: BASS - Heavy Thick Layer"
       }
@@ -186,47 +290,231 @@
     {
       "folder": "Bass",
       "name": "Hoping Reese",
-      "number": 23,
+      "number": 36,
       "values": {
         "factory_preset": "User: BASS - Hoping Reese"
       }
     },
     {
       "folder": "Bass",
+      "name": "How Do u Scream",
+      "number": 37,
+      "values": {
+        "factory_preset": "User: BASS - How Do u Scream"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Individual",
-      "number": 24,
+      "number": 38,
       "values": {
         "factory_preset": "User: BASS - Individual"
       }
     },
     {
       "folder": "Bass",
+      "name": "Keter",
+      "number": 39,
+      "values": {
+        "factory_preset": "User: BASS - Keter"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Machine Build",
+      "number": 40,
+      "values": {
+        "factory_preset": "User: BASS - Machine Build"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Machine Deploy",
+      "number": 41,
+      "values": {
+        "factory_preset": "User: BASS - Machine Deploy"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Monster Bark",
+      "number": 42,
+      "values": {
+        "factory_preset": "User: BASS - Monster Bark"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Monster Howl",
+      "number": 43,
+      "values": {
+        "factory_preset": "User: BASS - Monster Howl"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Multi Blade",
+      "number": 44,
+      "values": {
+        "factory_preset": "User: BASS - Multi Blade"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Razor Alpha",
+      "number": 45,
+      "values": {
+        "factory_preset": "User: BASS - Razor Alpha"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Razor Beta",
+      "number": 46,
+      "values": {
+        "factory_preset": "User: BASS - Razor Beta"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Remade From Brooks",
-      "number": 25,
+      "number": 47,
       "values": {
         "factory_preset": "User: BASS - Remade From Brooks"
       }
     },
     {
       "folder": "Bass",
+      "name": "Scary Space",
+      "number": 48,
+      "values": {
+        "factory_preset": "User: BASS - Scary Space"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Squeal Beam",
+      "number": 49,
+      "values": {
+        "factory_preset": "User: BASS - Squeal Beam"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Squeal Chrome",
+      "number": 50,
+      "values": {
+        "factory_preset": "User: BASS - Squeal Chrome"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Squeal Shot",
+      "number": 51,
+      "values": {
+        "factory_preset": "User: BASS - Squeal Shot"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Squeal System",
+      "number": 52,
+      "values": {
+        "factory_preset": "User: BASS - Squeal System"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Sub Basic",
-      "number": 26,
+      "number": 53,
       "values": {
         "factory_preset": "User: BASS - Sub Basic"
       }
     },
     {
       "folder": "Bass",
+      "name": "Subtle CPU",
+      "number": 54,
+      "values": {
+        "factory_preset": "User: BASS - Subtle CPU"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Titanium Clank",
+      "number": 55,
+      "values": {
+        "factory_preset": "User: BASS - Titanium Clank"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Titanium Grind",
+      "number": 56,
+      "values": {
+        "factory_preset": "User: BASS - Titanium Grind"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Titanium Ring",
+      "number": 57,
+      "values": {
+        "factory_preset": "User: BASS - Titanium Ring"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Titanium Rustle",
+      "number": 58,
+      "values": {
+        "factory_preset": "User: BASS - Titanium Rustle"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Water Stab",
+      "number": 59,
+      "values": {
+        "factory_preset": "User: BASS - Water Stab"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "XXX Stab",
+      "number": 60,
+      "values": {
+        "factory_preset": "User: BASS - XXX Stab"
+      }
+    },
+    {
+      "folder": "Bass",
       "name": "Yoi Yoi",
-      "number": 27,
+      "number": 61,
       "values": {
         "factory_preset": "User: BASS - Yoi Yoi"
       }
     },
     {
+      "folder": "Bass",
+      "name": "Zeno Domain 808",
+      "number": 62,
+      "values": {
+        "factory_preset": "User: BASS - Zeno Domain 808"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Zeno Error 808",
+      "number": 63,
+      "values": {
+        "factory_preset": "User: BASS - Zeno Error 808"
+      }
+    },
+    {
       "folder": "Chord",
       "name": "Cleaning",
-      "number": 28,
+      "number": 64,
       "values": {
         "factory_preset": "User: CHORD - Cleaning"
       }
@@ -234,7 +522,7 @@
     {
       "folder": "Chord",
       "name": "Down For Bass",
-      "number": 29,
+      "number": 65,
       "values": {
         "factory_preset": "User: CHORD - Down For Bass"
       }
@@ -242,7 +530,7 @@
     {
       "folder": "Chord",
       "name": "GATE PLUCK",
-      "number": 30,
+      "number": 66,
       "values": {
         "factory_preset": "User: CHORD - GATE PLUCK"
       }
@@ -250,7 +538,7 @@
     {
       "folder": "Chord",
       "name": "Lush",
-      "number": 31,
+      "number": 67,
       "values": {
         "factory_preset": "User: CHORD - Lush"
       }
@@ -258,15 +546,47 @@
     {
       "folder": "Chord",
       "name": "Oops Remake",
-      "number": 32,
+      "number": 68,
       "values": {
         "factory_preset": "User: CHORD - Oops Remake"
       }
     },
     {
+      "folder": "FX",
+      "name": "Digital Fail",
+      "number": 69,
+      "values": {
+        "factory_preset": "User: FX - Digital Fail"
+      }
+    },
+    {
+      "folder": "FX",
+      "name": "Laser Back n Forth",
+      "number": 70,
+      "values": {
+        "factory_preset": "User: FX - Laser Back n Forth"
+      }
+    },
+    {
+      "folder": "FX",
+      "name": "Returner",
+      "number": 71,
+      "values": {
+        "factory_preset": "User: FX - Returner"
+      }
+    },
+    {
+      "folder": "FX",
+      "name": "WWW Warning",
+      "number": 72,
+      "values": {
+        "factory_preset": "User: FX - WWW Warning"
+      }
+    },
+    {
       "folder": "Lead",
       "name": "For Bigroom",
-      "number": 33,
+      "number": 73,
       "values": {
         "factory_preset": "User: LEAD - For Bigroom"
       }
@@ -274,7 +594,7 @@
     {
       "folder": "Lead",
       "name": "Free Playing",
-      "number": 34,
+      "number": 74,
       "values": {
         "factory_preset": "User: LEAD - Free Playing"
       }
@@ -282,7 +602,7 @@
     {
       "folder": "Lead",
       "name": "Future House",
-      "number": 35,
+      "number": 75,
       "values": {
         "factory_preset": "User: LEAD - Future House"
       }
@@ -290,7 +610,7 @@
     {
       "folder": "Lead",
       "name": "Remade From Tutorial",
-      "number": 36,
+      "number": 76,
       "values": {
         "factory_preset": "User: LEAD - Remade From Tutorial"
       }
@@ -298,7 +618,7 @@
     {
       "folder": "Lead",
       "name": "Sine",
-      "number": 37,
+      "number": 77,
       "values": {
         "factory_preset": "User: LEAD - Sine"
       }
@@ -306,7 +626,7 @@
     {
       "folder": "Lead",
       "name": "So Plastic",
-      "number": 38,
+      "number": 78,
       "values": {
         "factory_preset": "User: LEAD - So Plastic"
       }
@@ -314,7 +634,7 @@
     {
       "folder": "Lead",
       "name": "War Lead",
-      "number": 39,
+      "number": 79,
       "values": {
         "factory_preset": "User: LEAD - War Lead"
       }
@@ -322,7 +642,7 @@
     {
       "folder": "Lead",
       "name": "Wuba Sine",
-      "number": 40,
+      "number": 80,
       "values": {
         "factory_preset": "User: LEAD - Wuba Sine"
       }
@@ -330,7 +650,7 @@
     {
       "folder": "Pad",
       "name": "Warming",
-      "number": 41,
+      "number": 81,
       "values": {
         "factory_preset": "User: PAD - Warming"
       }
@@ -338,7 +658,7 @@
     {
       "folder": "Pluck",
       "name": "Assign",
-      "number": 42,
+      "number": 82,
       "values": {
         "factory_preset": "User: PLUCK - Assign"
       }
@@ -346,7 +666,7 @@
     {
       "folder": "Pluck",
       "name": "Canyon",
-      "number": 43,
+      "number": 83,
       "values": {
         "factory_preset": "User: PLUCK - Canyon"
       }
@@ -354,7 +674,7 @@
     {
       "folder": "Pluck",
       "name": "Compression",
-      "number": 44,
+      "number": 84,
       "values": {
         "factory_preset": "User: PLUCK - Compression"
       }
@@ -362,7 +682,7 @@
     {
       "folder": "Pluck",
       "name": "Deep House",
-      "number": 45,
+      "number": 85,
       "values": {
         "factory_preset": "User: PLUCK - Deep House"
       }
@@ -370,7 +690,7 @@
     {
       "folder": "Pluck",
       "name": "King",
-      "number": 46,
+      "number": 86,
       "values": {
         "factory_preset": "User: PLUCK - King"
       }
@@ -378,7 +698,7 @@
     {
       "folder": "Pluck",
       "name": "Reno",
-      "number": 47,
+      "number": 87,
       "values": {
         "factory_preset": "User: PLUCK - Reno"
       }
@@ -386,7 +706,7 @@
     {
       "folder": "Pluck",
       "name": "Saw Short Walk",
-      "number": 48,
+      "number": 88,
       "values": {
         "factory_preset": "User: PLUCK - Saw Short Walk"
       }
@@ -394,7 +714,7 @@
     {
       "folder": "Pluck",
       "name": "Shine",
-      "number": 49,
+      "number": 89,
       "values": {
         "factory_preset": "User: PLUCK - Shine"
       }
