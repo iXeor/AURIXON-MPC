@@ -2720,8 +2720,10 @@ private:
             if (slot.compare_exchange_strong(expected, synth, std::memory_order_acq_rel))
                 return;
         }
-        // All retirement slots are occupied. Leaking an old engine is better
-        // than freeing it on the audio thread; the next drain will catch up.
+        // All retirement slots are occupied (pathological burst of swaps).
+        // Never leak an engine permanently: fall back to deleting it here.
+        // This is rare; a short audio glitch is preferable to unbounded growth.
+        delete synth;
     }
 
     void drainRetired()
@@ -2971,7 +2973,7 @@ private:
 
     std::unique_ptr<MpcHeadlessSynth> synth_;
     std::atomic<MpcHeadlessSynth*> incomingSynth_ {nullptr};
-    std::array<std::atomic<MpcHeadlessSynth*>, 4> retiredSynths_;
+    std::array<std::atomic<MpcHeadlessSynth*>, 16> retiredSynths_;
     std::mutex retiredMutex_;
     std::thread loaderThread_;
     std::atomic<bool> loaderStop_ {false};

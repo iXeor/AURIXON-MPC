@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.5.1  
+**Version:** 1.5.2  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.5.1-mpc.zip` · 111949804 bytes (≈ 107 MiB)  
-**SHA-256:** `C8601DB287BCDD9CDC87DB02038121AA818A5504C861680A55007E540C385E7B`
+**Package:** `aurixon-1.5.2-mpc.zip` · 111950162 bytes (≈ 107 MiB)  
+**SHA-256:** `60696E4A6D6EF5D6B80C9AD5DE521E5B6DD1F7184744227F0B1887D4155C2F51`
+
+> **v1.5.2:** Preset-switch leak hardening after 1.5.0 observations (low initial memory but growth over many switches): retired-engine queue 4 → 16 slots, and if all slots are full an engine is deleted immediately instead of being leaked permanently (previous comment explicitly leaked). Kept 8 effect instances / 1945-param layout, release-before-reload, single-arena mallopt + malloc_trim. NOTE: dynamic effect-instance allocation is NOT yet implemented (v1.5.1 reverted the 8→1 hard cut); this release only addresses unbounded growth from retired engines. Test 18 passed / 0 failures.
 
 > **v1.5.1:** Reverted the hard `kMaxEffectInstances` 8→1 cut (v1.5.0) — it changed parameter layout and would break multi-instance effects. Effect instances restored to 8, parameter count back to 1945, TUI/Q-Links/parameters.json/XPLs regenerated, validate 0 errors. Use the **v1.4.12 converter** (also 1945-param meta) for XPL generation; do NOT use the v1.5.0 converter. Next: dynamic effect-instance allocation (keep control/param layout for 8 instances, allocate DSP modules/buffers only when an instance is actually used) — not yet implemented.
 
