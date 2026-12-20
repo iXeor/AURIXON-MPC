@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.15  
+**Version:** 1.4.16  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.15-mpc.zip` · 111,949,070 bytes (≈ 107 MiB)  
-**SHA-256:** `81A742B9C7E000EA573E9E126DBD6C9A2BADBEB763FAFF552E400ED90A0733F6`
+**Package:** `aurixon-1.4.16-mpc.zip` · 111949723 bytes (≈ 107 MiB)  
+**SHA-256:** `420D73C0A5F24FDA34E37393F493CAB57A8EC3F2B9F89D058883C76B5240F386`
+
+> **v1.4.16 (2026-12-20):** Preset-switch memory peak reworked: **release old engine first, then load the new one**. `loadExtraState` and factory/LEGACY-card loads now ask the audio thread (`releaseRequested_`) to drop the current engine and output brief silence; the UI thread waits for confirmation, drains the retired engine (frees its memory), and only then allocates/loads the candidate. Peak should now be roughly one engine instead of old + new (~2x). If no audio callback is running (host_sim/stopped transport), the old swap path is used. Audio remains silent only for the load window. Test: 18 passed / 1 warning / 0 failures.
 
 > **v1.4.15 (2026-12-20):** Reverted the v1.4.13 memory changes (kInitialPolyphony 8, default polyphony 8, retire slots 4) — they made preset-switch peak/steady worse. AFTERTOUCH: apply overlay after Vital's modulation pass (was overwritten by processModulationChanges), fixed layout: header tab spacing/font for 5 tabs, AFTERTOUCH enable switch no longer overlaps text, route destination no longer overlaps ROUTE/DESTINATION labels, amount slider no longer covers its label. Test 18 passed / 0 failures; preview 0 problems.
 

@@ -835,9 +835,28 @@ public:
 
     void process(mpc::ProcessContext& context) override
     {
-        applyIncomingSynth();
-        if (!synth_)
+        lastProcessMs_.store(steadyNowMs(), std::memory_order_relaxed);
+        if (releaseRequested_.exchange(false, std::memory_order_acq_rel)) {
+            if (synth_) {
+                MpcHeadlessSynth* old = synth_.release();
+                retireSynth(old);
+            }
+            activeNotes_.reset();
+            atActive_ = false;
+            atSnapControl_.fill(-1);
+            atSnapDest_.fill(-1);
+            atSnapGet_.fill(-1);
+            engineIdle_ = false;
+            idleSeconds_ = 0.0;
+            synthReleased_.store(true, std::memory_order_release);
+            copySilence(context);
             return;
+        }
+        applyIncomingSynth();
+        if (!synth_) {
+            copySilence(context);
+            return;
+        }
 
         if (pendingPresetAction_.load(std::memory_order_acquire) > 0)
         {
@@ -1036,10 +1055,9 @@ public:
         if (data == nullptr || size == 0)
             return;
 
-        // Reclaim synthesizers retired by earlier preset switches before the
-        // next (potentially very large) candidate is allocated.  This keeps the
-        // peak memory of a preset switch to roughly one extra engine instead of
-        // stacking old and new states.
+        // Release the active engine first (brief silence), reclaim it, then
+        // allocate the new candidate.  Peak memory stays at ~one engine.
+        releaseSynthForReload();
         drainRetired();
 
         std::unique_ptr<MpcHeadlessSynth> candidate;
@@ -2596,6 +2614,34 @@ private:
         }
     }
 
+    static int64_t steadyNowMs()
+    {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    // Ask the audio thread to drop the current engine and silence output, then
+    // reclaim it BEFORE the new candidate is allocated.  Peak memory during a
+    // preset switch is therefore one engine instead of old + new (~2x).
+    // If no audio callback is running (host_sim tests / stopped transport), the
+    // old engine is left alone and the normal swap path still applies.
+    void releaseSynthForReload()
+    {
+        const int64_t now = steadyNowMs();
+        const int64_t last = lastProcessMs_.load(std::memory_order_relaxed);
+        if (last == 0 || now - last > 500) {
+            drainRetired();
+            return;
+        }
+        synthReleased_.store(false, std::memory_order_release);
+        releaseRequested_.store(true, std::memory_order_release);
+        for (int i = 0; i < 500 && !synthReleased_.load(std::memory_order_acquire); ++i)
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        if (!synthReleased_.load(std::memory_order_acquire))
+            releaseRequested_.store(false, std::memory_order_release);
+        drainRetired();
+    }
+
     void applyIncomingSynth()
     {
         MpcHeadlessSynth* incoming = incomingSynth_.exchange(nullptr, std::memory_order_acq_rel);
@@ -2709,6 +2755,7 @@ private:
 
     std::unique_ptr<MpcHeadlessSynth> loadFactoryCandidate(int preset, uint64_t serial)
     {
+        releaseSynthForReload();
         std::string presetPath;
         {
             std::lock_guard<std::mutex> lock(factoryMutex_);
@@ -3011,6 +3058,9 @@ private:
     std::atomic<uint64_t> parameterEpoch_ {0};
     std::atomic<bool> refreshRequested_ {false};
     std::atomic<bool> uiTouched_ {false};
+    std::atomic<bool> releaseRequested_ {false};
+    std::atomic<bool> synthReleased_ {false};
+    std::atomic<int64_t> lastProcessMs_ {0};
     std::atomic<int> pendingPresetAction_ {0};
     std::atomic<int64_t> pendingPresetDueMs_ {0};
     std::atomic<int64_t> lastStateLoadMs_ {0};
