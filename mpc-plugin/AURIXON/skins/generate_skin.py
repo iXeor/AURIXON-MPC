@@ -361,7 +361,18 @@ def arp_views():
              ("chord_1_note_7", "Note 8"), ("chord_1_note_11", "Note 12")],
         ],
     }
-    return page("ARP", "ARPEGGIATOR & CHORD", [arp, chord])
+    # Full ARP parameter set: gate, free rate, rate mode and key tracking are
+    # on this second ARP tab so every arp_* host parameter is reachable.
+    arp_ctrl = {
+        "name": "ARP CTRL",
+        "row_start": [0, 0, 0, 0],
+        "cols": [
+            [("arp_1_gate", "Gate"), ("arp_1_rate", "Rate"), ("arp_1_sync", "Rate Mode"),
+             ("arp_1_keytrack_transpose", "Key Transpose")],
+            [("arp_1_keytrack_tune", "Key Tune")],
+        ],
+    }
+    return page("ARP", "ARPEGGIATOR & CHORD", [arp, chord, arp_ctrl])
 
 
 def sampler_page(number):

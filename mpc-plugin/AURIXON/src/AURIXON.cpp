@@ -38,6 +38,10 @@
 #include <utility>
 #include <vector>
 
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
 namespace {
 
 struct FactoryPreset
@@ -66,6 +70,10 @@ constexpr FactoryPreset kFactoryPresets[] = {
 
 constexpr double kGraphPeriod = 2.0;
 constexpr double kGraphRate = 30.0;
+// After the last note/parameter change the engine keeps producing release and
+// effect tails for a short while.  Then processing is bypassed completely so an
+// idle mounted plugin costs virtually no CPU.
+constexpr double kIdleTailSeconds = 2.0;
 constexpr int kEffectTypes = vital::constants::kNumEffects;
 constexpr int kMaxEffectSlots = vital::constants::kMaxEffectSlots;
 
@@ -471,6 +479,8 @@ public:
     {
         sampleRate_.store(std::max(1.0, sampleRate), std::memory_order_relaxed);
         applyEngineRate(*synth_);
+        idleSeconds_ = 0.0;
+        engineIdle_ = false;
     }
 
     void reset() override
@@ -485,6 +495,8 @@ public:
         engineTime_ = 0.0;
         graphTime_ = 0.0;
         nextGraphUpdate_ = 0.0;
+        idleSeconds_ = 0.0;
+        engineIdle_ = false;
     }
 
     void parameterChanged(int index, float plainValue) override
@@ -753,6 +765,33 @@ public:
             }
         }
 
+        // Idle bypass: once no key is held and the release/effect tail has
+        // decayed, skip the whole synthesis graph.  This is the big CPU saving
+        // for an idle mounted plugin; the engine is woken by MIDI, a parameter
+        // change or a freshly loaded preset.
+        const bool hadMidi = context.numMidiEvents > 0;
+        const bool refreshed = refreshRequested_.exchange(false, std::memory_order_relaxed);
+        const bool noteActive = activeNotes_.any() || sustainDown_;
+        const double sr = sampleRate_.load(std::memory_order_relaxed);
+        if (hadMidi || refreshed || noteActive)
+            idleSeconds_ = 0.0;
+        else
+            idleSeconds_ += context.numFrames / sr;
+        if (!hadMidi && !refreshed && !noteActive && idleSeconds_ > kIdleTailSeconds)
+        {
+            if (!engineIdle_)
+            {
+                synth_->getEngine()->allSoundsOff();
+                engineIdle_ = true;
+            }
+            copySilence(context);
+            if (refreshRemaining_ > 0.0)
+                refreshRemaining_ = std::max(0.0, refreshRemaining_ - context.numFrames / sr);
+            idleSeconds_ = kIdleTailSeconds;
+            return;
+        }
+        engineIdle_ = false;
+
         vital::SoundEngine* engine = synth_->getEngine();
         synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
         synth_->updateModulationChanges();
@@ -792,7 +831,7 @@ public:
         }
 
         const bool graphActive = context.transport.playing || activeNotes_.any();
-        if (refreshRequested_.exchange(false, std::memory_order_relaxed))
+        if (refreshed)
             refreshRemaining_ = 3.0;
         else if (graphActive)
             refreshRemaining_ = std::max(refreshRemaining_, 0.5);
@@ -883,6 +922,12 @@ public:
     {
         if (data == nullptr || size == 0)
             return;
+
+        // Reclaim synthesizers retired by earlier preset switches before the
+        // next (potentially very large) candidate is allocated.  This keeps the
+        // peak memory of a preset switch to roughly one extra engine instead of
+        // stacking old and new states.
+        drainRetired();
 
         std::unique_ptr<MpcHeadlessSynth> candidate;
         std::map<std::pair<int, int>, std::vector<float>> loaded_frames;
@@ -2330,6 +2375,8 @@ private:
         engineTime_ = 0.0;
         graphTime_ = 0.0;
         nextGraphUpdate_ = 0.0;
+        idleSeconds_ = 0.0;
+        engineIdle_ = false;
         activeNotes_.reset();
         refreshRequested_.store(false, std::memory_order_relaxed);
         refreshRemaining_ = 0.0;
@@ -2361,11 +2408,25 @@ private:
 
     void drainRetired()
     {
-        for (auto& slot : retiredSynths_)
+        bool freed = false;
         {
-            MpcHeadlessSynth* synth = slot.exchange(nullptr, std::memory_order_acq_rel);
-            delete synth;
+            std::lock_guard<std::mutex> lock(retiredMutex_);
+            for (auto& slot : retiredSynths_)
+            {
+                if (MpcHeadlessSynth* synth = slot.exchange(nullptr, std::memory_order_acq_rel))
+                {
+                    delete synth;
+                    freed = true;
+                }
+            }
         }
+        // glibc keeps freed heap pages in its arenas.  Return them to the MPC
+        // after a preset switch so memory usage drops instead of staying at the
+        // peak and triggering "resource" warnings on the next load.
+#if defined(__GLIBC__)
+        if (freed)
+            malloc_trim(0);
+#endif
     }
 
     void requestFactoryPreset(int preset)
@@ -2532,8 +2593,13 @@ private:
             activeNotes_.set(static_cast<size_t>(channel * 128 + note));
         else if (status == 0x80 || (status == 0x90 && event.data[2] == 0))
             activeNotes_.reset(static_cast<size_t>(channel * 128 + note));
+        else if (status == 0xB0 && event.data[1] == 64)
+            sustainDown_ = event.data[2] >= 64;
         else if (status == 0xB0 && (event.data[1] == 120 || event.data[1] == 123))
+        {
             activeNotes_.reset();
+            sustainDown_ = false;
+        }
     }
 
     void applyEngineRate(MpcHeadlessSynth& synth)
@@ -2575,9 +2641,19 @@ private:
         }
     }
 
+    static void copySilence(mpc::ProcessContext& context)
+    {
+        for (int channel = 0; channel < context.numOutputs; ++channel)
+        {
+            if (context.outputs[channel] != nullptr)
+                std::fill_n(context.outputs[channel], context.numFrames, 0.0f);
+        }
+    }
+
     std::unique_ptr<MpcHeadlessSynth> synth_;
     std::atomic<MpcHeadlessSynth*> incomingSynth_ {nullptr};
-    std::array<std::atomic<MpcHeadlessSynth*>, 8> retiredSynths_;
+    std::array<std::atomic<MpcHeadlessSynth*>, 4> retiredSynths_;
+    std::mutex retiredMutex_;
     std::thread loaderThread_;
     std::atomic<bool> loaderStop_ {false};
     std::atomic<int> requestedFactory_ {-1};
@@ -2658,6 +2734,9 @@ private:
     std::atomic<int> pendingOscAction_ {0};
     std::atomic<int64_t> pendingOscDueMs_ {0};
     std::bitset<2048> activeNotes_;
+    bool sustainDown_ = false;
+    double idleSeconds_ = 0.0;
+    bool engineIdle_ = false;
     double refreshRemaining_ = 0.0;
     int factoryPresetParam_ = -1;
     int pitchBendRangeParameter_ = -1;

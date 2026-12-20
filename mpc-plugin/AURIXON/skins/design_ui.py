@@ -1210,6 +1210,7 @@ def advance_home_bg():
     parts.append(rect(868, 68, 396, 264, PANEL_DARK, EDGE, 1, 0))
     parts.append(txt(886, 95, "VOICE LEVEL", 17, TEXT, 700, spacing=1.4))
     parts.append(txt(1190, 94, "ALL PARAMETERS \u203a", 9, ACCENT, 700, "end", 0.7))
+    parts.append(txt(1064, 94, "ARP \u203a", 9, ACCENT, 700, "end", 0.7))
     parts.append(txt(886, 240, "FX BYPASS", 9.5, MUTED, 600, spacing=1.0))
     parts.append(txt(886, 278, "OUTPUT \u00b7 MASTER", 8, DIM, 600, spacing=1.1))
     parts.append(rect(886, 288, 360, 6, TRACK))
@@ -2054,6 +2055,7 @@ def advance_home_bg():
     parts.append(rect(868, 68, 396, 264, PANEL_DARK, EDGE, 1, 0))
     parts.append(txt(886, 95, "VOICE LEVEL", 17, TEXT, 700, spacing=1.4))
     parts.append(txt(1190, 94, "ALL PARAMETERS \u203a", 9, ACCENT, 700, "end", 0.7))
+    parts.append(txt(1064, 94, "ARP \u203a", 9, ACCENT, 700, "end", 0.7))
     parts.append(txt(886, 240, "FX BYPASS", 9.5, MUTED, 600, spacing=1.0))
     parts.append(txt(886, 278, "OUTPUT \u00b7 MASTER", 8, DIM, 600, spacing=1.1))
     parts.append(rect(886, 288, 360, 6, TRACK))
@@ -2091,6 +2093,8 @@ def advance_home_controls(handle, idx, count, gate):
                 ie("advance-hub-bg", "bg-3-0-hub.png", (0, 0, 1280, 628), gate=g1)]
     controls.extend(header_controls(pg))
     controls.append(hit(1116, 64, 144, 48, ADV_HOME_SEL, 1, 2, g0, "advance all modules"))
+    controls.append(hit(1004, 64, 76, 48, handle, ADV_MODULES.index("ARPEGGIATOR") + 1, count,
+                        g0, "arp editor"))
     for number, x in ((1, 16), (2, 434)):
         controls.append(switch_entry("filter_%d_on" % number, x + 336, 82, 70, 28, gate=g0))
         controls.append(plot_entry("adv-filter-%d" % number, "ui_filter_plot_%d" % number,

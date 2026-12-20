@@ -1,9 +1,15 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.0.1  
+**Version:** 1.1.0  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.0.1-mpc.zip` · 112,211,386 bytes (≈ 107 MiB)  
-**SHA-256:** `89E954259B9E30655354B5AE51019645E4E597AF5CD4A4104B9BEDD924F01146`
+**Package:** `aurixon-1.1.0-mpc.zip` · 112,285,755 bytes (≈ 107 MiB)  
+**SHA-256:** `7E1BE0BFCDD118A6817C4DBC975321221FB328FACC7B0295F1CDF84B57BBC34A`
+
+> **v1.1.0 (2026-12-20):** CPU and memory optimisation for mounted use: idle synthesis bypass (no notes/parameter changes for 2 s → engine sleeps, output silent), immediate reclamation/trim of retired engines and earlier drain before a preset candidate is allocated to lower preset-switch peaks. Added full ARP parameter support — Gate, Rate, Rate Mode and Key Tracking on a new ARP CTRL tab, with every `arp_1_*` parameter reachable, plus a direct `ARP ›` link on ADVANCE. Plugin version is 1.1.0.
+>
+> **v1.1.0 (2026-12-20):** マウント時の CPU / メモリ最適化：アイドル時のシンセシス停止（ノート・パラメータ変更が 2 秒なければ出力を無音にしてエンジンを休止）、プリセット切替時の候補生成前に旧エンジンを回収し、割り当て解放後にヒープをトリム。ARP パラメータを全対応（Gate / Rate / Rate Mode / Key Tracking を新しい ARP CTRL タブに追加し、ADVANCE に `ARP ›` ショートカット）。バージョン 1.1.0。
+>
+> **v1.1.0 (2026-12-20):** 优化挂载时的 CPU 与内存：空闲 2 秒后跳过合成图（输出静音、引擎休眠）；切换预设时先回收已退役引擎、并在分配新候选前释放堆内存，降低切换峰值。新增完整 ARP 参数支持：Gate、Rate、Rate Mode、Key Tracking 放入新的 ARP CTRL 分页，全部 `arp_1_*` 参数可达，并在 ADVANCE 页增加 `ARP ›` 直达入口。版本 1.1.0。
 
 > **v1.0.1 (2026-12-20):** the repository ships only the 15 factory presets. Converted Serum/Vital presets and wavetables are produced locally by `tools/serum_converter` (CLI + GUI) and packaged as ready-to-copy ZIPs; CI/CD now also packages the converter for Windows, macOS and Linux and publishes all artifacts together on the Release page. The plugin version is bumped on every change (`tools/bump_version.py`); release tags are `mpc-v<version>`.
 >
@@ -152,7 +158,7 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.0.1-mpc.zip` | 112,211,386 bytes | `89E954259B9E30655354B5AE51019645E4E597AF5CD4A4104B9BEDD924F01146` |
+| `dist/aurixon-1.1.0-mpc.zip` | 112,285,755 bytes | `7E1BE0BFCDD118A6817C4DBC975321221FB328FACC7B0295F1CDF84B57BBC34A` |
 
 **Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 
