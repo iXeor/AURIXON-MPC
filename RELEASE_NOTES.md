@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.5.0  
+**Version:** 1.5.1  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.5.0-mpc.zip` · 111811848 bytes (≈ 107 MiB)  
-**SHA-256:** `9AD6A972D7A3EB7C9CC2646765449CC20204E745C43DEE42DFA2425421B91FA3`
+**Package:** `aurixon-1.5.1-mpc.zip` · 111949804 bytes (≈ 107 MiB)  
+**SHA-256:** `C8601DB287BCDD9CDC87DB02038121AA818A5504C861680A55007E540C385E7B`
+
+> **v1.5.1:** Reverted the hard `kMaxEffectInstances` 8→1 cut (v1.5.0) — it changed parameter layout and would break multi-instance effects. Effect instances restored to 8, parameter count back to 1945, TUI/Q-Links/parameters.json/XPLs regenerated, validate 0 errors. Use the **v1.4.12 converter** (also 1945-param meta) for XPL generation; do NOT use the v1.5.0 converter. Next: dynamic effect-instance allocation (keep control/param layout for 8 instances, allocate DSP modules/buffers only when an instance is actually used) — not yet implemented.
 
 > **v1.5.0 — BREAKING PARAMETER LAYOUT:** First module-level dynamic slice: `kMaxEffectInstances` 8 → 1. AURIXON only exposes one instance of each effect; the other 7 copies of every effect module were being constructed unconditionally. Native `host_sim describe` peak RSS measured **~225 MB → 71.9 MB (-68%)**. Parameter count 1945 → **1098**; factory XPLs and converter `plugin_meta` regenerated. **Old converted-preset XPL packs must be regenerated with the 1.5.0 converter** (`--mpc-presets`); `.aurixon` files themselves remain compatible (state keyed by name). Presets using multiple instances of the same effect are no longer supported. Also includes release-before-reload, single-arena malloc trim, AFTERTOUCH fixes, MPE removed. Test 18 passed / 0 failures; validate 0 errors.
 

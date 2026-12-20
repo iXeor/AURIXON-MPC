@@ -216,7 +216,7 @@ namespace vital {
     // needs the parameter list to be static, so the pool is allocated up front
     // and the chain is a list of slots picked out of it. Eight per type gives
     // seventy-two chain slots, which is more than the ear can tell apart.
-    constexpr int kMaxEffectInstances = 1;
+    constexpr int kMaxEffectInstances = 8;
     constexpr int kFilter3Destination = kNumSourceDestinations + kNumEffects;
     constexpr int kFilter4Destination = kFilter3Destination + 1;
     constexpr int kNumVoiceDestinations = kFilter4Destination + 1;
