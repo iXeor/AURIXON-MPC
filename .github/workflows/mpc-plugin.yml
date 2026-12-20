@@ -137,7 +137,7 @@ jobs:
           "$PYTHON_BIN" converter.py --help > /dev/null
           echo "converter CLI and GUI source compile on ${{ matrix.platform }}"
 
-      - name: Build standalone converter binary (PyInstaller)
+      - name: Build standalone converter binaries (PyInstaller)
         shell: bash
         run: |
           set -euo pipefail
@@ -146,20 +146,24 @@ jobs:
           if [ "${{ matrix.platform }}" = "windows" ]; then SEP=";"; fi
           ICON_ARGS=()
           if [ "${{ matrix.platform }}" = "windows" ]; then ICON_ARGS=(--icon assets/aurixon-icon.ico); fi
-          "$PYTHON_BIN" -m PyInstaller --noconfirm --clean --onefile --console \
+          COMMON=(--noconfirm --clean --onefile --paths . --paths vendor --collect-all serum2vital
+                  --add-data "vendor/plugin_meta.json${SEP}vendor"
+                  --add-data "assets${SEP}assets"
+                  --hidden-import converter --hidden-import gui)
+          # GUI: windowed build -> double-click opens the GUI with NO console window.
+          "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" --windowed \
             --name "AURIXON-Preset-Converter" \
-            --distpath ../../build/pyinstaller/dist \
-            --workpath ../../build/pyinstaller/work \
-            --specpath . \
-            --paths . --paths vendor \
-            --collect-all serum2vital \
-            --add-data "vendor/plugin_meta.json${SEP}vendor" \
-            --add-data "assets${SEP}assets" \
-            --hidden-import converter --hidden-import gui \
-            "${ICON_ARGS[@]}" \
-            launcher.py
+            --distpath ../../build/pyinstaller/gui \
+            --workpath ../../build/pyinstaller/work-gui --specpath . \
+            "${ICON_ARGS[@]}" launcher.py
+          # CLI: separate console build (converter.py entry point).
+          "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" --console \
+            --name "AURIXON-Preset-Converter-CLI" \
+            --distpath ../../build/pyinstaller/cli \
+            --workpath ../../build/pyinstaller/work-cli --specpath . \
+            converter.py
 
-      - name: Package converter binary for ${{ matrix.platform }}
+      - name: Package converter binaries for ${{ matrix.platform }}
         id: package
         shell: bash
         run: |
@@ -170,25 +174,45 @@ jobs:
           STAGE="dist/${NAME}"
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
-          BIN="../../build/pyinstaller/dist/AURIXON-Preset-Converter"
-          if [ "$PLATFORM" = "windows" ]; then BIN="${BIN}.exe"; fi
-          cp "$BIN" "$STAGE/"
+          GUI="../../build/pyinstaller/gui/AURIXON-Preset-Converter"
+          CLI="../../build/pyinstaller/cli/AURIXON-Preset-Converter-CLI"
+          if [ "$PLATFORM" = "windows" ]; then GUI="${GUI}.exe"; CLI="${CLI}.exe"; fi
+          if [ "$PLATFORM" = "macos" ]; then
+            cp -R "../../build/pyinstaller/gui/AURIXON-Preset-Converter.app" "$STAGE/"
+          else
+            cp "$GUI" "$STAGE/"
+          fi
+          cp "$CLI" "$STAGE/"
           cp tools/serum_converter/README.md "$STAGE/README.md"
           cp tools/serum_converter/vendor/LICENSE-serum-to-vital.txt "$STAGE/LICENSE-serum-to-vital.txt"
-          if [ "$PLATFORM" != "windows" ]; then chmod +x "$STAGE/AURIXON-Preset-Converter"; fi
+          cp tools/serum_converter/assets/fonts/OFL.txt "$STAGE/OFL-NotoSansCJK.txt"
+          cp "tools/serum_converter/assets/fonts/OPPO-Sans-4.0-License.txt" "$STAGE/OPPO-Sans-4.0-License.txt"
+          if [ "$PLATFORM" != "windows" ]; then
+            if [ "$PLATFORM" = "macos" ]; then
+              chmod +x "$STAGE/AURIXON-Preset-Converter.app/Contents/MacOS/AURIXON-Preset-Converter"
+            else
+              chmod +x "$STAGE/AURIXON-Preset-Converter"
+            fi
+            chmod +x "$STAGE/AURIXON-Preset-Converter-CLI"
+          fi
           cat > "$STAGE/QUICKSTART.txt" <<EOF
-          AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binary)
+          AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binaries)
 
-          Windows: double-click AURIXON-Preset-Converter.exe to open the GUI.
-          macOS/Linux: run ./AURIXON-Preset-Converter (or double-click; on macOS right-click > Open if unsigned).
-          CLI: AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --mpc-presets
-               AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --no-mpc-presets   (AURIXON presets only)
+          GUI (no console window):
+            Windows: double-click AURIXON-Preset-Converter.exe
+            macOS:   open AURIXON-Preset-Converter.app (right-click > Open first time if unsigned)
+            Linux:   run ./AURIXON-Preset-Converter
+          CLI:
+            Windows: AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --mpc-presets
+                     AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --no-mpc-presets
+            macOS/Linux: ./AURIXON-Preset-Converter-CLI "<source folder>" --out "<output folder>" --mpc-presets
 
-          GUI toggle: "CONVERT TO MPC PRESETS (XPL)" ON  -> .aurixon + .aurixontable + Presets/*.xpl
-                      OFF -> only AURIXON .aurixon presets + wavetables (no .xpl / MPC preset-list entries)
+          GUI toggle: CONVERT TO MPC PRESETS (XPL)
+            ON  -> .aurixon + .aurixontable + Presets/*.xpl (MPC built-in preset list)
+            OFF -> only AURIXON .aurixon presets + wavetables (no .xpl / MPC preset list entries)
 
-          Python is NOT required. The conversion engine, GUI and plugin metadata are bundled.
-          See README.md for details.
+          Python is NOT required. The conversion engine, GUI, OPPO Sans 4.0 (EN/中文) + Noto
+          Sans CJK (日本語) fonts and plugin metadata are bundled. See README.md for details.
           EOF
           if [ "$PLATFORM" = "windows" ]; then
             ARCHIVE="dist/${NAME}.zip"
@@ -197,9 +221,9 @@ jobs:
             ARCHIVE="dist/${NAME}.tar.gz"
             tar -czf "$ARCHIVE" -C dist "$NAME"
           fi
-          # smoke test the actual binary
-          if [ "$PLATFORM" = "windows" ]; then "$STAGE/AURIXON-Preset-Converter.exe" --help > /dev/null
-          else "$STAGE/AURIXON-Preset-Converter" --help > /dev/null; fi
+          # Smoke-test the console CLI binary (the GUI binary must not be launched headless).
+          if [ "$PLATFORM" = "windows" ]; then "$STAGE/AURIXON-Preset-Converter-CLI.exe" --help > /dev/null
+          else "$STAGE/AURIXON-Preset-Converter-CLI" --help > /dev/null; fi
           python - "$ARCHIVE" <<'PY'
           import hashlib, pathlib, sys
           p = pathlib.Path(sys.argv[1])

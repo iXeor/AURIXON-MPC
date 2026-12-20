@@ -1,4 +1,4 @@
-﻿/* Copyright 2013-2019 Matt Tytel
+/* Copyright 2013-2019 Matt Tytel
  *
  * vital is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -77,6 +77,10 @@ namespace vital {
   constexpr int kNumChannels = 2;
   constexpr int kMaxPolyphony = 33;
   constexpr int kMaxActivePolyphony = 32;
+  // Start with the normal 8-voice allocation instead of pre-building all 33
+  // voices.  VoiceHandler grows on demand when a preset asks for more, which
+  // keeps the mounted plugin's memory footprint far lower.
+  constexpr int kInitialPolyphony = 8;
   constexpr int kLfoDataResolution = 2048;
   constexpr int kMaxModulationConnections = 64;
 

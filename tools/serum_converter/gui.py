@@ -6,9 +6,12 @@ Window title: "AURIXON Preset Converter".
 """
 from __future__ import annotations
 
+import ctypes
 import queue
+import sys
 import threading
 import tkinter as tk
+import tkinter.font as tkfont
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
@@ -22,9 +25,47 @@ CYAN = "#63e6df"
 VIOLET = "#b9a7ff"
 TEXT = "#eef6f8"
 MUTED = "#9bb0ba"
-FONTS = {"en": "Bahnschrift", "zh": "Microsoft YaHei UI", "ja": "Yu Gothic UI"}
-FONT = FONTS["zh"]
-MONO = "Consolas"
+# Bundled fonts, selected per language (no system-font fallback chaining):
+#   English / 中文 -> OPPO Sans 4.0 (open-source, free for commercial use, TTF)
+#   日本語        -> Noto Sans CJK SC (SIL OFL 1.1) because OPPO Sans 4.0 has no kana.
+FONT_FAMILIES = {"en": "OPPO Sans 4.0", "zh": "OPPO Sans 4.0", "ja": "Noto Sans CJK SC"}
+FONT = FONT_FAMILIES["zh"]
+MONO = FONT
+
+
+def _register_one_font(path: Path):
+    if not path.is_file():
+        return
+    try:
+        if sys.platform.startswith("win"):
+            ctypes.windll.gdi32.AddFontResourceExW(str(path), 0x10, 0)  # FR_PRIVATE
+            try:
+                ctypes.windll.user32.SendNotifyMessageW(0xFFFF, 0x001D, 0, 0)
+            except Exception:
+                pass
+        elif sys.platform == "darwin":
+            cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+            ct = ctypes.CDLL("/System/Library/Frameworks/CoreText.framework/CoreText")
+            raw = str(path).encode("utf-8")
+            cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
+            cf.CFURLCreateFromFileSystemRepresentation.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+            url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), False)
+            if url:
+                ct.CTFontManagerRegisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+                ct.CTFontManagerRegisterFontsForURL(url, 1, None)  # kCTFontManagerScopeProcess
+                cf.CFRelease.argtypes = [ctypes.c_void_p]
+                cf.CFRelease(url)
+        else:
+            fc = ctypes.CDLL("libfontconfig.so.1")
+            fc.FcConfigAppFontAddFile.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            fc.FcConfigAppFontAddFile(None, str(path).encode("utf-8"))
+    except Exception:
+        pass
+
+
+def _register_bundled_fonts():
+    _register_one_font(converter.HERE / "assets" / "fonts" / "OPPOSans4.0.ttf")
+    _register_one_font(converter.HERE / "assets" / "fonts" / "NotoSansCJKsc-Regular.otf")
 
 STR = {
     "en": {
@@ -143,6 +184,7 @@ class App(tk.Tk):
         self.configure(bg=BG)
         self.geometry("980x700")
         self.minsize(860, 600)
+        _register_bundled_fonts()
         self._ensure_icon()
         self._build()
         self.after(120, self._drain)
@@ -200,7 +242,7 @@ class App(tk.Tk):
         for code, label in (("zh", "中文"), ("ja", "日本語"), ("en", "EN")):
             active = self.lang == code
             lb = tk.Label(langbox, text=label, fg=CYAN if active else MUTED, bg=BG,
-                          font=(FONT, 9, "bold"), padx=7, pady=3, cursor="hand2")
+                          font=(FONT, 9, "bold"), padx=7, pady=3, cursor="hand2", underline=0)
             lb.pack(side="left")
             lb.bind("<Button-1>", lambda _e, c=code: self.set_lang(c))
         tk.Label(header, text=self._t("local"), fg=VIOLET, bg=BG, font=(FONT, 9, "bold")).pack(
@@ -210,9 +252,7 @@ class App(tk.Tk):
         tabs.pack(fill="x", padx=28, pady=(10, 12))
         for tkey, on in (("tab_convert", True), ("tab_package", False), ("tab_install", False)):
             tk.Label(tabs, text=self._t(tkey), fg=CYAN if on else MUTED, bg=BG, font=(FONT, 9, "bold"),
-                     padx=0).pack(side="left", padx=(0, 28))
-            if on:
-                tk.Frame(tabs, bg=CYAN, height=2, width=70).place(x=0, y=20)
+                     padx=0, underline=0).pack(side="left", padx=(0, 28))
 
         # source
         src = self._panel(self, self._t("source_title"))
@@ -276,8 +316,9 @@ class App(tk.Tk):
         if hasattr(self, "log"):
             logtext = self.log.get("1.0", "end-1c")
         self.lang = code
-        global FONT
-        FONT = FONTS.get(code, FONTS["en"])
+        global FONT, MONO
+        FONT = FONT_FAMILIES.get(code, FONT_FAMILIES["zh"])
+        MONO = FONT
         self.title("AURIXON Preset Converter")
         for w in self.winfo_children():
             w.destroy()

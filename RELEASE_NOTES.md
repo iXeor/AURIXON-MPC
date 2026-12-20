@@ -1,9 +1,15 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.1.1  
+**Version:** 1.2.0  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.1.1-mpc.zip` · 112,285,758 bytes (≈ 107 MiB)  
-**SHA-256:** `4CE5EB2C9B9469486B9A0D13F3BC21E1ECD138667D2DE20415B20BF3623E81DD`
+**Package:** `aurixon-1.2.0-mpc.zip` · 112,212,666 bytes (≈ 107 MiB)  
+**SHA-256:** `5EC89BB894355FA691B5613858F6E5827BB03B92A788F1C530B1F4DCC26D2713`
+
+> **v1.2.0 (2026-12-20):** Memory optimisation: the synth now starts with the normal 8-voice allocation instead of pre-building all 33 voices (`kInitialPolyphony`); VoiceHandler grows on demand up to the existing 32-voice limit. Native host-simulator peak RSS for a render dropped from ~390 MB to ~262 MB (≈33% lower). Converter: the GUI is now a windowed binary with **no console window**; a separate `AURIXON-Preset-Converter-CLI` binary provides the CLI. The converter bundles **OPPO Sans 4.0** for English / 中文 and **Noto Sans CJK SC** (SIL OFL 1.1) for 日本語 (OPPO Sans 4.0 contains no kana; both fonts are shipped, no system-font fallback chaining); all underlines were removed from the converter UI. Plugin version 1.2.0.
+>
+> **v1.2.0 (2026-12-20):** メモリ最適化：33 ボイスを最初から構築せず、通常の 8 ボイス割り当てで起動し（`kInitialPolyphony`）、必要に応じて既存の 32 ボイス上限まで増やします。ネイティブ host_sim のレンダリング時ピーク RSS は約 390 MB → 約 262 MB（約 33% 減）。変換ツール：GUI を **コンソールウィンドウなしの windowed バイナリ**にし、CLI は別の `AURIXON-Preset-Converter-CLI` バイナリに分離。英語 / 中文 には **OPPO Sans 4.0**、日本語には **Noto Sans CJK SC**（SIL OFL 1.1）を同梱（OPPO Sans 4.0 には仮名がないため。両フォントを同梱し、システムフォントへのフォールバックはなし）。変換ツールの下線をすべて削除。プラグイン 1.2.0。
+>
+> **v1.2.0 (2026-12-20):** 内存优化：合成器不再预建全部 33 个声部，而是以正常的 8 声部启动（`kInitialPolyphony`），需要时再按需增长到既有 32 声部上限。native host_sim 渲染峰值 RSS 从约 390 MB 降到约 262 MB（约降低 33%）。转换器：GUI 改为 **无命令提示符窗口的 windowed 二进制**，CLI 独立为 `AURIXON-Preset-Converter-CLI`。转换器内置 **OPPO Sans 4.0**（英文 / 中文）与 **Noto Sans CJK SC**（日文，SIL OFL 1.1）；OPPO Sans 4.0 不含假名，所以日文使用 Noto 完整显示，两种字体都随包提供，不依赖系统字体补字；转换器界面上的所有下划线已移除。插件版本 1.2.0。
 
 > **v1.1.1 (2026-12-20):** Converter tool updates: added an explicit **CONVERT TO MPC PRESETS (XPL)** toggle — ON generates `.aurixon` + `.aurixontable` + `Presets/*.xpl`, OFF generates only AURIXON `.aurixon` presets/wavetables (and removes stale `.xpl` from the output). CI/CD now builds the converter as a **standalone PyInstaller binary** for Windows, macOS and Linux (no Python install needed) and publishes it with the plugin. The converter GUI now uses the AURIXON logo in the header, the logo as window/exe icon, and custom flat MPC-style controls instead of Tk checkbuttons/spinboxes. The window title is **AURIXON Preset Converter**, and the GUI has a **中文 / 日本語 / English** language switch. Plugin version bumped to 1.1.1.
 >
@@ -164,7 +170,7 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.1.1-mpc.zip` | 112,285,758 bytes | `4CE5EB2C9B9469486B9A0D13F3BC21E1ECD138667D2DE20415B20BF3623E81DD` |
+| `dist/aurixon-1.2.0-mpc.zip` | 112,212,666 bytes | `5EC89BB894355FA691B5613858F6E5827BB03B92A788F1C530B1F4DCC26D2713` |
 
 **Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 

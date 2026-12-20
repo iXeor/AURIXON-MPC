@@ -11,9 +11,9 @@ its vendored conversion engine and launcher scripts live here.
 
 Download the matching release archive from the GitHub Releases page:
 
-- `AURIXON-Preset-Converter-<version>-windows.zip` — `AURIXON-Preset-Converter.exe`
-- `AURIXON-Preset-Converter-<version>-macos.tar.gz` — `AURIXON-Preset-Converter`
-- `AURIXON-Preset-Converter-<version>-linux.tar.gz` — `AURIXON-Preset-Converter`
+- `AURIXON-Preset-Converter-<version>-windows.zip` — GUI `AURIXON-Preset-Converter.exe` (no console window) + `AURIXON-Preset-Converter-CLI.exe`
+- `AURIXON-Preset-Converter-<version>-macos.tar.gz` — `AURIXON-Preset-Converter.app` + `AURIXON-Preset-Converter-CLI`
+- `AURIXON-Preset-Converter-<version>-linux.tar.gz` — GUI `AURIXON-Preset-Converter` + `AURIXON-Preset-Converter-CLI`
 
 The executable bundles the GUI, CLI, conversion engine, runtime and plugin metadata. The GUI uses the AURIXON logo and window icon, a flat MPC-style toggle (no Tk checkbutton/spinbox chrome), the window title **AURIXON Preset Converter**, and a **中文 / 日本語 / English** language switch in the header.
 Double-click (or run with no arguments) to open the GUI. On macOS, right-click → Open the first
@@ -31,12 +31,12 @@ MPC preset switch:
 CLI inside a binary archive (same executable as the GUI):
 
 ```powershell
-AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --mpc-presets
-AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --no-mpc-presets
-AURIXON-Preset-Converter.exe --help
+AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --mpc-presets
+AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --no-mpc-presets
+AURIXON-Preset-Converter-CLI.exe --help
 ```
 
-On macOS/Linux use `./AURIXON-Preset-Converter ...`.
+On macOS/Linux use `./AURIXON-Preset-Converter-CLI ...`.
 
 ## Start the GUI from source (MPC-style dark / cyan / violet)
 
@@ -130,7 +130,7 @@ Release page:
 - `AURIXON-Preset-Converter-<version>-linux.tar.gz`
 - matching `.sha256` files, plus `aurixon-<version>-mpc.zip` (plugin)
 
-Each archive contains the standalone binary (`AURIXON-Preset-Converter` / `.exe`), `README.md`,
-`QUICKSTART.txt` and the engine licence — **no Python sources or runtime need to be installed by
-the user**. Every change bumps `plugin.json` (`python tools/bump_version.py`); release tags are
+Each archive contains the windowed GUI binary (macOS `.app`), the console CLI binary, `README.md`,
+`QUICKSTART.txt`, the engine licence, the OPPO Sans licence/notice and the Noto Sans CJK OFL licence — **no Python sources or
+runtime need to be installed by the user**. Every change bumps `plugin.json` (`python tools/bump_version.py`); release tags are
 `mpc-v<version>` and must match it. See `docs/RELEASING.md`.

@@ -32,7 +32,7 @@
 namespace vital {
 
   SynthVoiceHandler::SynthVoiceHandler(Output* beats_per_second) :
-      VoiceHandler(0, kMaxPolyphony), producers_(nullptr), beats_per_second_(beats_per_second),
+      VoiceHandler(0, kInitialPolyphony), producers_(nullptr), beats_per_second_(beats_per_second),
       note_from_reference_(nullptr), midi_offset_output_(nullptr),
       bent_midi_(nullptr), current_midi_note_(nullptr), amplitude_envelope_(nullptr), amplitude_(nullptr),
       pitch_wheel_(nullptr), filters_module_(nullptr), lfos_(), envelopes_(), lfo_sources_(), random_(nullptr),

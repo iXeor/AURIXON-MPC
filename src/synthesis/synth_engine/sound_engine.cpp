@@ -513,7 +513,7 @@ namespace vital {
 
     voice_handler_ = new SynthVoiceHandler(beats_per_second_clamped->output());
     addSubmodule(voice_handler_);
-    voice_handler_->setPolyphony(vital::kMaxPolyphony);
+  voice_handler_->setPolyphony(vital::kInitialPolyphony);
     voice_handler_->plug(polyphony, VoiceHandler::kPolyphony);
     voice_handler_->plug(voice_priority, VoiceHandler::kVoicePriority);
     voice_handler_->plug(voice_override, VoiceHandler::kVoiceOverride);
