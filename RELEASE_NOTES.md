@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.16  
+**Version:** 1.4.17  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.16-mpc.zip` · 111949723 bytes (≈ 107 MiB)  
-**SHA-256:** `420D73C0A5F24FDA34E37393F493CAB57A8EC3F2B9F89D058883C76B5240F386`
+**Package:** `aurixon-1.4.17-mpc.zip` · 111949850 bytes (≈ 107 MiB)  
+**SHA-256:** `42E3F523421CE2C4F232BF92D32E7605ECB892FFF981066A050492C291CDB9B6`
+
+> **v1.4.17 (2026-12-20):** Memory retention fix: `mallopt(M_ARENA_MAX, 1)` + `M_MMAP_THRESHOLD`/`M_TRIM_THRESHOLD` at plugin construction (glibc) so engines allocated on the host UI thread but freed on worker threads return pages; `malloc_trim(0)` after drain. Default polyphony 8 → 4 and initial preallocation 4 (dynamic growth still up to 32 in ADVANCE) to cut steady voices memory. MPC SDK provides no memory-allocation/release interface (checked docs/framework: only standard C++/libc); no host memory API to call.
 
 > **v1.4.16 (2026-12-20):** Preset-switch memory peak reworked: **release old engine first, then load the new one**. `loadExtraState` and factory/LEGACY-card loads now ask the audio thread (`releaseRequested_`) to drop the current engine and output brief silence; the UI thread waits for confirmation, drains the retired engine (frees its memory), and only then allocates/loads the candidate. Peak should now be roughly one engine instead of old + new (~2x). If no audio callback is running (host_sim/stopped transport), the old swap path is used. Audio remains silent only for the load window. Test: 18 passed / 1 warning / 0 failures.
 

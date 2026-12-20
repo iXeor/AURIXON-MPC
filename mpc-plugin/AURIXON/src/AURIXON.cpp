@@ -446,6 +446,14 @@ public:
     AurixonPlugin() : mpc::Plugin(makeInfo())
     {
         traceLog("constructor start");
+#if defined(__GLIBC__)
+        // One malloc arena: engines are built on the host UI thread but freed on
+        // worker threads; per-thread arenas otherwise keep freed pages mapped,
+        // so RSS stayed at the two-engine peak after preset switches.
+        mallopt(M_ARENA_MAX, 1);
+        mallopt(M_MMAP_THRESHOLD, 128 * 1024);
+        mallopt(M_TRIM_THRESHOLD, 128 * 1024);
+#endif
         for (auto& slot : retiredSynths_)
             slot.store(nullptr, std::memory_order_relaxed);
 
