@@ -187,20 +187,12 @@ def header_svg(parts, page):
         parts.append(txt(cx, 35, name, 15.5, colour, 700, "middle", 1.2))
         if i == fn:
             parts.append(rect(cx - 29, 46, 58, 3, ACCENT))
-    for dx in (1024, 1128):
-        parts.append(rect(dx, 10, 1, 36, EDGE))
-    parts.append(txt(1034, 15, "MASTER", 10.5, MUTED, 600, spacing=1.2))
-    parts.append(txt(1138, 15, "Q-LINK MAP", 10.5, MUTED, 600, spacing=1.2))
-    parts.append(txt(1138, 41, HEADER_RANGE.get(fn, "01-01"), 16, ACCENT, 700, spacing=0.9))
-    parts.append(rect(1034, 46, 42, 4, TRACK))
-    parts.append(rect(1034, 46, 21, 4, ACCENT))
 
 
 def header_controls(gate=None):
-    return [
-        se("master-display", "Label", {"version": 1, "textStyle": ts(17.0, "ffeef6f8"), "type": "Value",
-                                       "handleName": ph("volume")}, (1034, 21, 84, 24), gate=gate),
-    ]
+    # Header no longer carries read-only MASTER / Q-LINK MAP readouts.  The real
+    # Master control lives on VOICE -> VOICE LEVEL -> Master.
+    return []
 
 
 # ---------------------------------------------------------------------------
@@ -2512,8 +2504,8 @@ def legacy_cards_bg():
     parts.append(txt(150, 536, "SAVE / SAVE AS NEW / DELETE / RESCAN \u2014 file actions apply to the selected user preset file; factory files are never overwritten.", 8, DIM, 500))
     parts.append(txt(150, 558, "Tap a card to load that preset. Page arrows browse all factory + Content/User/Presets .aurixon files.", 8, DIM, 500))
     parts.append(txt(150, 580, "Loaded cards follow the MPC system preset list and file rescans.", 8, DIM, 500))
-    parts.append(txt(60, 458, "\u2039", 22, ACCENT, 700, "middle"))
-    parts.append(txt(272, 458, "\u203a", 22, ACCENT, 700, "middle"))
+    parts.append(txt(988, 548, "\u2039", 22, ACCENT, 700, "middle"))
+    parts.append(txt(1216, 548, "\u203a", 22, ACCENT, 700, "middle"))
     return end_svg(parts)
 
 
@@ -2526,8 +2518,8 @@ def legacy_cards_controls(gate=None):
         controls.append(val_label("card-label-%d" % i, "ui_card_label_%d" % (i + 1),
                                   (x + 12, y + 32, 208, 42), 13.0, "ffeef6f8", "left verticallyCentred"))
         controls.append(hit(x, y, 232, 104, ph("ui_card_pick"), i + 1, 16, None, "preset card %d" % (i + 1)))
-    controls.append(hit(36, 424, 48, 48, ph("ui_card_prev"), 1, 2, None, "previous preset page"))
-    controls.append(hit(248, 424, 48, 48, ph("ui_card_next"), 1, 2, None, "next preset page"))
-    controls.append(val_label("card-page-display", "ui_card_page", (302, 424, 240, 48), 11.0, "ff9bb0ba", "left verticallyCentred"))
+    controls.append(hit(964, 524, 48, 48, ph("ui_card_prev"), 1, 2, None, "previous preset page"))
+    controls.append(hit(1192, 524, 48, 48, ph("ui_card_next"), 1, 2, None, "next preset page"))
+    controls.append(val_label("card-page-display", "ui_card_page", (1014, 524, 184, 48), 10.5, "ff9bb0ba", "horizontallyCentred verticallyCentred"))
     controls.append(G["slot_entry"]("ui_preset_action", "File Action", 28, 496, 100, 94, family="d_ctl_menu"))
     return controls

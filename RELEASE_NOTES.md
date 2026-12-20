@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.3  
+**Version:** 1.4.4  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.3-mpc.zip` · 112,270,308 bytes (≈ 107 MiB)  
-**SHA-256:** `FEBDD5A5A1FDE506F0E96739D72958FDF7142FE427E83C953E527DA870086214`
+**Package:** `aurixon-1.4.4-mpc.zip` · 112088953 bytes (≈ 107 MiB)  
+**SHA-256:** `5B05E3FB30461FEDC9CC48DAEE9E1FEAAE2372FC41C23C9CC37E8D149F680FF2`
+
+> **v1.4.4 (2026-12-20):** Removed the non-functional MASTER and Q-LINK MAP readouts from the touch header on every page (they looked like controls but were static labels). The real Master control remains on VOICE → VOICE LEVEL → Master. LEGACY card page arrows/readout moved to the bottom bar, removing overlap warnings (preview 0 problems).
 
 > **v1.4.3 (2026-12-20):** Fixed LEGACY dynamic preset cards staying empty ("-" / Page 1): card labels and page list are now populated in the constructor after parameters are declared, and `notifyHostParameterChanged` is called when names/pages change on Rescan so the host/TUI refreshes its cached choice labels. Verified via `host_sim describe`: `ui_card_label_1..15` now contain the real factory preset names and `ui_card_page` shows `Page 1 / 1` (or more with user presets).
 
