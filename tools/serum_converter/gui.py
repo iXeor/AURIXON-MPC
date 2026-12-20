@@ -17,6 +17,22 @@ from tkinter import filedialog, messagebox
 
 import converter
 
+
+def _enable_dpi_awareness():
+    """Render at native resolution on HiDPI Windows displays (avoids bitmap-stretched blur)."""
+    if not sys.platform.startswith("win"):
+        return
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)  # PROCESS_PER_MONITOR_DPI_AWARE
+    except Exception:
+        try:
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
+
+
+_enable_dpi_awareness()
+
 BG = "#080d12"
 PANEL = "#0f1a21"
 PANEL2 = "#0b1319"
@@ -217,8 +233,12 @@ class App(tk.Tk):
         self.mode_var = tk.StringVar(value="aurixon")
         self.title("AURIXON Preset Converter")
         self.configure(bg=BG)
-        self.geometry("980x700")
-        self.minsize(860, 600)
+        self.ui_scale = max(1.0, float(self.winfo_fpixels("1i")) / 96.0)
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        w = min(int(1050 * self.ui_scale), max(900, sw - 40))
+        h = min(int(780 * self.ui_scale), max(640, sh - 80))
+        self.geometry("%dx%d+20+20" % (w, h))
+        self.minsize(int(860 * self.ui_scale), int(640 * self.ui_scale))
         _register_bundled_fonts()
         self._ensure_icon()
         self._build()
@@ -265,7 +285,8 @@ class App(tk.Tk):
         header.pack(fill="x", padx=28, pady=(22, 8))
         logo_path = converter.HERE / "assets" / "aurixon-wordmark.png"
         try:
-            self._logo = tk.PhotoImage(file=str(logo_path)).subsample(5, 5)
+            self._logo = tk.PhotoImage(file=str(logo_path)).subsample(4 if self.ui_scale >= 1.25 else 5,
+                                                                      4 if self.ui_scale >= 1.25 else 5)
             tk.Label(header, image=self._logo, bg=BG, bd=0).pack(side="left")
         except Exception:
             tk.Label(header, text="AURIXON", fg=CYAN, bg=BG, font=(FONT, 22, "bold")).pack(side="left")
@@ -321,7 +342,8 @@ class App(tk.Tk):
         row3 = tk.Frame(opt, bg=PANEL)
         row3.pack(fill="x", padx=16, pady=(0, 8))
         Toggle(row3, self._t("wt_toggle"), self.wt_var).pack(side="left")
-        self.xpl_state = tk.Label(opt, text="", fg=CYAN, bg=PANEL, font=(FONT, 9), justify="left", wraplength=900)
+        self.xpl_state = tk.Label(opt, text="", fg=CYAN, bg=PANEL, font=(FONT, 9), justify="left",
+                                  wraplength=int(880 * self.ui_scale))
         self.xpl_state.pack(fill="x", padx=16, pady=(0, 10))
         self.xpl_var.trace_add("write", lambda *_: self._sync_xpl_state())
         self.mode_var.trace_add("write", lambda *_: self._sync_xpl_state())
