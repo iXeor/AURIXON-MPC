@@ -159,6 +159,14 @@ cannot accidentally write or delete files. User presets (`Content/User/Presets`)
 and the 15 factory `.aurixon` files are still browsed by the native PRESET
 menus / file actions; the card grid is the design's fast factory-preset view.
 
+**35 converted user presets are shipped in `Content/User/Presets`** (13 Bass,
+5 Chord, 8 Lead, 1 Pad, 8 Pluck). They appear as `User: <category> - <name>`
+in the native PRESET menu (50 entries total with the 15 factory presets) and
+in `FILE ACTIONS >`. Their `author` is `Futaba / HIGH28`, comments read
+`AURIXON MPC fork by 39milli`, and no source-author or Serum metadata is kept.
+See `../../SERUM_PRESETS.md` for the conversion method, full list and fidelity
+limitations.
+
 ## Live curves and other controls
 
 - Voice oscillator plots (`ui_osc_wave_N`), envelope widgets (ADSR), filter
