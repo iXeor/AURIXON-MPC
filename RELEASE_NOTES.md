@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.2  
+**Version:** 1.4.3  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.2-mpc.zip` · 112,270,118 bytes (≈ 107 MiB)  
-**SHA-256:** `8691F68FEC5318E47FB8E0527855C0D1A2A619BEC79DE3990F6B7BE71B0104DF`
+**Package:** `aurixon-1.4.3-mpc.zip` · 112,270,308 bytes (≈ 107 MiB)  
+**SHA-256:** `FEBDD5A5A1FDE506F0E96739D72958FDF7142FE427E83C953E527DA870086214`
+
+> **v1.4.3 (2026-12-20):** Fixed LEGACY dynamic preset cards staying empty ("-" / Page 1): card labels and page list are now populated in the constructor after parameters are declared, and `notifyHostParameterChanged` is called when names/pages change on Rescan so the host/TUI refreshes its cached choice labels. Verified via `host_sim describe`: `ui_card_label_1..15` now contain the real factory preset names and `ui_card_page` shows `Page 1 / 1` (or more with user presets).
 
 > **v1.4.2 (2026-12-20):** Converter: BROWSE FOLDER / BROWSE FILES / OUTPUT FOLDER now have visible 2px outlines and a lighter fill (hover turns cyan); removed the non-clickable 转换 / 打包 / 安装 tab labels. Conversion direction is stated as explicit source → target pairs with a scope note. DPI-aware crisp text, OFL Noto CJK subset, single windowed binary.
 

@@ -457,6 +457,9 @@ public:
 
         writeManifestIfRequested();
 
+        // Populate the LEGACY dynamic preset cards from the real file list.
+        refreshPresetCards();
+
         loaderThread_ = std::thread([this] { loaderLoop(); });
         traceLog("constructor done address=%p stop=%d", static_cast<void*>(this),
                  loaderStop_.load(std::memory_order_relaxed) ? 1 : 0);
@@ -1666,6 +1669,12 @@ private:
             }
             syncing_.store(was, std::memory_order_release);
         }
+        // Choice labels are cached by the host; notify explicitly so freshly
+        // scanned preset names and page names replace the initial "-" labels.
+        notifyHostParameterChanged(cardPageParam_);
+        for (int idx : cardLabelParams_)
+            notifyHostParameterChanged(idx);
+        requestDisplayUpdate();
     }
 
     void rescanPresetFiles(bool notify)
@@ -1707,9 +1716,9 @@ private:
                 choices.emplace_back("Init");
             params_[static_cast<size_t>(factoryPresetParam_)].choices = choices;
         }
+        refreshPresetCards();
         if (notify)
             requestDisplayUpdate();
-        refreshPresetCards();
     }
 
     void selectPresetFile(int index, bool notify)
