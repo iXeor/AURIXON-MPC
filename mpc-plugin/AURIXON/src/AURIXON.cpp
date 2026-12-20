@@ -2479,7 +2479,10 @@ private:
         engineIdle_ = false;
         activeNotes_.reset();
         refreshRequested_.store(false, std::memory_order_relaxed);
-        refreshRemaining_ = 0.0;
+        // Keep the visualisation path alive for a short window after a preset
+        // swap: the idle bypass otherwise stops graph writes before the
+        // wavetable / LFO / filter Plotter controls ever receive a frame.
+        refreshRemaining_ = 3.0;
         factoryRawPending_.store(false, std::memory_order_relaxed);
         appliedSerial_.store(requestedSerial_.load(std::memory_order_acquire), std::memory_order_release);
         retireSynth(old);

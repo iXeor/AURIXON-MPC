@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.6  
+**Version:** 1.4.7  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.6-mpc.zip` · 112090243 bytes (≈ 107 MiB)  
-**SHA-256:** `2273398168511DC3A0D4D5EC8FDFDB7EF781680038F4183AE4E6C0AF9C7A3021`
+**Package:** `aurixon-1.4.7-mpc.zip` · 112090415 bytes (≈ 107 MiB)  
+**SHA-256:** `0E741179E30A7E556D467EB243C1A11072482209E0348231B92AEA3F0E83DE8D`
+
+> **v1.4.7 (2026-12-20):** Fixed blank wavetable filmstrip / plots (VOICE live wavetable, LFO shape, Wavetable Editor 2D / 3D slices / SAMPLE, filter graphs) at idle after loading a preset. The idle bypass started before graph frames were written; `applyIncomingSynth()` now keeps the visualization refresh window alive for 3 s after a preset swap, so the Plotter controls receive waveform data (history retained). No change to the idle CPU bypass after the refresh window.
 
 > **v1.4.6 (2026-12-20):** Header MASTER is now a real rotary KNOB (48 px filmstrip, drag/tap like the panel knobs) bound to `volume`, with MASTER label and live value to its right. Replaces the temporary slider. Preview 0 problems.
 
