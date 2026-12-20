@@ -38,7 +38,7 @@ WARM = "#ff9a8f"
 FONT = "Roboto, Arial, sans-serif"
 MONO = "Consolas, 'Courier New', monospace"
 
-FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "MPE"]
+FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "AFTERTOUCH"]
 HEADER_RANGE = {0: "01-10", 1: "01-12", 2: "01-16", 3: "01-13", 4: "01", 5: "01-08"}
 FACTORY_PRESETS = [
     "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
@@ -2524,4 +2524,41 @@ def legacy_cards_controls(gate=None):
     controls.append(hit(1192, 524, 48, 48, ph("ui_card_next"), 1, 2, None, "next preset page"))
     controls.append(val_label("card-page-display", "ui_card_page", (1014, 524, 184, 48), 10.5, "ff9bb0ba", "horizontallyCentred verticallyCentred"))
     controls.append(G["slot_entry"]("ui_preset_action", "File Action", 28, 496, 100, 94, family="d_ctl_menu"))
+    return controls
+
+
+# ---------------------------------------------------------------------------
+# AFTERTOUCH configuration (3 routes; replaces MPE page)
+# ---------------------------------------------------------------------------
+def aftertouch_bg():
+    parts = start_svg()
+    header_svg(parts, {"fn": 4, "panel_index": 0})
+    parts.append(rect(0, 56, 1280, 52, "#0a1319d9"))
+    parts.append(rect(0, 107, 1280, 1, EDGE))
+    parts.append(txt(32, 88, "AFTERTOUCH", 17, TEXT, 700, spacing=1.4))
+    parts.append(txt(1246, 86, "CHANNEL PRESSURE + POLY AFTERTOUCH", 8.5, MUTED, 600, "end", 1.0))
+    parts.append(rect(16, 120, 1248, 492, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(40, 154, "AFTERTOUCH ENABLED", 11, TEXT, 700, spacing=1.1))
+    parts.append(txt(300, 154, "When enabled, incoming aftertouch is converted to the routes below.", 8.5, MUTED, 500))
+    for i in range(3):
+        y = 196 + i * 110
+        parts.append(rect(32, y, 1216, 98, PANEL, EDGE, 1, 0))
+        parts.append(txt(48, y + 22, "ROUTE %d" % (i + 1), 9.5, ACCENT, 700, spacing=1.1))
+        parts.append(txt(48, y + 60, "DESTINATION", 8, MUTED, 600, spacing=0.9))
+        parts.append(txt(360, y + 60, "AMOUNT", 8, MUTED, 600, spacing=0.9))
+    parts.append(txt(40, 556, "Aftertouch 0..127 is scaled 0..1. The base value is snapshotted when aftertouch starts and restored on release or when", 8.5, MUTED, 500))
+    parts.append(txt(40, 574, "the route/destination changes. Destinations: Filter 1 Cutoff / Resonance / Drive, Osc 1 Level / Wave Frame / Tune.", 8.5, MUTED, 500))
+    parts.append(txt(40, 592, "TIP: amounts are bipolar (-100%..+100%). 0% leaves the destination unchanged; a route with destination Off is inactive.", 8.5, DIM, 500))
+    return end_svg(parts)
+
+
+def aftertouch_controls(gate=None):
+    controls = [ie("skin-background", "bg-4-0.png", (0, 0, 1280, 628))]
+    controls.extend(header_controls(None))
+    controls.append(switch_entry("ui_at_on", 360, 138, 70, 28))
+    for i in range(3):
+        y = 196 + i * 110
+        controls.append(G["slot_entry"]("ui_at_%d_dest" % (i + 1), "Destination", 96, y + 4, 200, 94, family="d_ctl_menu"))
+        controls.append(slider_h("at-amt-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (380, y + 28, 320, 48), bipolar=True))
+        controls.append(val_label("at-amt-val-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (720, y + 38, 110, 32), 17.0, "ffeef6f8", "left verticallyCentred"))
     return controls

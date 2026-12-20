@@ -271,6 +271,19 @@ public:
 
     void dispatchMidi(const mpc::MidiEvent& event, int sampleOffset)
     {
+        const uint8_t atStatus = event.data[0] & 0xF0;
+        if (atStatus == 0xD0 && event.size >= 2) {
+            aftertouch_ = event.data[1] / 127.0f;
+            aftertouchFromPoly_ = false;
+        } else if (atStatus == 0xA0 && event.size >= 3) {
+            lastPolyNote_ = event.data[1];
+            aftertouch_ = event.data[2] / 127.0f;
+            aftertouchFromPoly_ = true;
+        } else if ((atStatus == 0x80 || (atStatus == 0x90 && event.data[2] == 0)) &&
+                   aftertouchFromPoly_ && event.size >= 2 && event.data[1] == lastPolyNote_) {
+            aftertouch_ = 0.0f;
+            aftertouchFromPoly_ = false;
+        }
         mpc::MidiEvent routed = event;
         if (mpeEnabled_)
         {
@@ -333,6 +346,8 @@ public:
         processModulationChanges();
     }
 
+    float aftertouch() const { return aftertouch_; }
+
     // The headless synth has no GUI. SynthBase's MIDI listener methods otherwise
     // allocate and post GUI callback messages from the audio thread.
     void pitchWheelMidiChanged(vital::mono_float) override { }
@@ -346,6 +361,9 @@ private:
     bool mpeEnabled_ = false;
     bool pressOn_ = true;
     bool slideOn_ = true;
+    float aftertouch_ = 0.0f;
+    bool aftertouchFromPoly_ = false;
+    uint8_t lastPolyNote_ = 0;
     uint8_t mpeMasterChannel_ = 0;
     uint8_t mpeFirstMemberChannel_ = 1;
     bool mpeLayoutValid_ = false;
@@ -524,6 +542,7 @@ public:
         applyIncomingSynth();
         if (!synth_)
             return;
+        applyAftertouch();
 
         synth_->getEngine()->allSoundsOff();
         synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
@@ -1661,6 +1680,16 @@ private:
             const std::string name = "Preset Card " + std::to_string(i + 1);
             cardLabelParams_.push_back(addToolChoice(id.c_str(), name.c_str(), {"-"}));
         }
+        // Aftertouch configuration (replaces the removed MPE page).
+        atOnParam_ = addToolChoice("ui_at_on", "Aftertouch Enable", {"Off", "On"});
+        const std::vector<std::string> atDest = {"Off", "Filter 1 Cutoff", "Filter 1 Resonance",
+            "Filter 1 Drive", "Osc 1 Level", "Osc 1 Wave Frame", "Osc 1 Tune"};
+        for (int i = 0; i < 3; ++i) {
+            const std::string dId = "ui_at_" + std::to_string(i + 1) + "_dest";
+            const std::string aId = "ui_at_" + std::to_string(i + 1) + "_amount";
+            atDestParams_[static_cast<size_t>(i)] = addToolChoice(dId.c_str(), ("Aftertouch Route " + std::to_string(i + 1) + " Destination").c_str(), atDest);
+            atAmountParams_[static_cast<size_t>(i)] = addToolFloat(aId.c_str(), ("Aftertouch Route " + std::to_string(i + 1) + " Amount").c_str(), -100.0f, 100.0f, 0.0f);
+        }
     }
 
     File userPresetFile(int slot) const
@@ -2492,6 +2521,81 @@ private:
         }
     }
 
+    void endAftertouch()
+    {
+        for (int i = 0; i < 3; ++i) {
+            const int ci = atSnapControl_[static_cast<size_t>(i)];
+            if (ci >= 0 && ci < static_cast<int>(controlPointers_.size()) && controlPointers_[static_cast<size_t>(ci)])
+                controlPointers_[static_cast<size_t>(ci)]->set(atSnapBase_[static_cast<size_t>(i)]);
+            atSnapControl_[static_cast<size_t>(i)] = -1;
+            atSnapDest_[static_cast<size_t>(i)] = -1;
+            atSnapGet_[static_cast<size_t>(i)] = -1;
+        }
+        atActive_ = false;
+    }
+
+    void applyAftertouch()
+    {
+        if (!synth_ || atOnParam_ < 0)
+            return;
+        const bool enabled = std::lround(get(atOnParam_)) != 0;
+        const float at = enabled ? mpc::clamp(synth_->aftertouch(), 0.0f, 1.0f) : 0.0f;
+        bool changed = false;
+        if (atActive_) {
+            for (int i = 0; i < 3; ++i) {
+                if (static_cast<int>(std::lround(get(atDestParams_[static_cast<size_t>(i)]))) != atSnapDest_[static_cast<size_t>(i)] ||
+                    std::abs(get(atAmountParams_[static_cast<size_t>(i)]) - atSnapAmount_[static_cast<size_t>(i)]) > 0.001f)
+                    changed = true;
+            }
+        }
+        if (changed)
+            endAftertouch();
+        if (at <= 0.0005f) {
+            if (atActive_)
+                endAftertouch();
+            return;
+        }
+        static const char* kAtNames[6] = {"filter_1_cutoff", "filter_1_resonance", "filter_1_drive",
+                                          "osc_1_level", "osc_1_wave_frame", "osc_1_tune"};
+        if (!atActive_) {
+            for (int i = 0; i < 3; ++i) {
+                atSnapDest_[static_cast<size_t>(i)] = static_cast<int>(std::lround(get(atDestParams_[static_cast<size_t>(i)])));
+                atSnapAmount_[static_cast<size_t>(i)] = get(atAmountParams_[static_cast<size_t>(i)]);
+                atSnapControl_[static_cast<size_t>(i)] = -1;
+                atSnapGet_[static_cast<size_t>(i)] = -1;
+                atSnapBase_[static_cast<size_t>(i)] = 0.0f;
+                atSnapRange_[static_cast<size_t>(i)] = 0.0f;
+                const int dest = atSnapDest_[static_cast<size_t>(i)];
+                if (dest <= 0 || dest > 6)
+                    continue;
+                auto found = controlIndex_.find(kAtNames[dest - 1]);
+                if (found == controlIndex_.end() || found->second < 0 || found->second >= static_cast<int>(controlPointers_.size()))
+                    continue;
+                const int ci = found->second;
+                auto* control = controlPointers_[static_cast<size_t>(ci)];
+                if (control == nullptr)
+                    continue;
+                atSnapControl_[static_cast<size_t>(i)] = ci;
+                atSnapGet_[static_cast<size_t>(i)] = ci;
+                atSnapBase_[static_cast<size_t>(i)] = control->value();
+                const mpc::Param& p = param(ci);
+                atSnapRange_[static_cast<size_t>(i)] = p.max - p.min;
+                atSnapMin_[static_cast<size_t>(i)] = p.min;
+                atSnapMax_[static_cast<size_t>(i)] = p.max;
+            }
+            atActive_ = true;
+        }
+        for (int i = 0; i < 3; ++i) {
+            const int ci = atSnapControl_[static_cast<size_t>(i)];
+            if (ci < 0)
+                continue;
+            const float amount = atSnapAmount_[static_cast<size_t>(i)] / 100.0f;
+            const float target = mpc::clamp(atSnapBase_[static_cast<size_t>(i)] + atSnapRange_[static_cast<size_t>(i)] * amount * at,
+                                            atSnapMin_[static_cast<size_t>(i)], atSnapMax_[static_cast<size_t>(i)]);
+            controlPointers_[static_cast<size_t>(ci)]->set(target);
+        }
+    }
+
     void applyIncomingSynth()
     {
         MpcHeadlessSynth* incoming = incomingSynth_.exchange(nullptr, std::memory_order_acq_rel);
@@ -2536,6 +2640,10 @@ private:
         refreshRemaining_ = restoredFromState ? 0.0 : 3.0;
         nextGraphUpdate_ = graphTime_;
         uiTouched_.store(!restoredFromState, std::memory_order_relaxed);
+        atActive_ = false;
+        atSnapControl_.fill(-1);
+        atSnapDest_.fill(-1);
+        atSnapGet_.fill(-1);
         factoryRawPending_.store(false, std::memory_order_relaxed);
         appliedSerial_.store(requestedSerial_.load(std::memory_order_acquire), std::memory_order_release);
         retireSynth(old);
@@ -2808,7 +2916,7 @@ private:
 
     std::unique_ptr<MpcHeadlessSynth> synth_;
     std::atomic<MpcHeadlessSynth*> incomingSynth_ {nullptr};
-    std::array<std::atomic<MpcHeadlessSynth*>, 4> retiredSynths_;
+    std::array<std::atomic<MpcHeadlessSynth*>, 8> retiredSynths_;
     std::mutex retiredMutex_;
     std::thread loaderThread_;
     std::atomic<bool> loaderStop_ {false};
@@ -2855,6 +2963,18 @@ private:
     int cardNextParam_ = -1;
     std::vector<int> cardLabelParams_;
     int cardPage_ = 0;
+    int atOnParam_ = -1;
+    std::array<int, 3> atDestParams_ {-1, -1, -1};
+    std::array<int, 3> atAmountParams_ {-1, -1, -1};
+    bool atActive_ = false;
+    std::array<int, 3> atSnapControl_ {-1, -1, -1};
+    std::array<int, 3> atSnapGet_ {-1, -1, -1};
+    std::array<int, 3> atSnapDest_ {-1, -1, -1};
+    std::array<float, 3> atSnapAmount_ {0.0f, 0.0f, 0.0f};
+    std::array<float, 3> atSnapBase_ {0.0f, 0.0f, 0.0f};
+    std::array<float, 3> atSnapRange_ {0.0f, 0.0f, 0.0f};
+    std::array<float, 3> atSnapMin_ {0.0f, 0.0f, 0.0f};
+    std::array<float, 3> atSnapMax_ {0.0f, 0.0f, 0.0f};
     std::vector<std::string> wtFileLabels_;
     std::vector<std::string> wtFilePaths_;
     std::vector<std::string> lfoFileLabels_;

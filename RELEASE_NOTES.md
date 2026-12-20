@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.12  
+**Version:** 1.4.13  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.12-mpc.zip` · 111998567 bytes (≈ 107 MiB)  
-**SHA-256:** `BA267CF7CF108EB1AAA9860102445953D17A2AB7014E477FF6DDD908C48DC57F`
+**Package:** `aurixon-1.4.13-mpc.zip` · 112022815 bytes (≈ 107 MiB)  
+**SHA-256:** `7A9CAB25B2ABC5DE84E4A3F02FB0E15F1A7DA98202283A73CD3B2C4E00BBAFFE`
+
+> **v1.4.13 (2026-12-20):** MPE support removed (page, tab, MPE extension parameters) and replaced by a 5th **AFTERTOUCH** tab: master enable, 3 routes with Destination (Filter 1 Cutoff / Resonance / Drive, Osc 1 Level / Wave Frame / Tune) and bipolar Amount (-100..+100%); Channel Pressure + Poly Aftertouch captured from MIDI, base value snapshotted and restored on release; route changes re-snapshot. Memory: preset-switch peak reduced — initial vocals preallocated 8 → 2, default polyphony 8 → 4 (user can still raise to 32 in ADVANCE), retire queue 4 → 8 slots. Older voices still grow on demand up to configured polyphony.
 
 > **v1.4.12 (2026-12-20):** Fixed Linux converter packaging silent exit 1: bash 5 under `set -e` treats the failing `$( [ "$PLATFORM" = "windows" ] && echo .exe )` inside the `BIN=...` assignment as errexit (bash 3.2 on macOS did not). Package step now uses explicit macos/windows/else branches with no command substitutions. macOS & Windows converter jobs already pass; Linux should now pass. Windows binary rebuilt.
 

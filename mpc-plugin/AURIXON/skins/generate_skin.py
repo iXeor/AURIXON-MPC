@@ -2150,8 +2150,8 @@ def build():
         {"fn": 2, "name": "MATRIX", "title": "MATRIX", "handle": None,
          "panels": [{"kind": "matrix", "fn": 2, "sub": 0, "title": "MODULATION MATRIX"}]},
         {"fn": 3, "name": "ADVANCE", "title": "ADVANCE", "handle": "ui_advance_panel", "panels": advance_panels},
-        {"fn": 4, "name": "MPE", "title": "MPE", "handle": None,
-         "panels": [{"kind": "mpe", "fn": 4, "sub": 0, "title": "MPE / EXPRESSION"}]},
+        {"fn": 4, "name": "AFTERTOUCH", "title": "AFTERTOUCH", "handle": None,
+         "panels": [{"kind": "aftertouch", "fn": 4, "sub": 0, "title": "AFTERTOUCH"}]},
     ]
     qlink_maps = {
         0: ["osc_1_level", "osc_1_pan", "osc_1_tune", "osc_1_transpose",
@@ -2162,12 +2162,12 @@ def build():
             "eq_low_gain", "eq_band_gain", "eq_high_gain", "delay_dry_wet"],
         2: [("modulation_%d_amount" % (i + 1)) for i in range(8)] +
            [("modulation_%d_bypass" % (i + 1)) for i in range(8)],
+        4: ["ui_at_on", "ui_at_1_dest", "ui_at_1_amount", "ui_at_2_dest", "ui_at_2_amount",
+            "ui_at_3_dest", "ui_at_3_amount"],
         3: ["filter_1_cutoff", "filter_1_resonance", "filter_1_drive", "filter_1_on",
             "filter_2_cutoff", "filter_2_resonance", "filter_2_drive", "filter_2_on",
             "voice_amplitude", "volume", "effect_chain_mix", "effect_chain_bypass",
             "pitch_bend_range"],
-        4: ["mpe_on", "mpe_zone", "mpe_channels", "mpe_bend_range",
-            "mpe_press_on", "mpe_slide_on", "mpe_lock", "mpe_perf_lock"],
     }
     matrix_p["qlink_map"] = [p for p in qlink_maps[2][:16]]
 
@@ -2238,6 +2238,9 @@ def build():
             elif kind == "mpe":
                 art["bg-5-0.svg"] = mpe_bg(); sizes["bg-5-0.svg"] = (1280, 628)
                 controls.extend(mpe_controls(None))
+            elif kind == "aftertouch":
+                art["bg-4-0.svg"] = design_ui.aftertouch_bg(); sizes["bg-4-0.svg"] = (1280, 628)
+                controls.extend(design_ui.aftertouch_controls(None))
             elif kind == "matrix":
                 controls.extend(design_ui.matrix_controls())
             elif kind == "standard_nogate":
