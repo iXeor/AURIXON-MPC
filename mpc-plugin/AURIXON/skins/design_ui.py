@@ -187,12 +187,26 @@ def header_svg(parts, page):
         parts.append(txt(cx, 35, name, 15.5, colour, 700, "middle", 1.2))
         if i == fn:
             parts.append(rect(cx - 29, 46, 58, 3, ACCENT))
+    parts.append(rect(1024, 10, 1, 36, EDGE))
+    parts.append(txt(1034, 17, "MASTER", 9.5, MUTED, 600, spacing=1.1))
 
 
 def header_controls(gate=None):
-    # Header no longer carries read-only MASTER / Q-LINK MAP readouts.  The real
-    # Master control lives on VOICE -> VOICE LEVEL -> Master.
-    return []
+    # Real interactive synth volume control in the header (not a readout):
+    # a compact horizontal slider bound to the engine's `volume` parameter,
+    # plus a live numeric value.  Q-LINK MAP was removed (no backing control).
+    return [
+        se("master-display", "Label", {"version": 1, "textStyle": ts(12.0, "ffeef6f8"), "type": "Value",
+                                       "handleName": ph("volume")}, (1092, 7, 44, 22), gate=gate),
+        se("master-header-slider", "Slider", {"version": 2, "sliderType": "ColourBar",
+                                              "direction": "Horizontal",
+                                              "backgroundColour": "ff0c141a",
+                                              "outlineColour": "ff273b45",
+                                              "valueColour": "ff63e6df",
+                                              "isBipolar": False,
+                                              "handleName": ph("volume")},
+           (1034, 25, 84, 28), focus="Yes", invalid="Show", gate=gate),
+    ]
 
 
 # ---------------------------------------------------------------------------

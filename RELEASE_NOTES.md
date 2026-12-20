@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.4  
+**Version:** 1.4.5  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.4-mpc.zip` · 112088953 bytes (≈ 107 MiB)  
-**SHA-256:** `5B05E3FB30461FEDC9CC48DAEE9E1FEAAE2372FC41C23C9CC37E8D149F680FF2`
+**Package:** `aurixon-1.4.5-mpc.zip` · 112135575 bytes (≈ 107 MiB)  
+**SHA-256:** `47B1A6837FBCD1D306ACED395DFF8E9B82F5F0419419735650B424C27AB80345`
+
+> **v1.4.5 (2026-12-20):** The header **MASTER** label is back with a real interactive horizontal slider bound to the synth `volume` parameter + live numeric readout (not a static display). Q-LINK MAP remains removed (no backing control). Preview 0 problems.
 
 > **v1.4.4 (2026-12-20):** Removed the non-functional MASTER and Q-LINK MAP readouts from the touch header on every page (they looked like controls but were static labels). The real Master control remains on VOICE → VOICE LEVEL → Master. LEGACY card page arrows/readout moved to the bottom bar, removing overlap warnings (preview 0 problems).
 
