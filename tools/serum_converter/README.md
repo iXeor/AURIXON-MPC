@@ -7,7 +7,38 @@ and **Serum wavetables (`.wav`)**. It produces ready-to-copy **AURIXON user pres
 No presets from the conversion test packs are committed to this repository: only the converter,
 its vendored conversion engine and launcher scripts live here.
 
-## Start the GUI (MPC-style dark / cyan / violet)
+## Standalone binaries (Windows / macOS / Linux — no Python needed)
+
+Download the matching release archive from the GitHub Releases page:
+
+- `AURIXON-Preset-Converter-<version>-windows.zip` — `AURIXON-Preset-Converter.exe`
+- `AURIXON-Preset-Converter-<version>-macos.tar.gz` — `AURIXON-Preset-Converter`
+- `AURIXON-Preset-Converter-<version>-linux.tar.gz` — `AURIXON-Preset-Converter`
+
+The executable bundles the GUI, CLI, conversion engine, runtime and plugin metadata. The GUI uses the AURIXON logo and window icon, a flat MPC-style toggle (no Tk checkbutton/spinbox chrome), the window title **AURIXON Preset Converter**, and a **中文 / 日本語 / English** language switch in the header.
+Double-click (or run with no arguments) to open the GUI. On macOS, right-click → Open the first
+time because the CI binary is unsigned. No Python install is required.
+
+MPC preset switch:
+
+- **ON** (GUI checkbox `CONVERT TO MPC PRESETS (XPL)`; CLI `--mpc-presets`, default): produces
+  `.aurixon` presets, `.aurixontable` wavetables **and** `Presets/*.xpl` entries for the MPC
+  built-in preset list.
+- **OFF** (uncheck the box; CLI `--no-mpc-presets`): only AURIXON `.aurixon` presets and wavetables.
+  No `.xpl` files are generated, the MPC preset-list mount is skipped, and stale `.xpl` files from
+  a previous run in the same output folder are removed. `INSTALL.txt` explains the Content-only copy.
+
+CLI inside a binary archive (same executable as the GUI):
+
+```powershell
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --mpc-presets
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --no-mpc-presets
+AURIXON-Preset-Converter.exe --help
+```
+
+On macOS/Linux use `./AURIXON-Preset-Converter ...`.
+
+## Start the GUI from source (MPC-style dark / cyan / violet)
 
 ```powershell
 cd tools\serum_converter
@@ -63,8 +94,9 @@ Restart the MPC or re-insert the plugin. See `INSTALL.txt` inside the package fo
 
 ## Requirements
 
-- Python 3.10+ with Tkinter (bundled with the Windows Python installer).
-- `pip install -r requirements.txt` (zstandard, cbor2) for Serum 2 decoding.
+- **Using a release binary: none** — the executable is self-contained.
+- **Running from source:** Python 3.10+ with Tkinter and `pip install -r requirements.txt`
+  (zstandard, cbor2). To build a binary: `pip install -r requirements-build.txt` (adds PyInstaller).
 - For **MPC `.xpl` generation** the tool has two paths:
   - *With SDK + native build present* (`build/native/aurixon.dll`, `tools/presets.py`, `.sdk-tools/host_sim.exe`;
     looked up under `../../mpc-plugin-builder-sdk`, `MPC_PLUGIN_BUILDER_SDK`, or `D:\MPC Porting\mpc-plugin-builder-sdk`):
@@ -89,15 +121,16 @@ Restart the MPC or re-insert the plugin. See `INSTALL.txt` inside the package fo
 
 ## CI / release artifacts (Windows, macOS, Linux)
 
-GitHub Actions (`.github/workflows/mpc-plugin.yml`) packages this tool on a 3-OS matrix and
-publishes the archives together with the MPC plugin on the GitHub Release page:
+GitHub Actions (`.github/workflows/mpc-plugin.yml`) builds this tool as a **standalone PyInstaller
+binary** on a 3-OS matrix and publishes the archives together with the MPC plugin on the GitHub
+Release page:
 
 - `AURIXON-Preset-Converter-<version>-windows.zip`
 - `AURIXON-Preset-Converter-<version>-macos.tar.gz`
 - `AURIXON-Preset-Converter-<version>-linux.tar.gz`
 - matching `.sha256` files, plus `aurixon-<version>-mpc.zip` (plugin)
 
-Each archive contains `run_gui.bat` / `run_gui.sh`, `run_cli.bat` / `run_cli.sh`, the converter,
-vendored engine, README and `QUICKSTART.txt`. On Linux install Tk if needed
-(`sudo apt install python3-tk`). Every change bumps `plugin.json` (`python tools/bump_version.py`);
-release tags are `mpc-v<version>` and must match it. See `docs/RELEASING.md`.
+Each archive contains the standalone binary (`AURIXON-Preset-Converter` / `.exe`), `README.md`,
+`QUICKSTART.txt` and the engine licence — **no Python sources or runtime need to be installed by
+the user**. Every change bumps `plugin.json` (`python tools/bump_version.py`); release tags are
+`mpc-v<version>` and must match it. See `docs/RELEASING.md`.

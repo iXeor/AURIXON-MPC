@@ -110,20 +110,56 @@ jobs:
       - name: Install converter prerequisites
         shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r tools/serum_converter/requirements.txt
+          set -euo pipefail
+          if [ "${{ matrix.platform }}" = "linux" ]; then
+            # Use the distribution Python so Tkinter is available to PyInstaller.
+            sudo apt-get update
+            sudo apt-get install -y python3-tk python3-pip
+            PY=/usr/bin/python3
+            echo "PYTHON_BIN=$PY" >> "$GITHUB_ENV"
+            "$PY" -m pip install --break-system-packages --upgrade pip
+            "$PY" -m pip install --break-system-packages -r tools/serum_converter/requirements-build.txt
+          else
+            PY=python
+            echo "PYTHON_BIN=$PY" >> "$GITHUB_ENV"
+            "$PY" -m pip install --upgrade pip
+            "$PY" -m pip install -r tools/serum_converter/requirements-build.txt
+          fi
+          "$PY" -c "import tkinter; print('Tk', tkinter.TkVersion)"
 
-      - name: Smoke-test converter
+      - name: Smoke-test converter source
         shell: bash
         run: |
           set -euo pipefail
-          python tools/serum_converter/update_plugin_meta.py
+          "$PYTHON_BIN" tools/serum_converter/update_plugin_meta.py
           cd tools/serum_converter
-          python -m py_compile converter.py gui.py
-          python converter.py --help > /dev/null
+          "$PYTHON_BIN" -m py_compile converter.py gui.py launcher.py
+          "$PYTHON_BIN" converter.py --help > /dev/null
           echo "converter CLI and GUI source compile on ${{ matrix.platform }}"
 
-      - name: Package converter for ${{ matrix.platform }}
+      - name: Build standalone converter binary (PyInstaller)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd tools/serum_converter
+          SEP=":"
+          if [ "${{ matrix.platform }}" = "windows" ]; then SEP=";"; fi
+          ICON_ARGS=()
+          if [ "${{ matrix.platform }}" = "windows" ]; then ICON_ARGS=(--icon assets/aurixon-icon.ico); fi
+          "$PYTHON_BIN" -m PyInstaller --noconfirm --clean --onefile --console \
+            --name "AURIXON-Preset-Converter" \
+            --distpath ../../build/pyinstaller/dist \
+            --workpath ../../build/pyinstaller/work \
+            --specpath . \
+            --paths . --paths vendor \
+            --collect-all serum2vital \
+            --add-data "vendor/plugin_meta.json${SEP}vendor" \
+            --add-data "assets${SEP}assets" \
+            --hidden-import converter --hidden-import gui \
+            "${ICON_ARGS[@]}" \
+            launcher.py
+
+      - name: Package converter binary for ${{ matrix.platform }}
         id: package
         shell: bash
         run: |
@@ -134,20 +170,24 @@ jobs:
           STAGE="dist/${NAME}"
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
-          cp -R tools/serum_converter/. "$STAGE/"
-          find "$STAGE" -type d -name '__pycache__' -prune -exec rm -rf {} +
-          find "$STAGE" -type f -name '*.pyc' -delete
-          chmod +x "$STAGE/run_gui.sh" "$STAGE/run_cli.sh"
+          BIN="../../build/pyinstaller/dist/AURIXON-Preset-Converter"
+          if [ "$PLATFORM" = "windows" ]; then BIN="${BIN}.exe"; fi
+          cp "$BIN" "$STAGE/"
+          cp tools/serum_converter/README.md "$STAGE/README.md"
+          cp tools/serum_converter/vendor/LICENSE-serum-to-vital.txt "$STAGE/LICENSE-serum-to-vital.txt"
+          if [ "$PLATFORM" != "windows" ]; then chmod +x "$STAGE/AURIXON-Preset-Converter"; fi
           cat > "$STAGE/QUICKSTART.txt" <<EOF
-          AURIXON Preset Converter ${VERSION} - ${PLATFORM}
+          AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binary)
 
-          Windows: double-click run_gui.bat (or run: python gui.py)
-          macOS/Linux: run ./run_gui.sh (or: python3 gui.py)
-          CLI: python converter.py "<source folder>" --out "<output folder>" --xpl-start 16
+          Windows: double-click AURIXON-Preset-Converter.exe to open the GUI.
+          macOS/Linux: run ./AURIXON-Preset-Converter (or double-click; on macOS right-click > Open if unsigned).
+          CLI: AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --mpc-presets
+               AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --no-mpc-presets   (AURIXON presets only)
 
-          First run: python -m pip install -r requirements.txt
-          Linux GUI may need Tk: sudo apt install python3-tk
-          MPC XPL generation needs a native AURIXON build + the MPC Plugin Builder SDK.
+          GUI toggle: "CONVERT TO MPC PRESETS (XPL)" ON  -> .aurixon + .aurixontable + Presets/*.xpl
+                      OFF -> only AURIXON .aurixon presets + wavetables (no .xpl / MPC preset-list entries)
+
+          Python is NOT required. The conversion engine, GUI and plugin metadata are bundled.
           See README.md for details.
           EOF
           if [ "$PLATFORM" = "windows" ]; then
@@ -157,6 +197,9 @@ jobs:
             ARCHIVE="dist/${NAME}.tar.gz"
             tar -czf "$ARCHIVE" -C dist "$NAME"
           fi
+          # smoke test the actual binary
+          if [ "$PLATFORM" = "windows" ]; then "$STAGE/AURIXON-Preset-Converter.exe" --help > /dev/null
+          else "$STAGE/AURIXON-Preset-Converter" --help > /dev/null; fi
           python - "$ARCHIVE" <<'PY'
           import hashlib, pathlib, sys
           p = pathlib.Path(sys.argv[1])

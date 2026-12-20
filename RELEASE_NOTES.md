@@ -1,9 +1,15 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.1.0  
+**Version:** 1.1.1  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.1.0-mpc.zip` · 112,285,755 bytes (≈ 107 MiB)  
-**SHA-256:** `7E1BE0BFCDD118A6817C4DBC975321221FB328FACC7B0295F1CDF84B57BBC34A`
+**Package:** `aurixon-1.1.1-mpc.zip` · 112,285,758 bytes (≈ 107 MiB)  
+**SHA-256:** `4CE5EB2C9B9469486B9A0D13F3BC21E1ECD138667D2DE20415B20BF3623E81DD`
+
+> **v1.1.1 (2026-12-20):** Converter tool updates: added an explicit **CONVERT TO MPC PRESETS (XPL)** toggle — ON generates `.aurixon` + `.aurixontable` + `Presets/*.xpl`, OFF generates only AURIXON `.aurixon` presets/wavetables (and removes stale `.xpl` from the output). CI/CD now builds the converter as a **standalone PyInstaller binary** for Windows, macOS and Linux (no Python install needed) and publishes it with the plugin. The converter GUI now uses the AURIXON logo in the header, the logo as window/exe icon, and custom flat MPC-style controls instead of Tk checkbuttons/spinboxes. The window title is **AURIXON Preset Converter**, and the GUI has a **中文 / 日本語 / English** language switch. Plugin version bumped to 1.1.1.
+>
+> **v1.1.1 (2026-12-20):** 変換ツール更新：**CONVERT TO MPC PRESETS (XPL)** トグルを追加（ON は `.aurixon` + `.aurixontable` + `Presets/*.xpl`、OFF は AURIXON `.aurixon` プリセット/ウェーブテーブルのみ生成し、古い `.xpl` も削除）。CI/CD は Windows / macOS / Linux 向けに **PyInstaller の単体バイナリ**をビルドし、プラグインと一緒に公開します（Python 不要）。GUI はヘッダーとウィンドウ/EXE アイコンに AURIXON ロゴを使用し、Tk のチェックボタン/スピンボックスを廃止してフラットな MPC 風コントロールに変更。ウィンドウタイトルは **AURIXON Preset Converter**、**中文 / 日本語 / English** の言語切替を追加。プラグイン 1.1.1。
+>
+> **v1.1.1 (2026-12-20):** 转换工具更新：新增明确的 **CONVERT TO MPC PRESETS (XPL)** 开关 —— 打开时生成 `.aurixon` + `.aurixontable` + `Presets/*.xpl`；关闭时只生成 AURIXON `.aurixon` 预设/波表，并清除输出目录里旧的 `.xpl`。CI/CD 改为使用 **PyInstaller 构建独立二进制**（Windows / macOS / Linux，用户无需安装 Python），与插件一起发布。转换器 GUI 顶部改用 AURIXON Logo、窗口/EXE 图标使用 Logo，并用自绘扁平 MPC 风格开关替代 Tk Checkbutton / Spinbox；窗口标题为 **AURIXON Preset Converter**，新增 **中文 / 日本語 / English** 三语切换。插件版本 1.1.1。
 
 > **v1.1.0 (2026-12-20):** CPU and memory optimisation for mounted use: idle synthesis bypass (no notes/parameter changes for 2 s → engine sleeps, output silent), immediate reclamation/trim of retired engines and earlier drain before a preset candidate is allocated to lower preset-switch peaks. Added full ARP parameter support — Gate, Rate, Rate Mode and Key Tracking on a new ARP CTRL tab, with every `arp_1_*` parameter reachable, plus a direct `ARP ›` link on ADVANCE. Plugin version is 1.1.0.
 >
@@ -15,7 +21,7 @@
 >
 > **v1.0.1 (2026-12-20):** リポジトリには 15 個の工場プリセットのみを同梱します。Serum/Vital プリセットとウェーブテーブルの変換は `tools/serum_converter`（CLI + GUI）でローカル実行し、コピー可能な ZIP にまとめます。CI/CD は Windows / macOS / Linux 用のコンバーターもパッケージし、プラグインと一緒に Release へ公開します。変更時は必ずプラグインバージョンを上げます（`tools/bump_version.py`）。リリースタグは `mpc-v<version>` です。
 >
-> **v1.0.1 (2026-12-20):** 仓库只保留 15 个工厂预置；Serum/Vital 预置与波表由 `tools/serum_converter`（CLI + GUI）在本地转换并打包成可直接拷贝的 ZIP。CI/CD 同时为 Windows / macOS / Linux 打包转换器，并与插件一起发布到 Release。每次修改都递增插件版本号（`tools/bump_version.py`），发布标签为 `mpc-v<version>`。
+> **v1.0.1 (2026-12-20):** 仓库只保留 15 个工厂预设；Serum/Vital 预设与波表由 `tools/serum_converter`（CLI + GUI）在本地转换并打包成可直接拷贝的 ZIP。CI/CD 同时为 Windows / macOS / Linux 打包转换器，并与插件一起发布到 Release。每次修改都递增插件版本号（`tools/bump_version.py`），发布标签为 `mpc-v<version>`。
 
 ---
 
@@ -113,7 +119,7 @@ AURIXON for MPC is the first release of the MPC port of AURIXON's original Vital
 
 ### AURIXON 正式登陆 MPC 触摸屏
 
-AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth` / `SoundEngine` 嵌入 MPC 插件，适配 MPC One / MPC One+ 的 1280 × 628 触摸屏。包含 1,927 个宿主参数、64 条调制连接、15 个工厂预置、Wavetable / LFO 编辑器，以及采样、SoundFont、调律文件加载。
+AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth` / `SoundEngine` 嵌入 MPC 插件，适配 MPC One / MPC One+ 的 1280 × 628 触摸屏。包含 1,927 个宿主参数、64 条调制连接、15 个工厂预设、Wavetable / LFO 编辑器，以及采样、SoundFont、调律文件加载。
 
 ### 本版亮点
 
@@ -122,21 +128,21 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 - **EFFECTS** — 8 槽效果链 + Compressor / Reverb / EQ / Delay / Distortion / Chorus 卡片；卡片 `EDIT ›` 与链行可进入原有完整参数页。
 - **MATRIX** — 路由表格（Source / Polarity / Amount / Destination / Bypass）与 LFO/RAND、Macro 监视区；`MOD REMAP` 及 8 组 lane 分页可访问全部 64 条调制通道。
 - **ADVANCE** — Filter 1/2 响应、Voice Level、Pitch & Glide（含 Pitch Bend Range）、Voice Allocation；`ALL PARAMETERS ›` 可进入全部模块页。
-- **LEGACY** — 15 个真实工厂预置，按分类标签以 5 × 3 卡片展示；`FILE ACTIONS ›` 保留文件式用户预置操作。
+- **LEGACY** — 15 个真实工厂预设，按分类标签以 5 × 3 卡片展示；`FILE ACTIONS ›` 保留文件式用户预设操作。
 - **MPE** — Zone、Member Channels、Bend Range、Press / Slide、Parameter Lock，以及 Note Expression 时间线与 Expression Mapping。
 - **Wavetable 编辑器** — 2D / 3D / SAMPLE 三个视图、`← CLOSE`、Frame 滑块与数值、16 个双极性描点、SMOOTH（绑定所选 OSC 的 `osc_N_smooth_interpolation`）、OSC / SHAPE / WAVETABLE 选择器、DRAW 指示。
 - **FilmStrip 曲线方案** — 实测 MPC One G2 固件不绘制 `Plotter`，因此 EFFECTS 六条曲线改为 32 帧 Image FilmStrip，Wavetable 2D / 3D / SAMPLE 改为 24 帧 Image FilmStrip。EFFECTS 直接绑定 `compressor_mix` / `reverb_dry_wet` / `eq_band_gain` / `delay_feedback` / `distortion_mix` / `chorus_mod_depth`；Wavetable 绑定 `ui_wt_frame`。
 - **Q-Link 映射** — VOICE 01–10 / EFFECTS 01–12 / MATRIX 01–16 / ADVANCE 01–13 / LEGACY 01 / MPE 01–08；重新按面板连续分组，每组 4 个 Q-Link 落在同一块相邻控件上。
-- **预置与状态** — 15 个 `.xpl` 全部重新构建，内嵌已加载工厂预置的引擎状态；宿主参数快照保证 state round-trip 稳定；并为 raw 工厂预置 chunk 增加回退加载路径。
+- **预设与状态** — 15 个 `.xpl` 全部重新构建，内嵌已加载工厂预设的引擎状态；宿主参数快照保证 state round-trip 稳定；并为 raw 工厂预设 chunk 增加回退加载路径。
 - **浏览器图片** — 包含 `browser_images/soundsmode.png`（270×110）与 `trackedit.png`。
-- **同时保留** — LFO Shape Editor、采样 / SoundFont / 调律文件菜单、文件式用户预置、Macro、琶音器、调制矩阵及原有全部详细参数页。
+- **同时保留** — LFO Shape Editor、采样 / SoundFont / 调律文件菜单、文件式用户预设、Macro、琶音器、调制矩阵及原有全部详细参数页。
 
 ### 验证结果
 
 - `validate.py --strict`：**0 errors / 0 warnings**
 - `host_sim test`：**28 passed / 1 warning / 0 failures**（唯一警告为状态 chunk 因非参数内容导致重新保存后非字节一致）
-- ARM32 / ARM64 库已重建；15 个 `.xpl` 预置已全部重新生成。
-- 已在 MPC One G2 真机做冒烟测试：页面显示、标签切换、Q-Link、预置加载、曲线 / FilmStrip。并非对全部 1,927 个参数的完整真机回归。
+- ARM32 / ARM64 库已重建；15 个 `.xpl` 预设已全部重新生成。
+- 已在 MPC One G2 真机做冒烟测试：页面显示、标签切换、Q-Link、预设加载、曲线 / FilmStrip。并非对全部 1,927 个参数的完整真机回归。
 
 ### 安装与已知限制
 
@@ -147,8 +153,8 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 - MPE 的 Pressure / Slide 电平表、Note Expression 时间线、VOICE 部分插画、MATRIX 迷你曲线、Voice Allocation 声部槽示意为说明性图形；MPE 的 8 个真实参数、Polyphony、Legato、Pitch Bend Range 等已绑定。
 - 长列表（Matrix Source / Destination、Wavetable OSC / Shape 等）单击选择 Q-Link 组，**双击**才打开菜单。
 - FRAME 的 `-1 / +1` 步进按钮未实现（没有对应宿主参数）；DRAW 是模式指示，16 个描点始终可编辑。
-- 效果器 2–8 号实例及机架重排尚不能在触摸屏编辑；工厂预置内的多实例效果链仍会完整加载。
-- 预置与用户内容采用 `Content/Factory`、`Content/User`（采样、SoundFont、调律）文件方式，没有原生文件选择器。
+- 效果器 2–8 号实例及机架重排尚不能在触摸屏编辑；工厂预设内的多实例效果链仍会完整加载。
+- 预设与用户内容采用 `Content/Factory`、`Content/User`（采样、SoundFont、调律）文件方式，没有原生文件选择器。
 - 3D 自由绘制 / 组件图编辑、桌面 JUCE 浏览器、主题管理器、更新器不在 MPC 构建内。
 - 许可证：**GPL-3.0-only**（AURIXON 原作：Futaba / HIGH28；MPC 移植：39milli）。
 
@@ -158,7 +164,7 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.1.0-mpc.zip` | 112,285,755 bytes | `7E1BE0BFCDD118A6817C4DBC975321221FB328FACC7B0295F1CDF84B57BBC34A` |
+| `dist/aurixon-1.1.1-mpc.zip` | 112,285,758 bytes | `4CE5EB2C9B9469486B9A0D13F3BC21E1ECD138667D2DE20415B20BF3623E81DD` |
 
 **Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 

@@ -29,7 +29,7 @@ git push origin main --follow-tags
 | Job | Runner | Result |
 | --- | --- | --- |
 | `build` | `ubuntu-latest` | Reads/validates version, builds native + ARMv7 + ARM64, runs `host_sim test`, packages `aurixon-<version>-mpc.zip` (factory presets only) |
-| `converter` (matrix) | `windows-latest`, `macos-latest`, `ubuntu-latest` | Smoke-tests the converter, packages `AURIXON-Preset-Converter-<version>-windows.zip`, `…-macos.tar.gz`, `…-linux.tar.gz`, each with `.sha256` |
+| `converter` (matrix) | `windows-latest`, `macos-latest`, `ubuntu-latest` | Builds a **standalone PyInstaller binary**, smoke-tests it, packages `AURIXON-Preset-Converter-<version>-windows.zip`, `…-macos.tar.gz`, `…-linux.tar.gz`, each with `.sha256` |
 | `release` | `ubuntu-latest` | On `mpc-v*` tags or a published Release: downloads the plugin + all three converter packages and creates/updates the GitHub Release with **all** assets |
 
 Triggers: push to `main`, `mpc-v*` tags, pull requests to `main`, published releases, and manual
@@ -44,8 +44,7 @@ missing version bump; only tag/release events publish.
 - `AURIXON-Preset-Converter-<version>-linux.tar.gz`
 - the matching `.sha256` files
 
-The converter archives contain the CLI + Tkinter GUI, vendored conversion engine, platform
-launchers (`run_gui.bat` / `run_gui.sh`), README and `QUICKSTART.txt`. The converter job runs
+The converter archives contain the standalone binary (`AURIXON-Preset-Converter` / `.exe`) with the CLI + Tkinter GUI, vendored engine, runtime and plugin metadata bundled; plus README, QUICKSTART and licence. Users do not need Python. The converter job runs
 `tools/serum_converter/update_plugin_meta.py` before packaging so standalone XPL generation
 (no SDK/native build needed on Windows/macOS) uses the current plugin version/fingerprint. Converted presets are never
 committed: users run the converter locally, which auto-packages `.aurixon` + `.aurixontable` +

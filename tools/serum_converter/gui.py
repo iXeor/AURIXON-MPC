@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""AURIXON Preset Converter - MPC-styled local GUI (Tkinter, no web server)."""
+"""AURIXON Preset Converter - MPC-styled local GUI (Tkinter, no web server).
+
+The interface is available in 中文 / 日本語 / English via the header switch.
+Window title: "AURIXON Preset Converter".
+"""
 from __future__ import annotations
 
 import queue
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox
 
 import converter
 
@@ -18,22 +22,141 @@ CYAN = "#63e6df"
 VIOLET = "#b9a7ff"
 TEXT = "#eef6f8"
 MUTED = "#9bb0ba"
-FONT = "Bahnschrift"
+FONTS = {"en": "Bahnschrift", "zh": "Microsoft YaHei UI", "ja": "Yu Gothic UI"}
+FONT = FONTS["zh"]
 MONO = "Consolas"
+
+STR = {
+    "en": {
+        "window": "AURIXON Preset Converter",
+        "subtitle": "PRESET CONVERTER",
+        "local": "LOCAL / OFFLINE",
+        "tab_convert": "CONVERT", "tab_package": "PACKAGE", "tab_install": "INSTALL",
+        "source_title": "01  SOURCE  —  Serum 1 .fxp / Serum 2 .SerumPreset / Vital .vital / wavetable .wav",
+        "out_title": "02  OUTPUT  —  auto-packaged folder + ZIP for copying to the MPC",
+        "browse_folder": "BROWSE FOLDER", "browse_files": "BROWSE FILES", "output_folder": "OUTPUT FOLDER",
+        "xpl_toggle": "CONVERT TO MPC PRESETS (XPL)", "wt_toggle": "CONVERT WAV WAVETABLES (FULL FRAMES)",
+        "xpl_start": "XPL start #", "log_title": "03  LOG",
+        "xpl_on": "MPC presets ON  —  .aurixon + .aurixontable + Presets/*.xpl for the MPC preset list.",
+        "xpl_off": "MPC presets OFF  —  only AURIXON .aurixon presets + wavetables; no .xpl / MPC preset-list entries.",
+        "convert": "CONVERT + PACKAGE  ▸", "open_output": "OPEN OUTPUT", "working": "CONVERTING…",
+        "ready": "READY", "working_status": "WORKING", "done_status": "DONE", "error_status": "ERROR",
+        "ready_log": "[ready] select a source folder or files, then CONVERT + PACKAGE.",
+        "choose_src": "Choose a source folder or files first.",
+        "no_output": "Output folder does not exist yet.",
+        "filetypes": "Serum / Vital presets",
+        "done": "DONE: %d presets, %d wavetables, %d XPL",
+        "zip": "ZIP: %s",
+        "copy_hint": "Copy the ZIP contents into the AURIXON plugin folder on the MPC.",
+        "error": "ERROR: %s",
+        "running": "— %s —",
+    },
+    "zh": {
+        "window": "AURIXON Preset Converter",
+        "subtitle": "预设转换器",
+        "local": "本地 / 离线",
+        "tab_convert": "转换", "tab_package": "打包", "tab_install": "安装",
+        "source_title": "01  来源  —  Serum 1 .fxp / Serum 2 .SerumPreset / Vital .vital / wavetable .wav",
+        "out_title": "02  输出  —  自动打包文件夹 + ZIP，供拷贝到 MPC",
+        "browse_folder": "选择文件夹", "browse_files": "选择文件", "output_folder": "输出目录",
+        "xpl_toggle": "转换为 MPC 预设 (XPL)", "wt_toggle": "转换 WAV 波表（全帧）",
+        "xpl_start": "XPL 起始编号", "log_title": "03  日志",
+        "xpl_on": "MPC 预设：开启  —  生成 .aurixon + .aurixontable + Presets/*.xpl，挂载到 MPC 预设列表。",
+        "xpl_off": "MPC 预设：关闭  —  仅生成 AURIXON .aurixon 预设与波表；不生成 .xpl / MPC 预设列表条目。",
+        "convert": "转换 + 打包  ▸", "open_output": "打开输出", "working": "正在转换…",
+        "ready": "就绪", "working_status": "处理中", "done_status": "完成", "error_status": "错误",
+        "ready_log": "[就绪] 选择来源文件夹或文件，然后点击“转换 + 打包”。",
+        "choose_src": "请先选择来源文件夹或文件。",
+        "no_output": "输出目录尚不存在。",
+        "filetypes": "Serum / Vital 预设",
+        "done": "完成：%d 个预设，%d 个波表，%d 个 XPL",
+        "zip": "ZIP：%s",
+        "copy_hint": "将 ZIP 内容合并复制到 MPC 上的 AURIXON 插件目录。",
+        "error": "错误：%s",
+        "running": "— %s —",
+    },
+    "ja": {
+        "window": "AURIXON Preset Converter",
+        "subtitle": "プリセットコンバーター",
+        "local": "ローカル / オフライン",
+        "tab_convert": "変換", "tab_package": "パッケージ", "tab_install": "インストール",
+        "source_title": "01  ソース  —  Serum 1 .fxp / Serum 2 .SerumPreset / Vital .vital / wavetable .wav",
+        "out_title": "02  出力  —  自動パッケージフォルダー + MPC へコピーする ZIP",
+        "browse_folder": "フォルダーを選択", "browse_files": "ファイルを選択", "output_folder": "出力フォルダー",
+        "xpl_toggle": "MPC プリセットに変換 (XPL)", "wt_toggle": "WAV ウェーブテーブルを変換（全フレーム）",
+        "xpl_start": "XPL 開始番号", "log_title": "03  ログ",
+        "xpl_on": "MPC プリセット：ON  —  .aurixon + .aurixontable + Presets/*.xpl を生成し、MPC プリセット一覧へ。",
+        "xpl_off": "MPC プリセット：OFF  —  AURIXON .aurixon プリセットとウェーブテーブルのみ。.xpl / MPC 一覧は生成しません。",
+        "convert": "変換 + パッケージ  ▸", "open_output": "出力を開く", "working": "変換中…",
+        "ready": "待機中", "working_status": "処理中", "done_status": "完了", "error_status": "エラー",
+        "ready_log": "[準備完了] ソースフォルダーまたはファイルを選び、変換 + パッケージを押してください。",
+        "choose_src": "先にソースフォルダーまたはファイルを選択してください。",
+        "no_output": "出力フォルダーはまだ存在しません。",
+        "filetypes": "Serum / Vital プリセット",
+        "done": "完了：%d プリセット、%d ウェーブテーブル、%d XPL",
+        "zip": "ZIP：%s",
+        "copy_hint": "ZIP の中身を MPC 上の AURIXON プラグインフォルダーへコピーしてください。",
+        "error": "エラー：%s",
+        "running": "— %s —",
+    },
+}
+
+
+class Toggle(tk.Frame):
+    """Flat MPC-style ON/OFF switch made from labels (no Tk checkbutton chrome)."""
+    def __init__(self, parent, text, var, bg=PANEL):
+        super().__init__(parent, bg=bg, cursor="hand2")
+        self.var = var
+        self.box = tk.Label(self, text="ON", width=4, bg=CYAN, fg=BG, font=(FONT, 8, "bold"),
+                            relief="flat", bd=0, highlightthickness=1, highlightbackground=CYAN, padx=4, pady=3)
+        self.box.pack(side="left")
+        self.caption = tk.Label(self, text=text, bg=bg, fg=TEXT, font=(FONT, 9, "bold"), padx=8)
+        self.caption.pack(side="left")
+        for w in (self, self.box, self.caption):
+            w.bind("<Button-1>", self._click)
+        var.trace_add("write", lambda *_: self.refresh())
+        self.refresh()
+
+    def _click(self, _event=None):
+        self.var.set(not bool(self.var.get()))
+
+    def refresh(self):
+        on = bool(self.var.get())
+        self.box.configure(text="ON" if on else "OFF", bg=CYAN if on else PANEL2,
+                           fg=BG if on else MUTED, highlightbackground=CYAN if on else BORDER)
+        self.caption.configure(fg=TEXT if on else MUTED)
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("AURIXON — Preset Converter")
+        self.lang = "zh"
+        self.busy = False
+        self.log_queue: queue.Queue = queue.Queue()
+        self.src_var = tk.StringVar(value=str(converter.WORKSPACE / "samples")
+                                    if (converter.WORKSPACE / "samples").exists() else "")
+        self.out_var = tk.StringVar(value=str(converter.DEFAULT_OUT))
+        self.start_var = tk.StringVar(value="16")
+        self.xpl_var = tk.BooleanVar(value=True)
+        self.wt_var = tk.BooleanVar(value=True)
+        self.title("AURIXON Preset Converter")
         self.configure(bg=BG)
         self.geometry("980x700")
         self.minsize(860, 600)
-        self.log_queue: queue.Queue = queue.Queue()
-        self.busy = False
+        self._ensure_icon()
         self._build()
         self.after(120, self._drain)
         self.protocol("WM_DELETE_WINDOW", self.destroy)
+
+    def _t(self, key):
+        return STR.get(self.lang, STR["en"]).get(key, STR["en"].get(key, key))
+
+    def _ensure_icon(self):
+        try:
+            self._icon = tk.PhotoImage(file=str(converter.HERE / "assets" / "aurixon-icon.png"))
+            self.iconphoto(True, self._icon)
+        except Exception:
+            pass
 
     # ---------- helpers ----------
     def _label(self, parent, text, fg=TEXT, bg=BG, size=10, weight="normal", mono=False):
@@ -41,18 +164,16 @@ class App(tk.Tk):
                         anchor="w", justify="left")
 
     def _entry(self, parent, var):
-        e = tk.Entry(parent, textvariable=var, bg=PANEL2, fg=TEXT, insertbackground=CYAN,
-                     relief="flat", highlightthickness=1, highlightbackground=BORDER,
-                     highlightcolor=CYAN, font=(FONT, 10))
-        return e
+        return tk.Entry(parent, textvariable=var, bg=PANEL2, fg=TEXT, insertbackground=CYAN,
+                        relief="flat", highlightthickness=1, highlightbackground=BORDER,
+                        highlightcolor=CYAN, font=(FONT, 10))
 
     def _button(self, parent, text, cmd, primary=False, width=16):
-        b = tk.Button(parent, text=text, command=cmd, width=width, relief="flat", cursor="hand2",
-                      font=(FONT, 10, "bold" if primary else "normal"), bd=0,
-                      bg=CYAN if primary else PANEL, fg=BG if primary else TEXT,
-                      activebackground=VIOLET, activeforeground=BG, highlightthickness=1,
-                      highlightbackground=CYAN if primary else BORDER, padx=10, pady=7)
-        return b
+        return tk.Button(parent, text=text, command=cmd, width=width, relief="flat", cursor="hand2",
+                         font=(FONT, 10, "bold" if primary else "normal"), bd=0,
+                         bg=CYAN if primary else PANEL, fg=BG if primary else TEXT,
+                         activebackground=VIOLET, activeforeground=BG, highlightthickness=1,
+                         highlightbackground=CYAN if primary else BORDER, padx=10, pady=7)
 
     def _panel(self, parent, title=None):
         f = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=BORDER)
@@ -65,65 +186,78 @@ class App(tk.Tk):
     def _build(self):
         header = tk.Frame(self, bg=BG)
         header.pack(fill="x", padx=28, pady=(22, 8))
-        tk.Label(header, text="AURIXON", fg=CYAN, bg=BG, font=(FONT, 22, "bold")).pack(side="left")
-        tk.Label(header, text="  PRESET CONVERTER", fg=TEXT, bg=BG, font=(FONT, 22)).pack(side="left")
-        tk.Label(header, text="LOCAL / OFFLINE", fg=VIOLET, bg=BG, font=(FONT, 9, "bold")).pack(side="right", pady=(10, 0))
+        logo_path = converter.HERE / "assets" / "aurixon-wordmark.png"
+        try:
+            self._logo = tk.PhotoImage(file=str(logo_path)).subsample(5, 5)
+            tk.Label(header, image=self._logo, bg=BG, bd=0).pack(side="left")
+        except Exception:
+            tk.Label(header, text="AURIXON", fg=CYAN, bg=BG, font=(FONT, 22, "bold")).pack(side="left")
+        tk.Label(header, text="  " + self._t("subtitle"), fg=TEXT, bg=BG, font=(FONT, 22)).pack(side="left")
+
+        # language switch (中文 / 日本語 / EN) — custom labels, no Tk dropdown
+        langbox = tk.Frame(header, bg=BG)
+        langbox.pack(side="right", pady=(8, 0))
+        for code, label in (("zh", "中文"), ("ja", "日本語"), ("en", "EN")):
+            active = self.lang == code
+            lb = tk.Label(langbox, text=label, fg=CYAN if active else MUTED, bg=BG,
+                          font=(FONT, 9, "bold"), padx=7, pady=3, cursor="hand2")
+            lb.pack(side="left")
+            lb.bind("<Button-1>", lambda _e, c=code: self.set_lang(c))
+        tk.Label(header, text=self._t("local"), fg=VIOLET, bg=BG, font=(FONT, 9, "bold")).pack(
+            side="right", padx=(0, 16), pady=(8, 0))
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x", padx=28)
         tabs = tk.Frame(self, bg=BG)
         tabs.pack(fill="x", padx=28, pady=(10, 12))
-        for t, on in (("CONVERT", True), ("PACKAGE", False), ("INSTALL", False)):
-            tk.Label(tabs, text=t, fg=CYAN if on else MUTED, bg=BG, font=(FONT, 9, "bold"),
+        for tkey, on in (("tab_convert", True), ("tab_package", False), ("tab_install", False)):
+            tk.Label(tabs, text=self._t(tkey), fg=CYAN if on else MUTED, bg=BG, font=(FONT, 9, "bold"),
                      padx=0).pack(side="left", padx=(0, 28))
             if on:
                 tk.Frame(tabs, bg=CYAN, height=2, width=70).place(x=0, y=20)
 
         # source
-        src = self._panel(self, "01  SOURCE  —  Serum 1 .fxp / Serum 2 .SerumPreset / Vital .vital / wavetable .wav")
+        src = self._panel(self, self._t("source_title"))
         src.pack(fill="x", padx=28, pady=(0, 12))
-        self.src_var = tk.StringVar(value=str(converter.WORKSPACE / "samples") if (converter.WORKSPACE / "samples").exists() else "")
         row = tk.Frame(src, bg=PANEL)
         row.pack(fill="x", padx=16, pady=(0, 12))
         self._entry(row, self.src_var).pack(side="left", fill="x", expand=True, ipady=7)
-        self._button(row, "BROWSE FOLDER", self.pick_source, width=17).pack(side="left", padx=(8, 0))
-        self._button(row, "BROWSE FILES", self.pick_files, width=15).pack(side="left", padx=(6, 0))
+        self._button(row, self._t("browse_folder"), self.pick_source, width=17).pack(side="left", padx=(8, 0))
+        self._button(row, self._t("browse_files"), self.pick_files, width=15).pack(side="left", padx=(6, 0))
 
         # output + options
-        opt = self._panel(self, "02  OUTPUT  —  auto-packaged folder + ZIP for copying to the MPC")
+        opt = self._panel(self, self._t("out_title"))
         opt.pack(fill="x", padx=28, pady=(0, 12))
-        self.out_var = tk.StringVar(value=str(converter.DEFAULT_OUT))
         orow = tk.Frame(opt, bg=PANEL)
         orow.pack(fill="x", padx=16, pady=(0, 10))
         self._entry(orow, self.out_var).pack(side="left", fill="x", expand=True, ipady=7)
-        self._button(orow, "OUTPUT FOLDER", self.pick_out, width=17).pack(side="left", padx=(8, 0))
+        self._button(orow, self._t("output_folder"), self.pick_out, width=17).pack(side="left", padx=(8, 0))
         row2 = tk.Frame(opt, bg=PANEL)
-        row2.pack(fill="x", padx=16, pady=(0, 12))
-        self.xpl_var = tk.BooleanVar(value=True)
-        self.wt_var = tk.BooleanVar(value=True)
-        self.zip_var = tk.BooleanVar(value=True)
-        for text, var in (("MPC XPL preset-list mount", self.xpl_var),
-                          ("Convert WAV wavetables (full frames)", self.wt_var),
-                          ("ZIP package", self.zip_var)):
-            tk.Checkbutton(row2, text=text, variable=var, bg=PANEL, fg=TEXT, selectcolor=PANEL2,
-                           activebackground=PANEL, activeforeground=CYAN, font=(FONT, 9),
-                           highlightthickness=0, bd=0).pack(side="left", padx=(0, 18))
-        self.start_var = tk.StringVar(value="16")
-        tk.Label(row2, text="XPL start #", fg=MUTED, bg=PANEL, font=(FONT, 9)).pack(side="left", padx=(4, 4))
-        tk.Spinbox(row2, from_=1, to=999, textvariable=self.start_var, width=5, bg=PANEL2, fg=TEXT,
-                   buttonbackground=PANEL, relief="flat", highlightthickness=1, highlightbackground=BORDER,
-                   font=(FONT, 9)).pack(side="left")
+        row2.pack(fill="x", padx=16, pady=(0, 8))
+        Toggle(row2, self._t("xpl_toggle"), self.xpl_var).pack(side="left", padx=(0, 24))
+        tk.Label(row2, text=self._t("xpl_start"), fg=MUTED, bg=PANEL, font=(FONT, 9)).pack(side="left", padx=(4, 4))
+        self.start_entry = tk.Entry(row2, textvariable=self.start_var, width=5, bg=PANEL2, fg=TEXT,
+                   insertbackground=CYAN, justify="center", relief="flat", highlightthickness=1,
+                   highlightbackground=BORDER, highlightcolor=CYAN, font=(FONT, 9))
+        self.start_entry.pack(side="left", ipady=4)
+        row3 = tk.Frame(opt, bg=PANEL)
+        row3.pack(fill="x", padx=16, pady=(0, 8))
+        Toggle(row3, self._t("wt_toggle"), self.wt_var).pack(side="left")
+        self.xpl_state = tk.Label(opt, text="", fg=CYAN, bg=PANEL, font=(FONT, 9), justify="left", wraplength=900)
+        self.xpl_state.pack(fill="x", padx=16, pady=(0, 10))
+        self.xpl_var.trace_add("write", lambda *_: self._sync_xpl_state())
+        self._sync_xpl_state()
 
         # action
         act = tk.Frame(self, bg=BG)
         act.pack(fill="x", padx=28, pady=(2, 10))
-        self.go_btn = self._button(act, "CONVERT + PACKAGE  ▸", self.start, primary=True, width=24)
+        self.go_btn = self._button(act, self._t("convert"), self.start, primary=True, width=24)
         self.go_btn.pack(side="left", ipady=3)
-        self.open_btn = self._button(act, "OPEN OUTPUT", self.open_output, width=13)
+        self.open_btn = self._button(act, self._t("open_output"), self.open_output, width=13)
         self.open_btn.pack(side="left", padx=(10, 0))
-        self.status = tk.Label(act, text="READY", fg=MUTED, bg=BG, font=(FONT, 9, "bold"))
+        self.status = tk.Label(act, text=self._t("ready"), fg=MUTED, bg=BG, font=(FONT, 9, "bold"))
         self.status.pack(side="right", pady=(8, 0))
 
         # log
-        logf = self._panel(self, "03  LOG")
+        logf = self._panel(self, self._t("log_title"))
         logf.pack(fill="both", expand=True, padx=28, pady=(0, 12))
         self.log = tk.Text(logf, bg=PANEL2, fg=TEXT, insertbackground=CYAN, relief="flat",
                            highlightthickness=1, highlightbackground=BORDER, font=(MONO, 9),
@@ -132,8 +266,35 @@ class App(tk.Tk):
         self.log.tag_configure("ok", foreground=CYAN)
         self.log.tag_configure("err", foreground="#ff8f8f")
         self.log.tag_configure("muted", foreground=MUTED)
-        self.log.insert("end", "[ready] select a source folder or files, then CONVERT + PACKAGE.\n", "muted")
+        self.log.insert("end", self._t("ready_log") + "\n", "muted")
         self.log.configure(state="disabled")
+
+    def set_lang(self, code):
+        if code == self.lang or self.busy:
+            return
+        logtext = ""
+        if hasattr(self, "log"):
+            logtext = self.log.get("1.0", "end-1c")
+        self.lang = code
+        global FONT
+        FONT = FONTS.get(code, FONTS["en"])
+        self.title("AURIXON Preset Converter")
+        for w in self.winfo_children():
+            w.destroy()
+        self._build()
+        if logtext:
+            self.log.configure(state="normal")
+            self.log.delete("1.0", "end")
+            self.log.insert("end", logtext + "\n", "muted")
+            self.log.configure(state="disabled")
+
+    def _sync_xpl_state(self):
+        on = bool(self.xpl_var.get())
+        if hasattr(self, "start_entry"):
+            self.start_entry.configure(state="normal" if on else "disabled", fg=TEXT if on else MUTED)
+        if hasattr(self, "xpl_state"):
+            self.xpl_state.configure(text=self._t("xpl_on") if on else self._t("xpl_off"),
+                                     fg=CYAN if on else MUTED)
 
     # ---------- actions ----------
     def pick_source(self):
@@ -143,7 +304,7 @@ class App(tk.Tk):
 
     def pick_files(self):
         ps = filedialog.askopenfilenames(initialdir=self.src_var.get() or str(converter.WORKSPACE),
-                                         filetypes=[("Serum / Vital presets", "*.SerumPreset *.fxp *.vital"),
+                                         filetypes=[(self._t("filetypes"), "*.SerumPreset *.fxp *.vital"),
                                                     ("All files", "*.*")])
         if ps:
             self.src_var.set(";".join(ps))
@@ -162,7 +323,7 @@ class App(tk.Tk):
             except Exception:
                 pass
         else:
-            messagebox.showinfo("AURIXON", "Output folder does not exist yet.")
+            messagebox.showinfo("AURIXON Preset Converter", self._t("no_output"))
 
     def _drain(self):
         try:
@@ -181,7 +342,7 @@ class App(tk.Tk):
             return
         raw = self.src_var.get().strip()
         if not raw:
-            messagebox.showwarning("AURIXON", "Choose a source folder or files first.")
+            messagebox.showwarning("AURIXON Preset Converter", self._t("choose_src"))
             return
         inputs = [x.strip() for x in raw.split(";") if x.strip()]
         out = Path(self.out_var.get().strip() or str(converter.DEFAULT_OUT))
@@ -190,25 +351,23 @@ class App(tk.Tk):
         except Exception:
             start = 16
         self.busy = True
-        self.go_btn.configure(state="disabled", text="CONVERTING…")
-        self.status.configure(text="WORKING", fg=CYAN)
+        self.go_btn.configure(state="disabled", text=self._t("working"))
+        self.status.configure(text=self._t("working_status"), fg=CYAN)
         self.log.configure(state="normal")
-        self.log.insert("end", "\n— " + " | ".join(inputs) + " —\n", "muted")
+        self.log.insert("end", "\n" + self._t("running") % " | ".join(inputs) + "\n", "muted")
         self.log.configure(state="disabled")
 
         def work():
             try:
                 r = converter.convert(inputs, out, start, self.xpl_var.get(), self.wt_var.get(),
                                       log=lambda m: self.log_queue.put(("muted", m)))
-                if self.zip_var.get() and r.get("zip") and Path(r["zip"]).exists():
-                    pass
-                self.log_queue.put(("ok", "DONE: %d presets, %d wavetables, %d XPL" % (r["presets"], r["wavetables"], r["xpl"])))
-                self.log_queue.put(("ok", "ZIP: " + r["zip"]))
-                self.log_queue.put(("ok", "Copy the ZIP contents into the AURIXON plugin folder on the MPC."))
-                self.after(0, lambda: self.status.configure(text="DONE", fg=CYAN))
+                self.log_queue.put(("ok", self._t("done") % (r["presets"], r["wavetables"], r["xpl"])))
+                self.log_queue.put(("ok", self._t("zip") % r["zip"]))
+                self.log_queue.put(("ok", self._t("copy_hint")))
+                self.after(0, lambda: self.status.configure(text=self._t("done_status"), fg=CYAN))
             except Exception as e:
-                self.log_queue.put(("err", "ERROR: " + str(e)))
-                self.after(0, lambda: self.status.configure(text="ERROR", fg="#ff8f8f"))
+                self.log_queue.put(("err", self._t("error") % str(e)))
+                self.after(0, lambda: self.status.configure(text=self._t("error_status"), fg="#ff8f8f"))
             finally:
                 self.after(0, self._done)
 
@@ -216,7 +375,7 @@ class App(tk.Tk):
 
     def _done(self):
         self.busy = False
-        self.go_btn.configure(state="normal", text="CONVERT + PACKAGE  ▸")
+        self.go_btn.configure(state="normal", text=self._t("convert"))
 
 
 def main():
