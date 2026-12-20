@@ -623,14 +623,11 @@ namespace vital {
     output_map poly_readouts = source->getPolyModulations();
     data_->poly_modulation_readout.insert(poly_readouts.begin(), poly_readouts.end());
 
-    data_->mono_modulation_switches.insert(source->data_->mono_modulation_switches.begin(),
-                                           source->data_->mono_modulation_switches.end());
-    data_->poly_modulation_switches.insert(source->data_->poly_modulation_switches.begin(),
-                                           source->data_->poly_modulation_switches.end());
-
     // The create*Control bookkeeping is not part of the getter maps above.
     // Pull it from the whole subtree so a nested module (the FX filter and its
-    // Formant child) can adopt its existing controls as well.
+    // Formant child) can adopt its existing controls as well. The modulation
+    // switches need the same treatment: there is no getter that aggregates
+    // them, and a missing switch makes connectModulation() dereference null.
     std::vector<SynthModule*> pending;
     pending.push_back(source);
     while (!pending.empty()) {
@@ -644,6 +641,10 @@ namespace vital {
                                          from.poly_control_outputs.end());
       data_->tempo_control_outputs.insert(from.tempo_control_outputs.begin(),
                                           from.tempo_control_outputs.end());
+      data_->mono_modulation_switches.insert(from.mono_modulation_switches.begin(),
+                                             from.mono_modulation_switches.end());
+      data_->poly_modulation_switches.insert(from.poly_modulation_switches.begin(),
+                                             from.poly_modulation_switches.end());
       data_->control_processors.insert(data_->control_processors.end(),
                                        from.control_processors.begin(),
                                        from.control_processors.end());
