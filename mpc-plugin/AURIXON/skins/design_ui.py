@@ -1230,7 +1230,6 @@ def advance_home_bg():
     parts.append(txt(1048, 512, "MONO = POLYPHONY 1", 8, DIM, 600, spacing=0.9))
     parts.append(txt(652, 556, "Polyphony sets the voice count; Legato joins overlapping notes.", 8, DIM, 500))
     parts.append(txt(652, 570, "Voice stealing: oldest note first. MPE zone, channels and bend range are on the MPE page.", 8, DIM, 500))
-    parts.append(txt(836, 580, "MPE ZONE", 9, MUTED, 600, spacing=1.1))
     return end_svg(parts)
 
 
@@ -1269,7 +1268,6 @@ def advance_home_controls(handle, idx, count, gate):
     controls.append(slider_h("adv-poly-slider", "polyphony", (650, 462, 150, 18), gate=g0))
     controls.append(btn("adv-mode-poly", 836, 486, 96, 38, ph("legato"), 0, 2, "mode-poly-on.png", "mode-poly-off.png", g0))
     controls.append(btn("adv-mode-legato", 940, 486, 96, 38, ph("legato"), 1, 2, "mode-legato-on.png", "mode-legato-off.png", g0))
-    controls.append(switch_entry("mpe_on", 1182, 562, 70, 28, gate=g0))
     # ---- all-modules hub (view 1)
     controls.append(hit(16, 61, 150, 40, ADV_HOME_SEL, 0, 2, g1, "back to advance design"))
     for i, name in enumerate(ADV_MODULES):
@@ -2073,7 +2071,6 @@ def advance_home_bg():
     parts.append(txt(1048, 512, "MONO = POLYPHONY 1", 8, DIM, 600, spacing=0.9))
     parts.append(txt(652, 556, "Polyphony sets the voice count; Legato joins overlapping notes.", 8, DIM, 500))
     parts.append(txt(652, 570, "Voice stealing: oldest note first. MPE zone, channels and bend range are on the MPE page.", 8, DIM, 500))
-    parts.append(txt(836, 580, "MPE ZONE", 9, MUTED, 600, spacing=1.1))
     return end_svg(parts)
 
 
@@ -2110,7 +2107,6 @@ def advance_home_controls(handle, idx, count, gate):
     controls.append(slider_h("adv-poly-slider", "polyphony", (650, 452, 150, 48), gate=g0))
     controls.append(btn("adv-mode-poly", 836, 478, 96, 48, ph("legato"), 0, 2, "mode-poly-on.png", "mode-poly-off.png", g0))
     controls.append(btn("adv-mode-legato", 940, 478, 96, 48, ph("legato"), 1, 2, "mode-legato-on.png", "mode-legato-off.png", g0))
-    controls.append(switch_entry("mpe_on", 1182, 566, 70, 28, gate=g0))
     controls.append(hit(16, 60, 150, 48, ADV_HOME_SEL, 0, 2, g1, "back to advance design"))
     for i, name in enumerate(ADV_MODULES):
         col, row = i % 4, i // 4

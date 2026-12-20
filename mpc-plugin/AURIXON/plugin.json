@@ -1,7 +1,7 @@
 {
   "name": "AURIXON",
   "manufacturer": "AURIXON",
-  "version": "1.4.13",
+  "version": "1.4.14",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -9,7 +9,7 @@
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Synth",
-  "supportsMPE": true,
+  "supportsMPE": false,
   "file32": "VST/aurixon-arm32.so",
   "file64": "VST/aurixon-arm64.so",
   "description": "AURIXON open-source wavetable synthesizer by Futaba and HIGH28, Ported by 39milli",

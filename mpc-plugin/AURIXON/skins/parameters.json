@@ -1,6 +1,5 @@
 {
-  "count": 1953,
-  "mpe": true,
+  "count": 1945,
   "parameters": [
     {
       "index": 0,
@@ -31843,121 +31842,6 @@
     },
     {
       "index": 1919,
-      "id": "mpe_lock",
-      "name": "MPE Parameter Lock",
-      "unit": "",
-      "kind": "bool",
-      "min": 0,
-      "max": 1,
-      "default": 0,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1920,
-      "id": "mpe_on",
-      "name": "MPE On",
-      "unit": "",
-      "kind": "bool",
-      "min": 0,
-      "max": 1,
-      "default": 0,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1921,
-      "id": "mpe_zone",
-      "name": "MPE Zone",
-      "unit": "",
-      "kind": "choice",
-      "min": 0,
-      "max": 1,
-      "default": 0,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": [
-        "Lower Zone",
-        "Upper Zone"
-      ]
-    },
-    {
-      "index": 1922,
-      "id": "mpe_channels",
-      "name": "MPE Channels",
-      "unit": "",
-      "kind": "int",
-      "min": 1,
-      "max": 15,
-      "default": 15,
-      "skew": 1,
-      "log": false,
-      "decimals": 0,
-      "choices": []
-    },
-    {
-      "index": 1923,
-      "id": "mpe_bend_range",
-      "name": "MPE Bend Range",
-      "unit": "st",
-      "kind": "int",
-      "min": 0,
-      "max": 96,
-      "default": 48,
-      "skew": 1,
-      "log": false,
-      "decimals": 0,
-      "choices": []
-    },
-    {
-      "index": 1924,
-      "id": "mpe_perf_lock",
-      "name": "MPE Perf Param Lock",
-      "unit": "",
-      "kind": "bool",
-      "min": 0,
-      "max": 1,
-      "default": 0,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1925,
-      "id": "mpe_press_on",
-      "name": "MPE Press On",
-      "unit": "",
-      "kind": "bool",
-      "min": 0,
-      "max": 1,
-      "default": 1,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1926,
-      "id": "mpe_slide_on",
-      "name": "MPE Slide On",
-      "unit": "",
-      "kind": "bool",
-      "min": 0,
-      "max": 1,
-      "default": 1,
-      "skew": 1,
-      "log": false,
-      "decimals": 2,
-      "choices": []
-    },
-    {
-      "index": 1927,
       "id": "ui_card_page",
       "name": "Preset Card Page",
       "unit": "",
@@ -31969,11 +31853,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "Page 1"
+        "Page 1 / 1"
       ]
     },
     {
-      "index": 1928,
+      "index": 1920,
       "id": "ui_card_pick",
       "name": "Preset Card Pick",
       "unit": "",
@@ -32004,7 +31888,7 @@
       ]
     },
     {
-      "index": 1929,
+      "index": 1921,
       "id": "ui_card_prev",
       "name": "Preset Card Prev",
       "unit": "",
@@ -32021,7 +31905,7 @@
       ]
     },
     {
-      "index": 1930,
+      "index": 1922,
       "id": "ui_card_next",
       "name": "Preset Card Next",
       "unit": "",
@@ -32038,7 +31922,7 @@
       ]
     },
     {
-      "index": 1931,
+      "index": 1923,
       "id": "ui_card_label_1",
       "name": "Preset Card 1",
       "unit": "",
@@ -32050,11 +31934,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Init"
       ]
     },
     {
-      "index": 1932,
+      "index": 1924,
       "id": "ui_card_label_2",
       "name": "Preset Card 2",
       "unit": "",
@@ -32066,11 +31950,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Faded Chord"
       ]
     },
     {
-      "index": 1933,
+      "index": 1925,
       "id": "ui_card_label_3",
       "name": "Preset Card 3",
       "unit": "",
@@ -32082,11 +31966,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Faded Lead"
       ]
     },
     {
-      "index": 1934,
+      "index": 1926,
       "id": "ui_card_label_4",
       "name": "Preset Card 4",
       "unit": "",
@@ -32098,11 +31982,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Soul Lead Pluck"
       ]
     },
     {
-      "index": 1935,
+      "index": 1927,
       "id": "ui_card_label_5",
       "name": "Preset Card 5",
       "unit": "",
@@ -32114,11 +31998,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Soul Lead"
       ]
     },
     {
-      "index": 1936,
+      "index": 1928,
       "id": "ui_card_label_6",
       "name": "Preset Card 6",
       "unit": "",
@@ -32130,11 +32014,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Levels Lead"
       ]
     },
     {
-      "index": 1937,
+      "index": 1929,
       "id": "ui_card_label_7",
       "name": "Preset Card 7",
       "unit": "",
@@ -32146,11 +32030,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Better Off Alone"
       ]
     },
     {
-      "index": 1938,
+      "index": 1930,
       "id": "ui_card_label_8",
       "name": "Preset Card 8",
       "unit": "",
@@ -32162,11 +32046,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Animal Fire Lead"
       ]
     },
     {
-      "index": 1939,
+      "index": 1931,
       "id": "ui_card_label_9",
       "name": "Preset Card 9",
       "unit": "",
@@ -32178,11 +32062,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Animal Pluck"
       ]
     },
     {
-      "index": 1940,
+      "index": 1932,
       "id": "ui_card_label_10",
       "name": "Preset Card 10",
       "unit": "",
@@ -32194,11 +32078,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Animal"
       ]
     },
     {
-      "index": 1941,
+      "index": 1933,
       "id": "ui_card_label_11",
       "name": "Preset Card 11",
       "unit": "",
@@ -32210,11 +32094,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Alone Bass"
       ]
     },
     {
-      "index": 1942,
+      "index": 1934,
       "id": "ui_card_label_12",
       "name": "Preset Card 12",
       "unit": "",
@@ -32226,11 +32110,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Saw"
       ]
     },
     {
-      "index": 1943,
+      "index": 1935,
       "id": "ui_card_label_13",
       "name": "Preset Card 13",
       "unit": "",
@@ -32242,11 +32126,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Sine"
       ]
     },
     {
-      "index": 1944,
+      "index": 1936,
       "id": "ui_card_label_14",
       "name": "Preset Card 14",
       "unit": "",
@@ -32258,11 +32142,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Square"
       ]
     },
     {
-      "index": 1945,
+      "index": 1937,
       "id": "ui_card_label_15",
       "name": "Preset Card 15",
       "unit": "",
@@ -32274,11 +32158,11 @@
       "log": false,
       "decimals": 2,
       "choices": [
-        "—"
+        "Triangle"
       ]
     },
     {
-      "index": 1946,
+      "index": 1938,
       "id": "ui_at_on",
       "name": "Aftertouch Enable",
       "unit": "",
@@ -32295,7 +32179,7 @@
       ]
     },
     {
-      "index": 1947,
+      "index": 1939,
       "id": "ui_at_1_dest",
       "name": "Aftertouch Route 1 Destination",
       "unit": "",
@@ -32317,7 +32201,7 @@
       ]
     },
     {
-      "index": 1948,
+      "index": 1940,
       "id": "ui_at_1_amount",
       "name": "Aftertouch Route 1 Amount",
       "unit": "",
@@ -32331,7 +32215,7 @@
       "choices": []
     },
     {
-      "index": 1949,
+      "index": 1941,
       "id": "ui_at_2_dest",
       "name": "Aftertouch Route 2 Destination",
       "unit": "",
@@ -32353,7 +32237,7 @@
       ]
     },
     {
-      "index": 1950,
+      "index": 1942,
       "id": "ui_at_2_amount",
       "name": "Aftertouch Route 2 Amount",
       "unit": "",
@@ -32367,7 +32251,7 @@
       "choices": []
     },
     {
-      "index": 1951,
+      "index": 1943,
       "id": "ui_at_3_dest",
       "name": "Aftertouch Route 3 Destination",
       "unit": "",
@@ -32389,7 +32273,7 @@
       ]
     },
     {
-      "index": 1952,
+      "index": 1944,
       "id": "ui_at_3_amount",
       "name": "Aftertouch Route 3 Amount",
       "unit": "",

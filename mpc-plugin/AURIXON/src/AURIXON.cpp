@@ -498,9 +498,7 @@ public:
         declareToolParameters();
         traceLog("tools ready");
         synchronizeOscCountFromSynth();
-        // MPE parameters must stay last: the MPC's MPE extension and the
-        // generated MPE settings page look for them after all other parameters.
-        enableMpe();
+        // MPE support is disabled for now; aftertouch has its own config page.
 
         lastNotified_.resize(static_cast<size_t>(numParams()));
         for (int i = 0; i < numParams(); ++i)
