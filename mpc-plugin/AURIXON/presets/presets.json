@@ -1,19 +1,403 @@
 {
   "presets": [
-    { "name": "Init", "number": 0, "values": { "factory_preset": "Init" } },
-    { "folder": "Chords", "name": "Faded Chord", "number": 1, "values": { "factory_preset": "Faded Chord" } },
-    { "folder": "Leads", "name": "Faded Lead", "number": 2, "values": { "factory_preset": "Faded Lead" } },
-    { "folder": "Plucks", "name": "Soul Lead Pluck", "number": 3, "values": { "factory_preset": "Soul Lead Pluck" } },
-    { "folder": "Leads", "name": "Soul Lead", "number": 4, "values": { "factory_preset": "Soul Lead" } },
-    { "folder": "Leads", "name": "Levels Lead", "number": 5, "values": { "factory_preset": "Levels Lead" } },
-    { "folder": "Leads", "name": "Better Off Alone", "number": 6, "values": { "factory_preset": "Better Off Alone" } },
-    { "folder": "Leads", "name": "Animal Fire Lead", "number": 7, "values": { "factory_preset": "Animal Fire Lead" } },
-    { "folder": "Plucks", "name": "Animal Pluck", "number": 8, "values": { "factory_preset": "Animal Pluck" } },
-    { "folder": "Leads", "name": "Animal", "number": 9, "values": { "factory_preset": "Animal" } },
-    { "folder": "Bass", "name": "Alone Bass", "number": 10, "values": { "factory_preset": "Alone Bass" } },
-    { "folder": "Waves", "name": "Saw", "number": 11, "values": { "factory_preset": "Saw" } },
-    { "folder": "Waves", "name": "Sine", "number": 12, "values": { "factory_preset": "Sine" } },
-    { "folder": "Waves", "name": "Square", "number": 13, "values": { "factory_preset": "Square" } },
-    { "folder": "Waves", "name": "Triangle", "number": 14, "values": { "factory_preset": "Triangle" } }
+    {
+      "name": "Init",
+      "number": 0,
+      "values": {
+        "factory_preset": "Init"
+      }
+    },
+    {
+      "folder": "Chords",
+      "name": "Faded Chord",
+      "number": 1,
+      "values": {
+        "factory_preset": "Faded Chord"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Faded Lead",
+      "number": 2,
+      "values": {
+        "factory_preset": "Faded Lead"
+      }
+    },
+    {
+      "folder": "Plucks",
+      "name": "Soul Lead Pluck",
+      "number": 3,
+      "values": {
+        "factory_preset": "Soul Lead Pluck"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Soul Lead",
+      "number": 4,
+      "values": {
+        "factory_preset": "Soul Lead"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Levels Lead",
+      "number": 5,
+      "values": {
+        "factory_preset": "Levels Lead"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Better Off Alone",
+      "number": 6,
+      "values": {
+        "factory_preset": "Better Off Alone"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Animal Fire Lead",
+      "number": 7,
+      "values": {
+        "factory_preset": "Animal Fire Lead"
+      }
+    },
+    {
+      "folder": "Plucks",
+      "name": "Animal Pluck",
+      "number": 8,
+      "values": {
+        "factory_preset": "Animal Pluck"
+      }
+    },
+    {
+      "folder": "Leads",
+      "name": "Animal",
+      "number": 9,
+      "values": {
+        "factory_preset": "Animal"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Alone Bass",
+      "number": 10,
+      "values": {
+        "factory_preset": "Alone Bass"
+      }
+    },
+    {
+      "folder": "Waves",
+      "name": "Saw",
+      "number": 11,
+      "values": {
+        "factory_preset": "Saw"
+      }
+    },
+    {
+      "folder": "Waves",
+      "name": "Sine",
+      "number": 12,
+      "values": {
+        "factory_preset": "Sine"
+      }
+    },
+    {
+      "folder": "Waves",
+      "name": "Square",
+      "number": 13,
+      "values": {
+        "factory_preset": "Square"
+      }
+    },
+    {
+      "folder": "Waves",
+      "name": "Triangle",
+      "number": 14,
+      "values": {
+        "factory_preset": "Triangle"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "808 Drop",
+      "number": 15,
+      "values": {
+        "factory_preset": "User: BASS - 808 Drop"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Better For Bounce",
+      "number": 16,
+      "values": {
+        "factory_preset": "User: BASS - Better For Bounce"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Bouncing The Mid",
+      "number": 17,
+      "values": {
+        "factory_preset": "User: BASS - Bouncing The Mid"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Chess",
+      "number": 18,
+      "values": {
+        "factory_preset": "User: BASS - Chess"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Dirty Square",
+      "number": 19,
+      "values": {
+        "factory_preset": "User: BASS - Dirty Square"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Distortion Pluck",
+      "number": 20,
+      "values": {
+        "factory_preset": "User: BASS - Distortion Pluck"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "FUUU I LUV THIS",
+      "number": 21,
+      "values": {
+        "factory_preset": "User: BASS - FUUU I LUV THIS"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Heavy Thick Layer",
+      "number": 22,
+      "values": {
+        "factory_preset": "User: BASS - Heavy Thick Layer"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Hoping Reese",
+      "number": 23,
+      "values": {
+        "factory_preset": "User: BASS - Hoping Reese"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Individual",
+      "number": 24,
+      "values": {
+        "factory_preset": "User: BASS - Individual"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Remade From Brooks",
+      "number": 25,
+      "values": {
+        "factory_preset": "User: BASS - Remade From Brooks"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Sub Basic",
+      "number": 26,
+      "values": {
+        "factory_preset": "User: BASS - Sub Basic"
+      }
+    },
+    {
+      "folder": "Bass",
+      "name": "Yoi Yoi",
+      "number": 27,
+      "values": {
+        "factory_preset": "User: BASS - Yoi Yoi"
+      }
+    },
+    {
+      "folder": "Chord",
+      "name": "Cleaning",
+      "number": 28,
+      "values": {
+        "factory_preset": "User: CHORD - Cleaning"
+      }
+    },
+    {
+      "folder": "Chord",
+      "name": "Down For Bass",
+      "number": 29,
+      "values": {
+        "factory_preset": "User: CHORD - Down For Bass"
+      }
+    },
+    {
+      "folder": "Chord",
+      "name": "GATE PLUCK",
+      "number": 30,
+      "values": {
+        "factory_preset": "User: CHORD - GATE PLUCK"
+      }
+    },
+    {
+      "folder": "Chord",
+      "name": "Lush",
+      "number": 31,
+      "values": {
+        "factory_preset": "User: CHORD - Lush"
+      }
+    },
+    {
+      "folder": "Chord",
+      "name": "Oops Remake",
+      "number": 32,
+      "values": {
+        "factory_preset": "User: CHORD - Oops Remake"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "For Bigroom",
+      "number": 33,
+      "values": {
+        "factory_preset": "User: LEAD - For Bigroom"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "Free Playing",
+      "number": 34,
+      "values": {
+        "factory_preset": "User: LEAD - Free Playing"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "Future House",
+      "number": 35,
+      "values": {
+        "factory_preset": "User: LEAD - Future House"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "Remade From Tutorial",
+      "number": 36,
+      "values": {
+        "factory_preset": "User: LEAD - Remade From Tutorial"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "Sine",
+      "number": 37,
+      "values": {
+        "factory_preset": "User: LEAD - Sine"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "So Plastic",
+      "number": 38,
+      "values": {
+        "factory_preset": "User: LEAD - So Plastic"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "War Lead",
+      "number": 39,
+      "values": {
+        "factory_preset": "User: LEAD - War Lead"
+      }
+    },
+    {
+      "folder": "Lead",
+      "name": "Wuba Sine",
+      "number": 40,
+      "values": {
+        "factory_preset": "User: LEAD - Wuba Sine"
+      }
+    },
+    {
+      "folder": "Pad",
+      "name": "Warming",
+      "number": 41,
+      "values": {
+        "factory_preset": "User: PAD - Warming"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Assign",
+      "number": 42,
+      "values": {
+        "factory_preset": "User: PLUCK - Assign"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Canyon",
+      "number": 43,
+      "values": {
+        "factory_preset": "User: PLUCK - Canyon"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Compression",
+      "number": 44,
+      "values": {
+        "factory_preset": "User: PLUCK - Compression"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Deep House",
+      "number": 45,
+      "values": {
+        "factory_preset": "User: PLUCK - Deep House"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "King",
+      "number": 46,
+      "values": {
+        "factory_preset": "User: PLUCK - King"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Reno",
+      "number": 47,
+      "values": {
+        "factory_preset": "User: PLUCK - Reno"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Saw Short Walk",
+      "number": 48,
+      "values": {
+        "factory_preset": "User: PLUCK - Saw Short Walk"
+      }
+    },
+    {
+      "folder": "Pluck",
+      "name": "Shine",
+      "number": 49,
+      "values": {
+        "factory_preset": "User: PLUCK - Shine"
+      }
+    }
   ]
 }

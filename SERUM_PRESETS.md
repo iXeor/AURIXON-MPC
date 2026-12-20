@@ -24,10 +24,12 @@
 
 ## 在插件中使用
 
-1. 重新安装最新发布包（包含 `Content/User/Presets` 中的 35 个文件），重新启动 MPC / 重新插入插件。
-2. **原生 PRESET 菜单**：现在共 **50** 项 = 15 个工厂预置 + 35 个 `User: <分类> - <名称>` 用户预置。选择任意一项即可加载。
-3. **LEGACY 页**：15 个工厂卡片保持不变；点击 **FILE ACTIONS ›** 进入文件式预置浏览器，35 个用户预置也在其中，可保存 / 另存 / 删除 / 重新扫描。
-4. 若在电脑上替换了 `Content/User/Presets` 文件，可在 FILE ACTIONS 中执行 **RESCAN FILES**，或重启插件。
+1. 重新安装最新发布包（包含 `Content/User/Presets` 中的 35 个 `.aurixon`，以及 `Presets/` 中对应的 35 个 `.xpl`），重新启动 MPC / 重新插入插件。
+2. **MPC 自带预设列表**：`Presets/` 现在共 **50** 个 `.xpl` = 15 个工厂 + 35 个转换预置（015–049，按 Bass / Chord / Lead / Pad / Pluck 分组：`015-Bass-808 Drop.xpl` 等）。在 MPC 的预设浏览器中直接选择即可加载。
+3. **插件原生 PRESET 菜单**：同样共 **50** 项 = 15 个工厂 + 35 个 `User: <分类> - <名称>` 用户预置。
+4. **LEGACY 页**：15 个工厂卡片保持不变；点击 **FILE ACTIONS ›** 进入文件式预置浏览器，35 个用户预置也在其中，可保存 / 另存 / 删除 / 重新扫描。
+5. 若在电脑上新增或替换 `Content/User/Presets/*.aurixon`：在 SDK 环境中设置 `MPC_PLUGIN_FOLDER=<build output folder>` 后运行
+   `python <sdk>/tools/presets.py build <plugin project>`，即可自动重建对应的 `Presets/*.xpl` 并挂载到 MPC 列表。当前转换的 35 个已经全部生成好，无需手动执行。
 
 ## 转换方式
 
@@ -41,6 +43,7 @@
 ### 验证
 
 - `host_sim describe`：`factory_preset` 选项共 **50** 项；
+- `presets/presets.json`：15 个工厂 + 35 个用户条目（`factory_preset = "User: <分类> - <名称>"`），`Presets/` 生成 50 个 `.xpl`；抽查 `.xpl` 的 extra state 为对应转换预置的真实引擎状态；
 - 逐项以对应索引构建预置 chunk 并检查加载后的 engine state：**35/35** 成功，`preset_name` 正确、`author = Zevyrx 由39milli复刻`，最终预置文件中无 `Serum` 字符串；
 - `validate.py --strict`：0 errors / 0 warnings；`host_sim test`：28 passed / 1 warning / 0 failures（与 UI/状态相关的测试不因新增用户预置而改变）。
 
