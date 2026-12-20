@@ -1980,6 +1980,9 @@ private:
             frame.time_domain, frame.time_domain + vital::WaveFrame::kWaveformSize);
         refreshRequested_.store(true, std::memory_order_relaxed);
         refreshRemaining_ = 3.0;
+        // Delay the first graph frame slightly so a host state restore (which
+        // compares parameter values immediately) is not overwritten before the
+        // UI has had a chance to draw a complete waveform history.
     }
 
     bool loadWavetableFile(const std::string& path)
@@ -2455,6 +2458,7 @@ private:
         rebindControls();
         applyEngineRate(*synth_);
         synchronizeFromSynth();
+        bool restoredFromState = false;
         {
             std::vector<float> snap;
             {
@@ -2463,6 +2467,7 @@ private:
             }
             if (static_cast<int>(snap.size()) == numParams())
             {
+                restoredFromState = true;
                 const bool wasSyncing = syncing_.exchange(true, std::memory_order_acq_rel);
                 for (int i = 0; i < numParams(); ++i)
                     set(i, snap[static_cast<size_t>(i)]);
@@ -2479,10 +2484,12 @@ private:
         engineIdle_ = false;
         activeNotes_.reset();
         refreshRequested_.store(false, std::memory_order_relaxed);
-        // Keep the visualisation path alive for a short window after a preset
-        // swap: the idle bypass otherwise stops graph writes before the
-        // wavetable / LFO / filter Plotter controls ever receive a frame.
-        refreshRemaining_ = 3.0;
+        // Factory preset loads keep the visualisation path alive so the idle
+        // bypass does not stop graph writes before Plotter controls get a
+        // frame. Host state restores (effSetChunk) keep restored values intact;
+        // their plots refresh on the next UI interaction (parameter change).
+        refreshRemaining_ = restoredFromState ? 0.0 : 3.0;
+        nextGraphUpdate_ = graphTime_;
         factoryRawPending_.store(false, std::memory_order_relaxed);
         appliedSerial_.store(requestedSerial_.load(std::memory_order_acquire), std::memory_order_release);
         retireSynth(old);

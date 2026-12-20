@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.7  
+**Version:** 1.4.8  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.7-mpc.zip` · 112090415 bytes (≈ 107 MiB)  
-**SHA-256:** `0E741179E30A7E556D467EB243C1A11072482209E0348231B92AEA3F0E83DE8D`
+**Package:** `aurixon-1.4.8-mpc.zip` · 112090485 bytes (≈ 107 MiB)  
+**SHA-256:** `084DCFFB86D1250B7EDDE5C5CD2CCCCEA7BC22EACC6974284AF5761D018A855B`
+
+> **v1.4.8 (2026-12-20):** Visualization refresh fix refined: factory-preset loads keep the graph/Plotter refresh window alive for 3 s after the swap (home wavetable, LFO shape, Wavetable Editor 2D / 3D filmstrip slices / SAMPLE, filter graphs populate even while idle). Host state restores keep restored visualization values intact (host_sim state round-trip passes 28/0); opening an editor or touching any control triggers a fresh 3 s graph refresh. Test: 28 passed / 1 warning / 0 failures.
 
 > **v1.4.7 (2026-12-20):** Fixed blank wavetable filmstrip / plots (VOICE live wavetable, LFO shape, Wavetable Editor 2D / 3D slices / SAMPLE, filter graphs) at idle after loading a preset. The idle bypass started before graph frames were written; `applyIncomingSynth()` now keeps the visualization refresh window alive for 3 s after a preset swap, so the Plotter controls receive waveform data (history retained). No change to the idle CPU bypass after the refresh window.
 
