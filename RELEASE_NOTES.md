@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.2  
+**Version:** 1.6.3  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.2-mpc.zip` · 111,973,134 bytes (≈ 107 MiB)  
-**SHA-256:** `085935BCF8A67223AAF1D207EBEF2F72FECF2BD2CA17E595155FAB43DD914826`
+**Package:** `aurixon-1.6.3-mpc.zip` · 111,938,900 bytes (≈ 107 MiB)  
+**SHA-256:** `C0588A6E06A447ADC22D440CBAF07553816CD4E0482F1226A1BCED5FE2E6893C`
+
+> **v1.6.3:** MATRIX page layout fix. The right column overlapped: the obsolete `MACRO SOURCES` panel was still drawn from the v2 background routine and was painted over the `ROUTING SUMMARY` panel. Removed the macro-source monitor (the eight macros are not modulation sources on this revision) and gave `ROUTING SUMMARY` its own panel below the LFO / RAND source list. Regenerated the nine matrix page backgrounds (`skins/bg-2-0*.svg` / `.png`) from `design_ui.py`; TUI.json / Q-Links.json unchanged (minified form kept). validate 0 errors / 0 warnings; preview 0 problems; parameters unchanged (1945); converter meta refreshed for 1.6.3.
 
 > **v1.6.2:** Delay on/off dry/wet fade fixed. Two causes: (1) `Delay::hardReset()` left `wet_`/`dry_` at 0/0, so the first block after construction or after an enable ramped the dry signal up from silence — an audible dip instead of starting at the real mix. `hardReset()` now seeds both interpolators from the current `kWet` control with `equalPowerFade` / `equalPowerFadeInverse`. (2) Toggling the effect's on switch used to hard-cut between dry and processed signal. `ReorderableEffectChain` now crossfades each slot between the dry chain signal and its effect output over a 512-sample (~11.6 ms at 44.1 kHz, scaled by the oversampled block) ramp: on fade-in the effect starts processing immediately, on fade-out it keeps processing while the wet gain ramps to zero, and only then is `enable(false)`/`hardReset` applied. Slots that leave the chain finish bypass immediately. The same click-free rule applies to every effect slot. Parameters/layout unchanged (1945); converter meta fingerprint refreshed for 1.6.2. host_sim test 18 passed / 1 warning / 0 failures; validate 0 errors / 0 warnings; preview 0 problems.
 
