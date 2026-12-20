@@ -80,7 +80,7 @@ namespace vital {
   // Start with the normal 8-voice allocation instead of pre-building all 33
   // voices.  VoiceHandler grows on demand when a preset asks for more, which
   // keeps the mounted plugin's memory footprint far lower.
-  constexpr int kInitialPolyphony = 2;
+  constexpr int kInitialPolyphony = 8;
   constexpr int kLfoDataResolution = 2048;
   constexpr int kMaxModulationConnections = 64;
 

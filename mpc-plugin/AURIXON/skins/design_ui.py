@@ -182,11 +182,11 @@ def header_svg(parts, page):
     parts.append(rect(0, 55, 1280, 1, EDGE))
     parts.append('<image href="aurixon-wordmark.png" x="18" y="14" width="97" height="28" preserveAspectRatio="xMidYMid meet"/>')
     for i, name in enumerate(FUNCTION_KEYS):
-        cx = 190 + 98 * (i + 0.5)
+        cx = 180 + 102 * (i + 0.5)
         colour = ACCENT if i == fn else MUTED
-        parts.append(txt(cx, 35, name, 15.5, colour, 700, "middle", 1.2))
+        parts.append(txt(cx, 35, name, 14.0, colour, 700, "middle", 1.2))
         if i == fn:
-            parts.append(rect(cx - 29, 46, 58, 3, ACCENT))
+            parts.append(rect(cx - 32, 46, 64, 3, ACCENT))
     parts.append(rect(1002, 10, 1, 36, EDGE))
 
 
@@ -2535,13 +2535,12 @@ def aftertouch_bg():
     parts.append(txt(1246, 86, "CHANNEL PRESSURE + POLY AFTERTOUCH", 8.5, MUTED, 600, "end", 1.0))
     parts.append(rect(16, 120, 1248, 492, PANEL_DARK, EDGE, 1, 0))
     parts.append(txt(40, 154, "AFTERTOUCH ENABLED", 11, TEXT, 700, spacing=1.1))
-    parts.append(txt(300, 154, "When enabled, incoming aftertouch is converted to the routes below.", 8.5, MUTED, 500))
+    parts.append(txt(350, 154, "When enabled, incoming aftertouch is converted to the routes below.", 8.5, MUTED, 500))
     for i in range(3):
         y = 196 + i * 110
         parts.append(rect(32, y, 1216, 98, PANEL, EDGE, 1, 0))
-        parts.append(txt(48, y + 22, "ROUTE %d" % (i + 1), 9.5, ACCENT, 700, spacing=1.1))
-        parts.append(txt(48, y + 60, "DESTINATION", 8, MUTED, 600, spacing=0.9))
-        parts.append(txt(360, y + 60, "AMOUNT", 8, MUTED, 600, spacing=0.9))
+        parts.append(txt(1140, y + 22, "ROUTE %d" % (i + 1), 9.5, ACCENT, 700, "end", 1.1))
+        parts.append(txt(560, y + 22, "AMOUNT", 8, MUTED, 600, spacing=0.9))
     parts.append(txt(40, 556, "Aftertouch 0..127 is scaled 0..1. The base value is snapshotted when aftertouch starts and restored on release or when", 8.5, MUTED, 500))
     parts.append(txt(40, 574, "the route/destination changes. Destinations: Filter 1 Cutoff / Resonance / Drive, Osc 1 Level / Wave Frame / Tune.", 8.5, MUTED, 500))
     parts.append(txt(40, 592, "TIP: amounts are bipolar (-100%..+100%). 0% leaves the destination unchanged; a route with destination Off is inactive.", 8.5, DIM, 500))
@@ -2551,10 +2550,10 @@ def aftertouch_bg():
 def aftertouch_controls(gate=None):
     controls = [ie("skin-background", "bg-4-0.png", (0, 0, 1280, 628))]
     controls.extend(header_controls(None))
-    controls.append(switch_entry("ui_at_on", 360, 138, 70, 28))
+    controls.append(switch_entry("ui_at_on", 232, 138, 70, 28))
     for i in range(3):
         y = 196 + i * 110
-        controls.append(G["slot_entry"]("ui_at_%d_dest" % (i + 1), "Destination", 96, y + 4, 200, 94, family="d_ctl_menu"))
-        controls.append(slider_h("at-amt-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (380, y + 28, 320, 48), bipolar=True))
-        controls.append(val_label("at-amt-val-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (720, y + 38, 110, 32), 17.0, "ffeef6f8", "left verticallyCentred"))
+        controls.append(G["slot_entry"]("ui_at_%d_dest" % (i + 1), "Destination", 48, y + 6, 200, 94, family="d_ctl_menu"))
+        controls.append(slider_h("at-amt-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (560, y + 36, 300, 48), bipolar=True))
+        controls.append(val_label("at-amt-val-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (880, y + 44, 110, 32), 17.0, "ffeef6f8", "left verticallyCentred"))
     return controls

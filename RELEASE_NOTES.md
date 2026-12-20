@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.14  
+**Version:** 1.4.15  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.14-mpc.zip` · 111,997,164 bytes (≈ 107 MiB)  
-**SHA-256:** `4590451646139D010FC2167D427DC84916FFA496D9D282F9126CA401909813E2`
+**Package:** `aurixon-1.4.15-mpc.zip` · 111,949,070 bytes (≈ 107 MiB)  
+**SHA-256:** `81A742B9C7E000EA573E9E126DBD6C9A2BADBEB763FAFF552E400ED90A0733F6`
+
+> **v1.4.15 (2026-12-20):** Reverted the v1.4.13 memory changes (kInitialPolyphony 8, default polyphony 8, retire slots 4) — they made preset-switch peak/steady worse. AFTERTOUCH: apply overlay after Vital's modulation pass (was overwritten by processModulationChanges), fixed layout: header tab spacing/font for 5 tabs, AFTERTOUCH enable switch no longer overlaps text, route destination no longer overlaps ROUTE/DESTINATION labels, amount slider no longer covers its label. Test 18 passed / 0 failures; preview 0 problems.
 
 > **v1.4.14 (2026-12-20):** MPE is now fully disabled: `enableMpe()` removed, `supportsMPE=false`, all `mpe_*` parameters unregistered (1945 params), leftover MPE ZONE switch removed from ADVANCE, MPE tab removed. Added 5th **AFTERTOUCH** tab instead: On/Off, 3 routes with Destination (Filter 1 Cutoff / Resonance / Drive, Osc 1 Level / Wave Frame / Tune) and bipolar Amount (-100..+100%); Channel Pressure + Poly Aftertouch from MIDI; base values snapshotted on aftertouch start and restored on release; route/destination changes re-snapshot. Memory during preset switches: initial voices 8 → 2, default polyphony 8 → 4 (still adjustable to 32 in ADVANCE), retired-engine slots 4 → 8; on-demand voice growth remains. Test: 18 passed / 0 failures; preview 0 problems.
 

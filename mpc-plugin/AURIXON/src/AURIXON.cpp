@@ -540,7 +540,6 @@ public:
         applyIncomingSynth();
         if (!synth_)
             return;
-        applyAftertouch();
 
         synth_->getEngine()->allSoundsOff();
         synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
@@ -906,6 +905,9 @@ public:
         vital::SoundEngine* engine = synth_->getEngine();
         synth_->setMpcMpe(mpe(), mpePerformance(), currentPitchBendRange());
         synth_->updateModulationChanges();
+        // Aftertouch overlay must be applied AFTER Vital's modulation pass,
+        // otherwise processModulationChanges() overwrites the engine controls.
+        applyAftertouch();
 
         if (context.transport.tempoValid && context.transport.bpm > 0.0)
             engine->setBpm(static_cast<float>(context.transport.bpm));
@@ -2914,7 +2916,7 @@ private:
 
     std::unique_ptr<MpcHeadlessSynth> synth_;
     std::atomic<MpcHeadlessSynth*> incomingSynth_ {nullptr};
-    std::array<std::atomic<MpcHeadlessSynth*>, 8> retiredSynths_;
+    std::array<std::atomic<MpcHeadlessSynth*>, 4> retiredSynths_;
     std::mutex retiredMutex_;
     std::thread loaderThread_;
     std::atomic<bool> loaderStop_ {false};
