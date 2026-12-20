@@ -266,11 +266,19 @@ class App(tk.Tk):
                         highlightcolor=CYAN, font=(FONT, 10))
 
     def _button(self, parent, text, cmd, primary=False, width=16):
-        return tk.Button(parent, text=text, command=cmd, width=width, relief="flat", cursor="hand2",
-                         font=(FONT, 10, "bold" if primary else "normal"), bd=0,
-                         bg=CYAN if primary else PANEL, fg=BG if primary else TEXT,
-                         activebackground=VIOLET, activeforeground=BG, highlightthickness=1,
-                         highlightbackground=CYAN if primary else BORDER, padx=10, pady=7)
+        normal_bg = CYAN if primary else PANEL
+        hover_bg = VIOLET if primary else "#16303a"
+        b = tk.Button(parent, text=text, command=cmd, width=width, relief="flat", cursor="hand2",
+                      font=(FONT, 10, "bold" if primary else "normal"), bd=0,
+                      bg=normal_bg, fg=BG if primary else TEXT,
+                      activebackground=VIOLET, activeforeground=BG, highlightthickness=1,
+                      highlightbackground=CYAN if primary else BORDER, padx=10, pady=7)
+        # Visible hover highlight for BROWSE FOLDER / BROWSE FILES / OUTPUT FOLDER (and all buttons).
+        b.bind("<Enter>", lambda _e: b.configure(bg=hover_bg, highlightbackground=CYAN,
+                                                 highlightcolor=CYAN))
+        b.bind("<Leave>", lambda _e: b.configure(
+            bg=normal_bg, highlightbackground=CYAN if primary else BORDER))
+        return b
 
     def _panel(self, parent, title=None):
         f = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=BORDER)

@@ -187,11 +187,8 @@ def header_svg(parts, page):
         parts.append(txt(cx, 35, name, 15.5, colour, 700, "middle", 1.2))
         if i == fn:
             parts.append(rect(cx - 29, 46, 58, 3, ACCENT))
-    for dx in (786, 1024, 1128):
+    for dx in (1024, 1128):
         parts.append(rect(dx, 10, 1, 36, EDGE))
-    parts.append(txt(798, 15, "PRESET", 10.5, MUTED, 600, spacing=1.2))
-    parts.append(txt(797, 38, "\u2039", 18, MUTED, 600, "middle"))
-    parts.append(txt(997, 38, "\u203a", 18, MUTED, 600, "middle"))
     parts.append(txt(1034, 15, "MASTER", 10.5, MUTED, 600, spacing=1.2))
     parts.append(txt(1138, 15, "Q-LINK MAP", 10.5, MUTED, 600, spacing=1.2))
     parts.append(txt(1138, 41, HEADER_RANGE.get(fn, "01-01"), 16, ACCENT, 700, spacing=0.9))
@@ -201,8 +198,6 @@ def header_svg(parts, page):
 
 def header_controls(gate=None):
     return [
-        se("preset-display", "Label", {"version": 1, "textStyle": ts(17.0, "ffeef6f8"), "type": "Value",
-                                       "handleName": ph("factory_preset")}, (816, 22, 176, 26), gate=gate),
         se("master-display", "Label", {"version": 1, "textStyle": ts(17.0, "ffeef6f8"), "type": "Value",
                                        "handleName": ph("volume")}, (1034, 21, 84, 24), gate=gate),
     ]
