@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.17  
+**Version:** 1.4.18  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.17-mpc.zip` · 111949850 bytes (≈ 107 MiB)  
-**SHA-256:** `42E3F523421CE2C4F232BF92D32E7605ECB892FFF981066A050492C291CDB9B6`
+**Package:** `aurixon-1.4.18-mpc.zip` · 111,949,851 bytes (≈ 107 MiB)  
+**SHA-256:** `95FB9C67B01A6426B52145A388952423582F1B4FBD13CF0FDF0CAD30E7D34D10`
+
+> **v1.4.18 (2026-12-20):** Reverted the ineffective default/initial polyphony 4 change back to 8 (it did not lower steady memory; only reduces polyphony). Kept single-arena mallopt + malloc_trim and release-before-reload. SDK audit: MPC provides no memory allocator/release API and no shared DSP runtime — `framework/dsp` is header-only simple primitives (adsr, biquad, delay_line, lfo, oscillator, svf, onepole, voice allocator, wav loader); replacing the Vital wavetable/effects/mod-matrix engine with it would be a full synth rewrite, not a drop-in memory fix.
 
 > **v1.4.17 (2026-12-20):** Memory retention fix: `mallopt(M_ARENA_MAX, 1)` + `M_MMAP_THRESHOLD`/`M_TRIM_THRESHOLD` at plugin construction (glibc) so engines allocated on the host UI thread but freed on worker threads return pages; `malloc_trim(0)` after drain. Default polyphony 8 → 4 and initial preallocation 4 (dynamic growth still up to 32 in ADVANCE) to cut steady voices memory. MPC SDK provides no memory-allocation/release interface (checked docs/framework: only standard C++/libc); no host memory API to call.
 
