@@ -105,7 +105,9 @@ STR = {
         "copy_hint": "Copy the ZIP contents into the AURIXON plugin folder on the MPC.",
         "error": "ERROR: %s",
         "running": "— %s —",
-        "dir_label": "CONVERT TO", "target_label": "", "t_aurixon": "→ AURIXON", "t_vital": "→ VITAL", "t_serum2": "→ SERUM 2", "t_serum": "→ SERUM",
+        "dir_label": "CONVERSION", "target_label": "", "t_aurixon": "Serum/Vital → AURIXON",
+        "t_vital": "AURIXON → Vital", "t_serum2": "AURIXON → Serum 2", "t_serum": "AURIXON → Serum 1",
+        "scope_note": "Only Serum 1/2 + Vital presets can be converted to AURIXON, and only AURIXON presets can be exported to Vital / Serum 2 / Serum 1. Other synth preset formats are not supported.",
         "from_hint": "AURIXON export: .vital (full state, first 3 oscillators), .SerumPreset / .fxp (approximate core parameters). MPC/XPL options are ignored.",
         "export_hint": "AURIXON export saved. Import the .vital / .SerumPreset / .fxp files into the desktop synth.",
         "source_title2": "01  SOURCE  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
@@ -133,7 +135,9 @@ STR = {
         "copy_hint": "将 ZIP 内容合并复制到 MPC 上的 AURIXON 插件目录。",
         "error": "错误：%s",
         "running": "— %s —",
-        "dir_label": "转换到", "target_label": "", "t_aurixon": "→ AURIXON", "t_vital": "→ VITAL", "t_serum2": "→ SERUM 2", "t_serum": "→ SERUM",
+        "dir_label": "转换方向", "target_label": "", "t_aurixon": "Serum/Vital → AURIXON",
+        "t_vital": "AURIXON → Vital", "t_serum2": "AURIXON → Serum 2", "t_serum": "AURIXON → Serum 1",
+        "scope_note": "仅支持：Serum 1/2、Vital → AURIXON；AURIXON → Vital / Serum 2 / Serum 1。其他合成器的预设格式不支持转换。",
         "from_hint": "AURIXON 导出：.vital（完整状态，前 3 个振荡器）、.SerumPreset / .fxp（核心参数近似映射）。MPC/XPL 选项在此方向下无效。",
         "export_hint": "AURIXON 导出完成。请把 .vital / .SerumPreset / .fxp 文件导入对应桌面合成器。",
         "source_title2": "01  来源  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
@@ -161,7 +165,9 @@ STR = {
         "copy_hint": "ZIP の中身を MPC 上の AURIXON プラグインフォルダーへコピーしてください。",
         "error": "エラー：%s",
         "running": "— %s —",
-        "dir_label": "変換先", "target_label": "", "t_aurixon": "→ AURIXON", "t_vital": "→ VITAL", "t_serum2": "→ SERUM 2", "t_serum": "→ SERUM",
+        "dir_label": "変換方向", "target_label": "", "t_aurixon": "Serum/Vital → AURIXON",
+        "t_vital": "AURIXON → Vital", "t_serum2": "AURIXON → Serum 2", "t_serum": "AURIXON → Serum 1",
+        "scope_note": "対応形式：Serum 1/2・Vital → AURIXON、AURIXON → Vital / Serum 2 / Serum 1 のみ。他のシンセのプリセット形式は変換できません。",
         "from_hint": "AURIXON 書き出し：.vital（フル状態・先頭 3 オシレーター）、.SerumPreset / .fxp（主要パラメータの近似）。MPC/XPL 設定は無効です。",
         "export_hint": "AURIXON 書き出し完了。.vital / .SerumPreset / .fxp を各デスクトップシンセへ読み込んでください。",
         "source_title2": "01  ソース  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
@@ -339,6 +345,10 @@ class App(tk.Tk):
         tk.Label(drow, text=self._t("dir_label"), fg=MUTED, bg=PANEL, font=(FONT, 9)).pack(side="left", padx=(0, 8))
         Seg(drow, (("aurixon", self._t("t_aurixon")), ("vital", self._t("t_vital")),
                    ("serum2", self._t("t_serum2")), ("serum", self._t("t_serum"))), self.mode_var).pack(side="left")
+        nrow = tk.Frame(opt, bg=PANEL)
+        nrow.pack(fill="x", padx=16, pady=(0, 4))
+        tk.Label(nrow, text=self._t("scope_note"), fg=MUTED, bg=PANEL, font=(FONT, 8), justify="left",
+                 wraplength=int(980 * self.ui_scale)).pack(anchor="w")
         row2 = tk.Frame(opt, bg=PANEL)
         row2.pack(fill="x", padx=16, pady=(0, 8))
         Toggle(row2, self._t("xpl_toggle"), self.xpl_var).pack(side="left", padx=(0, 24))
