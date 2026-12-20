@@ -7,10 +7,10 @@
 - 位置：`Content/User/Presets/`（同时包含在发布包 ZIP 中）
 - 文件：`<分类> - <原描述名>.aurixon`
 - 数量：**35**（转换 35 / 失败 0）
-- `author`：`Futaba / HIGH28`（AURIXON 原作者）
-- `comments`：`AURIXON MPC fork by 39milli`
+- `author`：`Original made by Zevyrx, recreated by 39milli`（Serum Meta 数据中的作者 + 英文复刻署名）
+- `comments`：空
 - `preset_style`：分类（`Bass` / `Chord` / `Lead` / `Pad` / `Pluck`）
-- 预置名不包含 `Serum1` / `Serum2` 前缀，不保留源预置作者或 Serum 元数据。
+- 预置名不包含 `Serum1` / `Serum2` 前缀；`author` 取 Serum Meta 数据中的作者并追加 `由39milli复刻` 署名；不保留 Serum 品牌元数据。
 
 ### 分类统计
 
@@ -36,12 +36,12 @@
 - 解码 Serum 1 `.fxp`（VST chunk → zlib → 内嵌波表）与 Serum 2 `.SerumPreset`（XferJson + zstd + CBOR）；
 - 把振荡器、内嵌波表（最多 256 帧）、包络、LFO、滤波器、效果器与调制矩阵映射到 Vital 状态；
 - AURIXON 使用了 Vital 的 `LoadSave` 状态格式，因此输出的 `.vital` 状态可直接作为 `.aurixon` 预置加载（已通过 `host_sim` 逐项加载验证 35/35）；
-- 转换脚本随后清理元数据：`preset_name` 使用 `<分类> - <描述名>`，`author` 统一为 `Futaba / HIGH28`，`comments` 为 `AURIXON MPC fork by 39milli`，LFO 名改为 `LFO 1…8`，不保留 `Serum` / 源作者信息。
+- 转换脚本随后清理元数据：`preset_name` 使用 `<分类> - <描述名>`，`author` 为 Serum Meta 数据中的作者（本批 35 个均为 `Zevyrx`）加英文署名 `Original made by …, recreated by 39milli`，`comments` 为空，LFO 名改为 `LFO 1…8`，不保留 `Serum` 品牌字符串。
 
 ### 验证
 
 - `host_sim describe`：`factory_preset` 选项共 **50** 项；
-- 逐项以对应索引构建预置 chunk 并检查加载后的 engine state：**35/35** 成功，`preset_name` 正确、`author = Futaba / HIGH28`，最终预置文件中无 `Serum` / 源作者字符串；
+- 逐项以对应索引构建预置 chunk 并检查加载后的 engine state：**35/35** 成功，`preset_name` 正确、`author = Zevyrx 由39milli复刻`，最终预置文件中无 `Serum` 字符串；
 - `validate.py --strict`：0 errors / 0 warnings；`host_sim test`：28 passed / 1 warning / 0 failures（与 UI/状态相关的测试不因新增用户预置而改变）。
 
 ## 已知转换限制
