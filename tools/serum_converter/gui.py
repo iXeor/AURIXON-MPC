@@ -272,18 +272,19 @@ class App(tk.Tk):
                         highlightcolor=CYAN, font=(FONT, 10))
 
     def _button(self, parent, text, cmd, primary=False, width=16):
-        normal_bg = CYAN if primary else PANEL
-        hover_bg = VIOLET if primary else "#16303a"
+        normal_bg = CYAN if primary else "#14262b"
+        hover_bg = VIOLET if primary else "#1b3944"
+        normal_border = CYAN if primary else "#557786"
         b = tk.Button(parent, text=text, command=cmd, width=width, relief="flat", cursor="hand2",
                       font=(FONT, 10, "bold" if primary else "normal"), bd=0,
                       bg=normal_bg, fg=BG if primary else TEXT,
-                      activebackground=VIOLET, activeforeground=BG, highlightthickness=1,
-                      highlightbackground=CYAN if primary else BORDER, padx=10, pady=7)
-        # Visible hover highlight for BROWSE FOLDER / BROWSE FILES / OUTPUT FOLDER (and all buttons).
+                      activebackground=VIOLET, activeforeground=BG, highlightthickness=2,
+                      highlightbackground=normal_border, highlightcolor=CYAN, padx=10, pady=7)
+        # Clearly outlined buttons; hover brightens fill + cyan border.
         b.bind("<Enter>", lambda _e: b.configure(bg=hover_bg, highlightbackground=CYAN,
                                                  highlightcolor=CYAN))
         b.bind("<Leave>", lambda _e: b.configure(
-            bg=normal_bg, highlightbackground=CYAN if primary else BORDER))
+            bg=normal_bg, highlightbackground=normal_border))
         return b
 
     def _panel(self, parent, title=None):
@@ -318,15 +319,9 @@ class App(tk.Tk):
         tk.Label(header, text=self._t("local"), fg=VIOLET, bg=BG, font=(FONT, 9, "bold")).pack(
             side="right", padx=(0, 16), pady=(8, 0))
         tk.Frame(self, bg=BORDER, height=1).pack(fill="x", padx=28)
-        tabs = tk.Frame(self, bg=BG)
-        tabs.pack(fill="x", padx=28, pady=(10, 12))
-        for tkey, on in (("tab_convert", True), ("tab_package", False), ("tab_install", False)):
-            tk.Label(tabs, text=self._t(tkey), fg=CYAN if on else MUTED, bg=BG, font=(FONT, 9, "bold"),
-                     padx=0, underline=-1).pack(side="left", padx=(0, 28))
-
         # source
         src = self._panel(self, self._t("source_title2"))
-        src.pack(fill="x", padx=28, pady=(0, 12))
+        src.pack(fill="x", padx=28, pady=(14, 12))
         row = tk.Frame(src, bg=PANEL)
         row.pack(fill="x", padx=16, pady=(0, 12))
         self._entry(row, self.src_var).pack(side="left", fill="x", expand=True, ipady=7)

@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.3.1  
+**Version:** 1.4.2  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.3.1-mpc.zip` · 112,212,690 bytes (≈ 107 MiB)  
-**SHA-256:** `2D995C151B923D51F587541E9A67F36226BFE1265BD5997F13519E445ACC5EF3`
+**Package:** `aurixon-1.4.2-mpc.zip` · 112,270,118 bytes (≈ 107 MiB)  
+**SHA-256:** `8691F68FEC5318E47FB8E0527855C0D1A2A619BEC79DE3990F6B7BE71B0104DF`
+
+> **v1.4.2 (2026-12-20):** Converter: BROWSE FOLDER / BROWSE FILES / OUTPUT FOLDER now have visible 2px outlines and a lighter fill (hover turns cyan); removed the non-clickable 转换 / 打包 / 安装 tab labels. Conversion direction is stated as explicit source → target pairs with a scope note. DPI-aware crisp text, OFL Noto CJK subset, single windowed binary.
 
 > **v1.3.1 (2026-12-20):** Converter: merged direction+target into one **CONVERT TO** selector (→ AURIXON / → VITAL / → SERUM 2 / → SERUM); fixed all first-character underlines (Tk underline index is now -1); switched Chinese/English/Japanese to one subsettable **OFL Noto Sans CJK SC** UI font (OPPO Sans removed); single windowed binary.
 >
