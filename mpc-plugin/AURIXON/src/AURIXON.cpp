@@ -562,8 +562,10 @@ public:
     void parameterChanged(int index, float plainValue) override
     {
         // Any real UI/automation change enables lightweight idle graph drawing.
-        if (!syncing_.load(std::memory_order_acquire))
+        if (!syncing_.load(std::memory_order_acquire)) {
             uiTouched_.store(true, std::memory_order_relaxed);
+            refreshRemaining_ = std::max(refreshRemaining_, 3.0);
+        }
         if (!syncing_.load(std::memory_order_acquire) && index != presetActionParam_)
             pendingPresetAction_.store(0, std::memory_order_relaxed);
         if (!syncing_.load(std::memory_order_acquire) &&
@@ -918,7 +920,7 @@ public:
             // moved a control, loaded a factory preset).  No DSP is run here;
             // only the 30 Hz graph math runs.  A pure host state restore leaves
             // uiTouched_ false so its saved parameter values stay intact.
-            if (uiTouched_.load(std::memory_order_relaxed)) {
+            if (uiTouched_.load(std::memory_order_relaxed) && refreshRemaining_ > 0.0) {
                 graphTime_ += context.numFrames / sr;
                 updateGraphParameters();
             }

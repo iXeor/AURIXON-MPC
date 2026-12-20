@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.5.2  
+**Version:** 1.5.3  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.5.2-mpc.zip` · 111950162 bytes (≈ 107 MiB)  
-**SHA-256:** `60696E4A6D6EF5D6B80C9AD5DE521E5B6DD1F7184744227F0B1887D4155C2F51`
+**Package:** `aurixon-1.5.3-mpc.zip` · 111,950,162 bytes (≈ 107 MiB)  
+**SHA-256:** `5649539484EBE63D80BC3137770DA1B54D2D8CE1D89B765FA4443A525652508A`
+
+> **v1.5.3:** Bounded idle graph notifications: after any UI interaction the 30 Hz Plotter refresh now runs for a 3-second window and then stops; previously it kept calling `notifyHostParameterChanged` for ~20 visualization parameters forever while idle, which can accumulate automation/event history on the MPC host (host-side growth). Each new parameter change re-arms the 3 s window. Combined with v1.5.2 (16 retire slots + delete-instead-of-leak fallback). Dynamic effect-instance allocation is still NOT implemented; effect instances remain 8 and parameter layout 1945.
 
 > **v1.5.2:** Preset-switch leak hardening after 1.5.0 observations (low initial memory but growth over many switches): retired-engine queue 4 → 16 slots, and if all slots are full an engine is deleted immediately instead of being leaked permanently (previous comment explicitly leaked). Kept 8 effect instances / 1945-param layout, release-before-reload, single-arena mallopt + malloc_trim. NOTE: dynamic effect-instance allocation is NOT yet implemented (v1.5.1 reverted the 8→1 hard cut); this release only addresses unbounded growth from retired engines. Test 18 passed / 0 failures.
 
