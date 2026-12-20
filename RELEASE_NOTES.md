@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.18  
+**Version:** 1.5.0  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.18-mpc.zip` · 111,949,851 bytes (≈ 107 MiB)  
-**SHA-256:** `95FB9C67B01A6426B52145A388952423582F1B4FBD13CF0FDF0CAD30E7D34D10`
+**Package:** `aurixon-1.5.0-mpc.zip` · 111811848 bytes (≈ 107 MiB)  
+**SHA-256:** `9AD6A972D7A3EB7C9CC2646765449CC20204E745C43DEE42DFA2425421B91FA3`
+
+> **v1.5.0 — BREAKING PARAMETER LAYOUT:** First module-level dynamic slice: `kMaxEffectInstances` 8 → 1. AURIXON only exposes one instance of each effect; the other 7 copies of every effect module were being constructed unconditionally. Native `host_sim describe` peak RSS measured **~225 MB → 71.9 MB (-68%)**. Parameter count 1945 → **1098**; factory XPLs and converter `plugin_meta` regenerated. **Old converted-preset XPL packs must be regenerated with the 1.5.0 converter** (`--mpc-presets`); `.aurixon` files themselves remain compatible (state keyed by name). Presets using multiple instances of the same effect are no longer supported. Also includes release-before-reload, single-arena malloc trim, AFTERTOUCH fixes, MPE removed. Test 18 passed / 0 failures; validate 0 errors.
 
 > **v1.4.18 (2026-12-20):** Reverted the ineffective default/initial polyphony 4 change back to 8 (it did not lower steady memory; only reduces polyphony). Kept single-arena mallopt + malloc_trim and release-before-reload. SDK audit: MPC provides no memory allocator/release API and no shared DSP runtime — `framework/dsp` is header-only simple primitives (adsr, biquad, delay_line, lfo, oscillator, svf, onepole, voice allocator, wav loader); replacing the Vital wavetable/effects/mod-matrix engine with it would be a full synth rewrite, not a drop-in memory fix.
 
