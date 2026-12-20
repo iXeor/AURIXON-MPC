@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.9  
+**Version:** 1.4.10  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.9-mpc.zip` · 112009877 bytes (≈ 107 MiB)  
-**SHA-256:** `609CD220858047EBE58110F387811F9EB6DE9D2CFDFE18DDFA2917D4CD428A98`
+**Package:** `aurixon-1.4.10-mpc.zip` · 111998558 bytes (≈ 107 MiB)  
+**SHA-256:** `6A01D89F377C70EF84E31BF433A4DEE4525D51E2200A64090389D57EF315F60E`
+
+> **v1.4.10 (2026-12-20):** MATRIX: removed the non-functional MACRO SOURCES panel (and its read-only labels); routing summary moved up. MPE: fixed silence after enabling MPE — master-channel (channel 1 / 16) note-on/off events are now routed to the first member channel of the selected zone (Lower: ch 2, Upper: ch 1), while real per-note member-channel MPE events pass through. `setMpeSettings` is only called when MPE enabled/zone/channels/bend actually change, instead of every audio block resetting the zone layout. Zone switch now re-applies upper/lower layout and routing immediately. Test: 28 passed / 1 warning / 0 failures; preview 0 problems.
 
 > **v1.4.9 (2026-12-20):** Removed the LEGACY page entirely (tab, card page, file-action page) — 5 tabs now: VOICE / EFFECTS / MATRIX / ADVANCE / MPE. Presets remain loadable via MPC's own preset browser / native PRESET menu. Visualisation fix reworked: idle bypass now still runs the lightweight 30 Hz Plotter math after any user interaction (opening Wavetable/LFO editor or touching a control), and factory preset loads start in that state automatically; pure host state restores leave saved values untouched (host_sim test 28 passed / 0 failures). No full DSP runs while idle. Built-in preset factory_preset / LEGACY card params remain in the engine for compatibility but have no UI page.
 

@@ -921,7 +921,7 @@ def wt_editor_controls(handle, idx, count, gate):
 
 
 # ---------------------------------------------------------------------------
-# MATRIX v2 (22 px native labels, track-and-thumb amounts, read-only macros)
+# MATRIX v2 (22 px native labels, track-and-thumb amounts)
 # ---------------------------------------------------------------------------
 def _matrix_right_bg(parts):
     parts.append(rect(924, 68, 340, 244, PANEL_DARK, EDGE, 1, 0))
@@ -944,20 +944,12 @@ def _matrix_right_bg(parts):
         parts.append(txt(1092, y + 20, shape + " \u00b7", 7.8, MUTED, 600, spacing=0.8))
         parts.append(rect(1206, y + 6, 50, 22, "#0c161d", EDGE, 1, 0))
         parts.append(txt(1231, y + 20, "LFO" if i < 4 else "RAND", 7, MUTED, 600, "middle", 0.8))
-    parts.append(rect(924, 320, 340, 210, PANEL_DARK, EDGE, 1, 0))
-    parts.append(txt(944, 344, "MACRO SOURCES", 11, TEXT, 700, spacing=1.0))
-    parts.append(txt(1244, 344, "8 MACROS", 8, MUTED, 600, "end", 1.0))
-    parts.append(rect(940, 356, 308, 1, EDGE_SOFT))
-    for i in range(8):
-        y = 360 + i * 20
-        parts.append(txt(944, y + 13, "MACRO %d" % (i + 1), 8.5, MUTED, 600, spacing=0.6))
-        parts.append(txt(1216, y + 13, "FREE", 7.2, DIM, 600, spacing=0.8))
-    parts.append(rect(924, 538, 340, 74, PANEL_DARK, EDGE, 1, 0))
-    parts.append(txt(944, 556, "ROUTING SUMMARY", 9.5, MUTED, 700, spacing=1.2))
-    parts.append(txt(944, 586, "64", 24, ACCENT, 700))
-    parts.append(txt(1008, 582, "LANES \u00b7 8 BANKS OF 8", 8.2, MUTED, 600, spacing=0.8))
-    parts.append(txt(944, 598, "ROUTING 01\u201308: source, polarity, amount, destination, bypass.", 7.4, MUTED, 500))
-    parts.append(txt(944, 608, "MOD REMAP: power, amount, bipolar, stereo, bypass for every lane.", 7.4, MUTED, 500))
+    parts.append(rect(924, 344, 340, 132, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(944, 368, "ROUTING SUMMARY", 9.5, MUTED, 700, spacing=1.2))
+    parts.append(txt(944, 410, "64", 24, ACCENT, 700))
+    parts.append(txt(1008, 406, "LANES \u00b7 8 BANKS OF 8", 8.2, MUTED, 600, spacing=0.8))
+    parts.append(txt(944, 436, "ROUTING 01\u201308: source, polarity, amount, destination, bypass.", 7.4, MUTED, 500))
+    parts.append(txt(944, 452, "MOD REMAP: power, amount, bipolar, stereo, bypass for every lane.", 7.4, MUTED, 500))
 
 
 def matrix_bg(view):
@@ -1038,9 +1030,6 @@ def matrix_controls():
     for r, n in ((4, 1), (5, 2)):
         y = 108 + r * 31
         controls.append(val_label("matrix-rand-rate-%d" % n, "random_%d_frequency" % n, (1146, y + 4, 54, 24), 22.0, "ffeef6f8", "left verticallyCentred"))
-    for i in range(8):
-        y = 360 + i * 20
-        controls.append(val_label("matrix-macro-val-%d" % (i + 1), "macro_control_%d" % (i + 1), (1120, y - 1, 50, 22), 22.0, "ffeef6f8", "right verticallyCentred"))
     return controls
 
 
@@ -2356,7 +2345,7 @@ def wt_editor_controls(handle, idx, count, gate):
 
 
 # ---------------------------------------------------------------------------
-# MATRIX v2 (22 px native labels, track-and-thumb amounts, read-only macros)
+# MATRIX v2 (22 px native labels, track-and-thumb amounts)
 # ---------------------------------------------------------------------------
 def _matrix_right_bg(parts):
     parts.append(rect(924, 68, 340, 244, PANEL_DARK, EDGE, 1, 0))
@@ -2387,12 +2376,12 @@ def _matrix_right_bg(parts):
         y = 360 + i * 20
         parts.append(txt(944, y + 13, "MACRO %d" % (i + 1), 8.5, MUTED, 600, spacing=0.6))
         parts.append(txt(1216, y + 13, "FREE", 7.2, DIM, 600, spacing=0.8))
-    parts.append(rect(924, 538, 340, 74, PANEL_DARK, EDGE, 1, 0))
-    parts.append(txt(944, 556, "ROUTING SUMMARY", 9.5, MUTED, 700, spacing=1.2))
-    parts.append(txt(944, 586, "64", 24, ACCENT, 700))
-    parts.append(txt(1008, 582, "LANES \u00b7 8 BANKS OF 8", 8.2, MUTED, 600, spacing=0.8))
-    parts.append(txt(944, 598, "ROUTING 01\u201308: source, polarity, amount, destination, bypass.", 7.4, MUTED, 500))
-    parts.append(txt(944, 608, "MOD REMAP: power, amount, bipolar, stereo, bypass for every lane.", 7.4, MUTED, 500))
+    parts.append(rect(924, 344, 340, 132, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(944, 368, "ROUTING SUMMARY", 9.5, MUTED, 700, spacing=1.2))
+    parts.append(txt(944, 410, "64", 24, ACCENT, 700))
+    parts.append(txt(1008, 406, "LANES \u00b7 8 BANKS OF 8", 8.2, MUTED, 600, spacing=0.8))
+    parts.append(txt(944, 436, "ROUTING 01\u201308: source, polarity, amount, destination, bypass.", 7.4, MUTED, 500))
+    parts.append(txt(944, 452, "MOD REMAP: power, amount, bipolar, stereo, bypass for every lane.", 7.4, MUTED, 500))
 
 
 def matrix_bg(view):
@@ -2473,9 +2462,6 @@ def matrix_controls():
     for r, n in ((4, 1), (5, 2)):
         y = 108 + r * 31
         controls.append(val_label("matrix-rand-rate-%d" % n, "random_%d_frequency" % n, (1146, y + 4, 54, 24), 22.0, "ffeef6f8", "left verticallyCentred"))
-    for i in range(8):
-        y = 360 + i * 20
-        controls.append(val_label("matrix-macro-val-%d" % (i + 1), "macro_control_%d" % (i + 1), (1120, y - 1, 50, 22), 22.0, "ffeef6f8", "right verticallyCentred"))
     return controls
 
 

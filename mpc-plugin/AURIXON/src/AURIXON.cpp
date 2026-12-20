@@ -271,6 +271,7 @@ public:
 
     void dispatchMidi(const mpc::MidiEvent& event, int sampleOffset)
     {
+        mpc::MidiEvent routed = event;
         if (mpeEnabled_)
         {
             const uint8_t status = event.data[0] & 0xF0;
@@ -278,8 +279,19 @@ public:
                 return;
             if (status == 0xB0 && event.data[1] == 74 && !slideOn_)
                 return;
+            // Many hosts send ordinary channel-1 notes even after MPE is
+            // enabled.  In MPE that is the master channel, and the Vital
+            // engine does not start voices on master-channel notes -> the
+            // instrument goes silent.  Route master-channel notes to the
+            // first member channel; real per-note member-channel MPE events
+            // pass through untouched.
+            if ((status == 0x90 || status == 0x80) &&
+                (event.data[0] & 0x0F) == mpeMasterChannel_)
+            {
+                routed.data[0] = static_cast<uint8_t>((event.data[0] & 0xF0) | mpeFirstMemberChannel_);
+            }
         }
-        MidiMessage message(event.data, event.size, 0.0);
+        MidiMessage message(routed.data, routed.size, 0.0);
         midi_manager_->processMidiMessage(message, sampleOffset);
     }
 
@@ -289,9 +301,23 @@ public:
         mpeEnabled_ = settings.enabled;
         pressOn_ = performance.pressOn;
         slideOn_ = performance.slideOn;
-        midi_manager_->setMpeSettings(
-            settings.enabled, settings.zone == mpc::MpeZone::Upper,
-            settings.clampedChannels(), settings.bendRange);
+        const bool upper = settings.zone == mpc::MpeZone::Upper;
+        const int channels = settings.clampedChannels();
+        const int range = settings.bendRange;
+        mpeMasterChannel_ = upper ? 15 : 0;
+        mpeFirstMemberChannel_ = upper ? 0 : 1;
+        // Re-applying setMpeSettings every audio block resets the MPE zone
+        // layout (and can kill the timbre / held notes).  Only update on change.
+        if (!mpeLayoutValid_ || mpeLayoutEnabled_ != settings.enabled || mpeLayoutUpper_ != upper ||
+            mpeLayoutChannels_ != channels || mpeLayoutRange_ != range)
+        {
+            midi_manager_->setMpeSettings(settings.enabled, upper, channels, range);
+            mpeLayoutValid_ = true;
+            mpeLayoutEnabled_ = settings.enabled;
+            mpeLayoutUpper_ = upper;
+            mpeLayoutChannels_ = channels;
+            mpeLayoutRange_ = range;
+        }
 
         const float wantedRange = settings.enabled ? static_cast<float>(settings.bendRange)
                                                    : normalBendRange;
@@ -320,6 +346,13 @@ private:
     bool mpeEnabled_ = false;
     bool pressOn_ = true;
     bool slideOn_ = true;
+    uint8_t mpeMasterChannel_ = 0;
+    uint8_t mpeFirstMemberChannel_ = 1;
+    bool mpeLayoutValid_ = false;
+    bool mpeLayoutEnabled_ = false;
+    bool mpeLayoutUpper_ = false;
+    int mpeLayoutChannels_ = 0;
+    int mpeLayoutRange_ = 0;
 };
 
 mpc::Param makeParameter(const std::string& id, const vital::ValueDetails& details,
