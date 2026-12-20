@@ -1810,7 +1810,7 @@ def apply(g):
         "voice_home_bg": voice_home_bg, "voice_home_controls": voice_home_controls,
         "effects_home_bg": effects_home_bg, "effects_home_controls": effects_home_controls,
         "advance_home_bg": advance_home_bg, "advance_home_controls": advance_home_controls,
-        "library_bg": legacy_files_bg, "library_controls": library_controls,
+        "library_bg": legacy_cards_bg, "library_controls": legacy_cards_controls,
         "wt_editor_bg": wt_editor_bg, "wt_editor_controls": wt_editor_controls,
         "lfo_editor_bg": lfo_editor_bg, "lfo_editor_controls": lfo_editor_controls,
         "files_bg": files_bg, "files_controls": files_controls,
@@ -2488,3 +2488,46 @@ def extra_art(art, sizes):
     sizes["slider-thumb.svg"] = (10, 28)
     sizes["slider-thumb-v.svg"] = (28, 10)
     return art, sizes
+
+
+# ---------------------------------------------------------------------------
+# LEGACY dynamic file cards (labels/page refreshed by C++ from the real files)
+# ---------------------------------------------------------------------------
+def legacy_cards_bg():
+    parts = start_svg()
+    header_svg(parts, {"fn": 4, "panel_index": 0})
+    parts.append(rect(0, 56, 1280, 52, "#0a1319d9"))
+    parts.append(rect(0, 107, 1280, 1, EDGE))
+    parts.append(txt(32, 88, "FILE ACTIONS & USER PRESETS", 17, TEXT, 700, spacing=1.2))
+    parts.append(txt(1246, 86, "PRESET FILES \u00b7 REAL FILES ON DISK", 8.5, MUTED, 600, "end", 1.1))
+    for i in range(15):
+        col, row = i % 5, i // 5
+        x, y = 32 + col * 243, 122 + row * 116
+        parts.append(rect(x, y, 232, 104, "#0b151bf2", EDGE, 1, 0))
+        parts.append(rect(x, y, 4, 104, ACCENT if i == 0 else "#1b2c36"))
+        parts.append(txt(x + 14, y + 22, "%02d" % (i + 1), 8, DIM, 600, spacing=1.0))
+        parts.append(rect(x + 14, y + 80, 204, 1, EDGE_SOFT))
+    parts.append(rect(16, 488, 1248, 118, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(150, 512, "FILE ACTIONS", 9, MUTED, 600, spacing=1.1))
+    parts.append(txt(150, 536, "SAVE / SAVE AS NEW / DELETE / RESCAN \u2014 file actions apply to the selected user preset file; factory files are never overwritten.", 8, DIM, 500))
+    parts.append(txt(150, 558, "Tap a card to load that preset. Page arrows browse all factory + Content/User/Presets .aurixon files.", 8, DIM, 500))
+    parts.append(txt(150, 580, "Loaded cards follow the MPC system preset list and file rescans.", 8, DIM, 500))
+    parts.append(txt(60, 458, "\u2039", 22, ACCENT, 700, "middle"))
+    parts.append(txt(272, 458, "\u203a", 22, ACCENT, 700, "middle"))
+    return end_svg(parts)
+
+
+def legacy_cards_controls(gate=None):
+    controls = [ie("skin-background", "bg-4-0.png", (0, 0, 1280, 628))]
+    controls.extend(header_controls(None))
+    for i in range(15):
+        col, row = i % 5, i // 5
+        x, y = 32 + col * 243, 122 + row * 116
+        controls.append(val_label("card-label-%d" % i, "ui_card_label_%d" % (i + 1),
+                                  (x + 12, y + 32, 208, 42), 13.0, "ffeef6f8", "left verticallyCentred"))
+        controls.append(hit(x, y, 232, 104, ph("ui_card_pick"), i + 1, 16, None, "preset card %d" % (i + 1)))
+    controls.append(hit(36, 424, 48, 48, ph("ui_card_prev"), 1, 2, None, "previous preset page"))
+    controls.append(hit(248, 424, 48, 48, ph("ui_card_next"), 1, 2, None, "next preset page"))
+    controls.append(val_label("card-page-display", "ui_card_page", (302, 424, 240, 48), 11.0, "ff9bb0ba", "left verticallyCentred"))
+    controls.append(G["slot_entry"]("ui_preset_action", "File Action", 28, 496, 100, 94, family="d_ctl_menu"))
+    return controls

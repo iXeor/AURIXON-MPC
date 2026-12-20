@@ -1,5 +1,5 @@
 {
-  "count": 1927,
+  "count": 1946,
   "mpe": true,
   "parameters": [
     {
@@ -31955,6 +31955,327 @@
       "log": false,
       "decimals": 2,
       "choices": []
+    },
+    {
+      "index": 1927,
+      "id": "ui_card_page",
+      "name": "Preset Card Page",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "Page 1"
+      ]
+    },
+    {
+      "index": 1928,
+      "id": "ui_card_pick",
+      "name": "Preset Card Pick",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 15,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "Idle",
+        "Card 1",
+        "Card 2",
+        "Card 3",
+        "Card 4",
+        "Card 5",
+        "Card 6",
+        "Card 7",
+        "Card 8",
+        "Card 9",
+        "Card 10",
+        "Card 11",
+        "Card 12",
+        "Card 13",
+        "Card 14",
+        "Card 15"
+      ]
+    },
+    {
+      "index": 1929,
+      "id": "ui_card_prev",
+      "name": "Preset Card Prev",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "Idle",
+        "Prev"
+      ]
+    },
+    {
+      "index": 1930,
+      "id": "ui_card_next",
+      "name": "Preset Card Next",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "Idle",
+        "Next"
+      ]
+    },
+    {
+      "index": 1931,
+      "id": "ui_card_label_1",
+      "name": "Preset Card 1",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1932,
+      "id": "ui_card_label_2",
+      "name": "Preset Card 2",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1933,
+      "id": "ui_card_label_3",
+      "name": "Preset Card 3",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1934,
+      "id": "ui_card_label_4",
+      "name": "Preset Card 4",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1935,
+      "id": "ui_card_label_5",
+      "name": "Preset Card 5",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1936,
+      "id": "ui_card_label_6",
+      "name": "Preset Card 6",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1937,
+      "id": "ui_card_label_7",
+      "name": "Preset Card 7",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1938,
+      "id": "ui_card_label_8",
+      "name": "Preset Card 8",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1939,
+      "id": "ui_card_label_9",
+      "name": "Preset Card 9",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1940,
+      "id": "ui_card_label_10",
+      "name": "Preset Card 10",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1941,
+      "id": "ui_card_label_11",
+      "name": "Preset Card 11",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1942,
+      "id": "ui_card_label_12",
+      "name": "Preset Card 12",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1943,
+      "id": "ui_card_label_13",
+      "name": "Preset Card 13",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1944,
+      "id": "ui_card_label_14",
+      "name": "Preset Card 14",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
+    },
+    {
+      "index": 1945,
+      "id": "ui_card_label_15",
+      "name": "Preset Card 15",
+      "unit": "",
+      "kind": "choice",
+      "min": 0,
+      "max": 0,
+      "default": 0,
+      "skew": 1,
+      "log": false,
+      "decimals": 2,
+      "choices": [
+        "—"
+      ]
     }
   ]
 }

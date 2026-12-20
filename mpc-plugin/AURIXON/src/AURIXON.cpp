@@ -506,6 +506,52 @@ public:
         if (!syncing_.load(std::memory_order_acquire) &&
             index != oscAddParam_ && index != oscDeleteParam_)
             pendingOscAction_.store(0, std::memory_order_relaxed);
+        // LEGACY dynamic preset cards: page navigation, pick-to-load, read-only labels.
+        if (index == cardPickParam_ || index == cardPageParam_ || index == cardPrevParam_ ||
+            index == cardNextParam_ || std::find(cardLabelParams_.begin(), cardLabelParams_.end(), index) != cardLabelParams_.end())
+        {
+            if (syncing_.load(std::memory_order_acquire))
+                return;
+            std::vector<std::string> names;
+            { std::lock_guard<std::mutex> lock(factoryMutex_); names = factoryNames_; }
+            const int pages = std::max(1, (static_cast<int>(names.size()) + 14) / 15);
+            if (index == cardPrevParam_) {
+                if (plainValue >= 0.5f) { cardPage_ = (cardPage_ + pages - 1) % pages; refreshPresetCards(); }
+                const bool was = syncing_.exchange(true, std::memory_order_acq_rel);
+                set(index, 0.0f); syncing_.store(was, std::memory_order_release);
+                return;
+            }
+            if (index == cardNextParam_) {
+                if (plainValue >= 0.5f) { cardPage_ = (cardPage_ + 1) % pages; refreshPresetCards(); }
+                const bool was = syncing_.exchange(true, std::memory_order_acq_rel);
+                set(index, 0.0f); syncing_.store(was, std::memory_order_release);
+                return;
+            }
+            if (index == cardPageParam_) {
+                cardPage_ = mpc::clamp(static_cast<int>(std::lround(plainValue)), 0, pages - 1);
+                refreshPresetCards();
+                return;
+            }
+            if (index == cardPickParam_) {
+                const int slot = static_cast<int>(std::lround(plainValue)) - 1;
+                if (slot < 0) return;
+                const int preset = cardPage_ * 15 + mpc::clamp(slot, 0, 14);
+                if (preset >= 0 && preset < static_cast<int>(names.size())) {
+                    drawnWavetableFrames_.clear();
+                    const bool was = syncing_.exchange(true, std::memory_order_acq_rel);
+                    set(factoryPresetParam_, static_cast<float>(preset));
+                    syncing_.store(was, std::memory_order_release);
+                    factoryRawPending_.store(true, std::memory_order_relaxed);
+                    factoryRawIndex_.store(preset, std::memory_order_relaxed);
+                    requestFactoryPreset(preset);
+                    const bool was2 = syncing_.exchange(true, std::memory_order_acq_rel);
+                    set(cardPickParam_, 0.0f);
+                    syncing_.store(was2, std::memory_order_release);
+                }
+                return;
+            }
+            return;
+        }
         if (index == factoryPresetParam_)
         {
             if (syncing_.load(std::memory_order_acquire))
@@ -1551,6 +1597,22 @@ private:
         addToolChoice("ui_preset_page", "Preset File Page", {"All files"});
         presetActionParam_ = addToolChoice("ui_preset_action", "User Preset Action",
                                            {"Idle", "Save File", "Save As New", "Delete File", "Rescan Files"});
+        // Dynamic preset cards (LEGACY).  The 15 card labels are refreshed from
+        // the real factory + user .aurixon file list on every rescan.
+        cardPageParam_ = addToolChoice("ui_card_page", "Preset Card Page", {"Page 1"});
+        {
+            std::vector<std::string> picks = {"Idle"};
+            for (int i = 0; i < 15; ++i)
+                picks.push_back("Card " + std::to_string(i + 1));
+            cardPickParam_ = addToolChoice("ui_card_pick", "Preset Card Pick", picks);
+        }
+        cardPrevParam_ = addToolChoice("ui_card_prev", "Preset Card Prev", {"Idle", "Prev"});
+        cardNextParam_ = addToolChoice("ui_card_next", "Preset Card Next", {"Idle", "Next"});
+        for (int i = 0; i < 15; ++i) {
+            const std::string id = "ui_card_label_" + std::to_string(i + 1);
+            const std::string name = "Preset Card " + std::to_string(i + 1);
+            cardLabelParams_.push_back(addToolChoice(id.c_str(), name.c_str(), {"-"}));
+        }
     }
 
     File userPresetFile(int slot) const
@@ -1576,6 +1638,34 @@ private:
                 character = '_';
         }
         return name;
+    }
+
+    void refreshPresetCards()
+    {
+        if (cardPageParam_ < 0 || cardPickParam_ < 0 || cardLabelParams_.empty())
+            return;
+        std::vector<std::string> names;
+        {
+            std::lock_guard<std::mutex> lock(factoryMutex_);
+            names = factoryNames_;
+        }
+        const int pages = std::max(1, (static_cast<int>(names.size()) + 14) / 15);
+        cardPage_ = mpc::clamp(cardPage_, 0, pages - 1);
+        std::vector<std::string> pageChoices;
+        for (int p = 0; p < pages; ++p)
+            pageChoices.push_back("Page " + std::to_string(p + 1) + " / " + std::to_string(pages));
+        params_[static_cast<size_t>(cardPageParam_)].choices = pageChoices;
+        {
+            const bool was = syncing_.exchange(true, std::memory_order_acq_rel);
+            set(cardPageParam_, static_cast<float>(cardPage_));
+            for (int i = 0; i < 15 && i < static_cast<int>(cardLabelParams_.size()); ++i) {
+                const int index = cardPage_ * 15 + i;
+                std::string text = index < static_cast<int>(names.size()) ? names[static_cast<size_t>(index)] : std::string("-");
+                params_[static_cast<size_t>(cardLabelParams_[static_cast<size_t>(i)])].choices = { text };
+                set(cardLabelParams_[static_cast<size_t>(i)], 0.0f);
+            }
+            syncing_.store(was, std::memory_order_release);
+        }
     }
 
     void rescanPresetFiles(bool notify)
@@ -1619,6 +1709,7 @@ private:
         }
         if (notify)
             requestDisplayUpdate();
+        refreshPresetCards();
     }
 
     void selectPresetFile(int index, bool notify)
@@ -2693,6 +2784,12 @@ private:
     int sfFileParam_ = -1;
     int tuningFileParam_ = -1;
     int presetActionParam_ = -1;
+    int cardPageParam_ = -1;
+    int cardPickParam_ = -1;
+    int cardPrevParam_ = -1;
+    int cardNextParam_ = -1;
+    std::vector<int> cardLabelParams_;
+    int cardPage_ = 0;
     std::vector<std::string> wtFileLabels_;
     std::vector<std::string> wtFilePaths_;
     std::vector<std::string> lfoFileLabels_;
