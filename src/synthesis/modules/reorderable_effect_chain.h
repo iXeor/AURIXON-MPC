@@ -101,6 +101,13 @@ namespace vital {
       std::vector<std::pair<Value*, mono_float>> control_defaults_[constants::kMaxEffectSlots];
       std::vector<std::pair<int, int>> status_changes_;
       double last_corrected_seconds_ = 0.0;
+      // Click-free enable/disable: each slot crossfades between the dry chain
+      // signal and the effect output over a short ramp instead of switching
+      // abruptly. slot_fade is 0 = dry (bypassed), 1 = fully processed.
+      float slot_fade_[constants::kMaxEffectSlots] = {};
+      // The chain is processed at its oversampled rate: up to
+      // kMaxBufferSize * kMaxOversample samples per block.
+      poly_float fade_buffer_[kMaxBufferSize * kMaxOversample];
 
       JUCE_LEAK_DETECTOR(ReorderableEffectChain)
   };

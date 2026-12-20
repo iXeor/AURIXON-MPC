@@ -238,6 +238,7 @@ namespace vital {
     module->hardReset();
 
     effects_[slot] = module;
+    slot_fade_[slot] = 0.0f;
     if (type == constants::kEq)
       equalizer_memory_[instance] = static_cast<EqualizerModule*>(module)->getAudioMemory();
     notifyStatusChanged(slot);
@@ -250,6 +251,7 @@ namespace vital {
       return;
 
     effects_[slot] = nullptr;
+    slot_fade_[slot] = 0.0f;
     const int instance = slot / constants::kNumEffects;
     const int type = slot % constants::kNumEffects;
     if (type == constants::kEq)
@@ -293,7 +295,7 @@ namespace vital {
 
     auto needed = [&](int slot) {
       return referenced[slot] || effects_on_[slot]->value() >= 0.5f ||
-             slotHasNonDefaultControls(slot);
+             slot_fade_[slot] > 0.0f || slotHasNonDefaultControls(slot);
     };
 
     // Realize what this block needs and advance the control graphs of all live
@@ -307,6 +309,8 @@ namespace vital {
 
     const poly_float* dry = audio_in;
     const poly_float* wet = audio_in;
+    bool visited[constants::kMaxEffectSlots] = {};
+    static constexpr float kToggleFadeSamples = 512.0f;
 
     if (chain_bypass_->value() <= 0.5f) {
       for (int chain_index = 0; chain_index < constants::kMaxEffectSlots; ++chain_index) {
@@ -318,16 +322,57 @@ namespace vital {
         SynthModule* effect = effects_[slot];
         if (effect == nullptr)
           continue;
-        bool on = effects_on_[slot]->value();
-        bool enabled = effect->enabled();
-        if (on != enabled)
-          effect->enable(on);
+        bool on = effects_on_[slot]->value() >= 0.5f;
+        float current = slot_fade_[slot];
+        float target = on ? 1.0f : 0.0f;
+        if (current <= 0.0f && target <= 0.0f) {
+          if (effect->enabled())
+            effect->enable(false);
+          continue;
+        }
+        visited[slot] = true;
+        if (on && !effect->enabled())
+          effect->enable(true);
 
-        if (on) {
-          effect->processWithInput(wet, num_samples);
-          wet = effect->output(0)->buffer;
+        effect->processWithInput(wet, num_samples);
+        const poly_float* effect_out = effect->output(0)->buffer;
+        if (current >= 1.0f && target >= 1.0f) {
+          wet = effect_out;
+          continue;
+        }
+
+        // Crossfade dry (previous chain signal) and the effect output over a
+        // short ramp. This makes toggling the switch a fade instead of an
+        // abrupt dry/wet jump (and keeps the dry signal continuous while the
+        // wet side fades in or out).
+        const int count = std::max(1, num_samples);
+        float g = current;
+        float step = (target > current ? 1.0f : -1.0f) / kToggleFadeSamples;
+        poly_float* blended = fade_buffer_;
+        for (int i = 0; i < count; ++i) {
+          g += step;
+          if ((step > 0.0f && g > target) || (step < 0.0f && g < target))
+            g = target;
+          poly_float gain(g);
+          blended[i] = wet[i] * (poly_float(1.0f) - gain) + effect_out[i] * gain;
+        }
+        slot_fade_[slot] = g;
+        wet = blended;
+        if (target <= 0.0f && g <= 0.0f) {
+          slot_fade_[slot] = 0.0f;
+          effect->enable(false);
         }
       }
+    }
+
+    // A slot that left the chain while its fade-out was running cannot be
+    // blended any more; finish the bypass immediately.
+    for (int slot = 0; slot < constants::kMaxEffectSlots; ++slot) {
+      if (visited[slot] || slot_fade_[slot] <= 0.0f)
+        continue;
+      slot_fade_[slot] = 0.0f;
+      if (effects_[slot] != nullptr && effects_[slot]->enabled())
+        effects_[slot]->enable(false);
     }
 
     // The chain-wide mix sits on top of each effect's own mix. A bypassed chain

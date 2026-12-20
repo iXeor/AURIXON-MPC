@@ -40,6 +40,14 @@ namespace vital {
     filter_gain_ = 0.0f;
     low_pass_.reset(constants::kFullMask);
     high_pass_.reset(constants::kFullMask);
+
+    // Seed the dry/wet interpolators from the current mix target. They used
+    // to start at 0/0, so the first block after construction or after an
+    // enable() ramped the dry signal up from silence (an audible dip) instead
+    // of starting at the real dry/wet balance.
+    poly_float wet = utils::clamp(input(kWet)->at(0), 0.0f, 1.0f);
+    wet_ = futils::equalPowerFade(wet);
+    dry_ = futils::equalPowerFadeInverse(wet);
   }
   
   template<class MemoryType>

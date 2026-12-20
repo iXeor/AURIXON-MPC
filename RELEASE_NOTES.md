@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.1  
+**Version:** 1.6.2  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.1-mpc.zip` · 111,971,607 bytes (≈ 107 MiB)  
-**SHA-256:** `EF1E78816511C4BD6429D78821CEA12CD1098CB6E339591282B7E823DEE0CF13`
+**Package:** `aurixon-1.6.2-mpc.zip` · 111,973,134 bytes (≈ 107 MiB)  
+**SHA-256:** `085935BCF8A67223AAF1D207EBEF2F72FECF2BD2CA17E595155FAB43DD914826`
+
+> **v1.6.2:** Delay on/off dry/wet fade fixed. Two causes: (1) `Delay::hardReset()` left `wet_`/`dry_` at 0/0, so the first block after construction or after an enable ramped the dry signal up from silence — an audible dip instead of starting at the real mix. `hardReset()` now seeds both interpolators from the current `kWet` control with `equalPowerFade` / `equalPowerFadeInverse`. (2) Toggling the effect's on switch used to hard-cut between dry and processed signal. `ReorderableEffectChain` now crossfades each slot between the dry chain signal and its effect output over a 512-sample (~11.6 ms at 44.1 kHz, scaled by the oversampled block) ramp: on fade-in the effect starts processing immediately, on fade-out it keeps processing while the wet gain ramps to zero, and only then is `enable(false)`/`hardReset` applied. Slots that leave the chain finish bypass immediately. The same click-free rule applies to every effect slot. Parameters/layout unchanged (1945); converter meta fingerprint refreshed for 1.6.2. host_sim test 18 passed / 1 warning / 0 failures; validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.1:** Crash fix for large converted presets whose modulation matrix targets an FX Filter control (reported with converted `030-Bass-Evil Laugh.xpl`). `SynthModule::absorbControlData()` merged `mono_modulation_switches` / `poly_modulation_switches` from the carrier module only, so the modulation switches of nested control hosts (the FX filter's `FilterModule` / `FormantModule` / `CombModule`) were missing: `getMonoModulationSwitch("filter_fx_cutoff")` returned null and `SoundEngine::connectModulation()` dereferenced it while applying the preset's modulation changes. The subtree merge now includes both switch maps for every nested control host. Verified by loading all 205 converted presets through the host harness (effSetChunk + audio processing): 0 crashes; the Evil Laugh preset loads and runs. No parameter/format change (1945 parameters); converter meta fingerprint refreshed for 1.6.1.
 
