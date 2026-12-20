@@ -178,10 +178,16 @@ jobs:
             cp -R "build/pyinstaller/gui/AURIXON-Preset-Converter.app" "$STAGE/"
             BIN="$STAGE/AURIXON-Preset-Converter.app/Contents/MacOS/AURIXON-Preset-Converter"
             chmod +x "$BIN"
+          elif [ "$PLATFORM" = "windows" ]; then
+            cp "build/pyinstaller/gui/AURIXON-Preset-Converter.exe" "$STAGE/"
+            BIN="$STAGE/AURIXON-Preset-Converter.exe"
           else
-            cp "build/pyinstaller/gui/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )" "$STAGE/"
-            if [ "$PLATFORM" = "linux" ]; then chmod +x "$STAGE/AURIXON-Preset-Converter"; fi
-            BIN="$STAGE/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )"
+            # No failing command substitutions here: bash 5 on Linux treats a
+            # failed $(...) inside a plain assignment as an errexit failure
+            # (silent exit 1 under set -e), which is what broke the Linux job.
+            cp "build/pyinstaller/gui/AURIXON-Preset-Converter" "$STAGE/"
+            chmod +x "$STAGE/AURIXON-Preset-Converter"
+            BIN="$STAGE/AURIXON-Preset-Converter"
           fi
           cp tools/serum_converter/README.md "$STAGE/README.md"
           cp tools/serum_converter/vendor/LICENSE-serum-to-vital.txt "$STAGE/LICENSE-serum-to-vital.txt"

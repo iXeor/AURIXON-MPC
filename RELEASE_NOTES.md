@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.11  
+**Version:** 1.4.12  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.11-mpc.zip` · 111998547 bytes (≈ 107 MiB)  
-**SHA-256:** `7FFE5689235A1554778C49BE4D74CACB279B6DBABDDE4F0AF91C01ABF1E68BB8`
+**Package:** `aurixon-1.4.12-mpc.zip` · 111998567 bytes (≈ 107 MiB)  
+**SHA-256:** `BA267CF7CF108EB1AAA9860102445953D17A2AB7014E477FF6DDD908C48DC57F`
+
+> **v1.4.12 (2026-12-20):** Fixed Linux converter packaging silent exit 1: bash 5 under `set -e` treats the failing `$( [ "$PLATFORM" = "windows" ] && echo .exe )` inside the `BIN=...` assignment as errexit (bash 3.2 on macOS did not). Package step now uses explicit macos/windows/else branches with no command substitutions. macOS & Windows converter jobs already pass; Linux should now pass. Windows binary rebuilt.
 
 > **v1.4.11 (2026-12-20):** CI fixes for the converter: macOS no longer fails with `ICON_ARGS[@]: unbound variable` (safe empty-array expansion under bash 3.2); Linux is built with `--console` so CLI --help/stdout work (no console window concept on Linux); macOS/Windows windowed builds now reopen CLI stdio (/dev/tty or CONOUT$ / devnull) so `--help` exits 0; package step uses `$PYTHON_BIN` for zip/hash. Windows converter rebuilt; plugin 1.4.11 package refreshed.
 
