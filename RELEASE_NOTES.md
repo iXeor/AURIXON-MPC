@@ -1,9 +1,15 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.2.0  
+**Version:** 1.3.0  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.2.0-mpc.zip` · 112,212,666 bytes (≈ 107 MiB)  
-**SHA-256:** `5EC89BB894355FA691B5613858F6E5827BB03B92A788F1C530B1F4DCC26D2713`
+**Package:** `aurixon-1.3.0-mpc.zip` · 112,212,693 bytes (≈ 107 MiB)  
+**SHA-256:** `83B1463DE2E5040B2543C13A61A0A8E775FC19E8CEA464AA357A0DE89827B0F3`
+
+> **v1.3.0 (2026-12-20):** Bidirectional converter: `--direction from-aurixon --target vital|serum2|serum` (GUI: DIRECTION / TARGET) exports AURIXON `.aurixon` to Vital (full state, 3 oscillators), Serum 2 and Serum 1 (core parameter mapping, approximate). Converter is now a **single windowed binary** (CLI mode via arguments) — 82 MB → 28.3 MB archive; GUI opens with no console. Fonts: OPPO Sans 4.0 for EN/中文, Noto CJK subset for 日本語. OPPO's licence forbids subsetting, so <10 MB is not possible while bundling OPPO Sans 4.0.
+>
+> **v1.3.0 (2026-12-20):** 双方向変換：`--direction from-aurixon --target vital|serum2|serum`（GUI の DIRECTION / TARGET）で AURIXON `.aurixon` を Vital（フル状態・3 オシレーター）、Serum 2 / Serum 1（主要パラメータの近似）へ書き出し。変換器を **単一 windowed バイナリ**に統合（引数で CLI）— アーカイブ 82 MB → 28.3 MB、GUI はコンソールなしで起動。フォントは EN/中文 OPPO Sans 4.0、日本語 Noto CJK サブセット。OPPO ライセンスはサブセット化を禁止するため OPPO Sans 同梱で 10 MB 未満は不可。
+>
+> **v1.3.0 (2026-12-20):** 双向转换：新增 `--direction from-aurixon --target vital|serum2|serum`（GUI 的 DIRECTION / TARGET），把 AURIXON `.aurixon` 导出为 Vital（完整状态、仅前 3 个振荡器）、Serum 2 / Serum 1（核心参数近似映射）。转换器合并为 **单个 windowed 二进制**（带参数即 CLI），压缩包 82 MB → 28.3 MB；GUI 启动无控制台。字体为 EN/中文 OPPO Sans 4.0、日文 Noto CJK 子集。OPPO 许可证禁止子集化/修改，因此内置 OPPO Sans 4.0 时无法压到 10 MB 以下。
 
 > **v1.2.0 (2026-12-20):** Memory optimisation: the synth now starts with the normal 8-voice allocation instead of pre-building all 33 voices (`kInitialPolyphony`); VoiceHandler grows on demand up to the existing 32-voice limit. Native host-simulator peak RSS for a render dropped from ~390 MB to ~262 MB (≈33% lower). Converter: the GUI is now a windowed binary with **no console window**; a separate `AURIXON-Preset-Converter-CLI` binary provides the CLI. The converter bundles **OPPO Sans 4.0** for English / 中文 and **Noto Sans CJK SC** (SIL OFL 1.1) for 日本語 (OPPO Sans 4.0 contains no kana; both fonts are shipped, no system-font fallback chaining); all underlines were removed from the converter UI. Plugin version 1.2.0.
 >
@@ -170,7 +176,7 @@ AURIXON for MPC 首版发布：把 AURIXON 原版基于 Vital 的 `HeadlessSynth
 
 | File | Size | SHA-256 |
 | --- | --- | --- |
-| `dist/aurixon-1.2.0-mpc.zip` | 112,212,666 bytes | `5EC89BB894355FA691B5613858F6E5827BB03B92A788F1C530B1F4DCC26D2713` |
+| `dist/aurixon-1.3.0-mpc.zip` | 112,212,693 bytes | `83B1463DE2E5040B2543C13A61A0A8E775FC19E8CEA464AA357A0DE89827B0F3` |
 
 **Contents / 内容:** ARM32 + ARM64 VST2 libraries, `Plugin Skins` (TUI, Q-Links, PNG/SVG art, FilmStrips, `browser_images/soundsmode.png` & `trackedit.png`), 15 factory `Presets/*.xpl`, `Content/Factory`, `install/INSTALL.txt`, README, design notes. Converted presets are not committed and are produced by `tools/serum_converter`; CI release assets add `AURIXON-Preset-Converter-<version>-{windows,macos,linux}` archives.
 

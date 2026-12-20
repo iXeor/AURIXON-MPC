@@ -150,20 +150,15 @@ jobs:
                   --add-data "vendor/plugin_meta.json${SEP}vendor"
                   --add-data "assets${SEP}assets"
                   --hidden-import converter --hidden-import gui)
-          # GUI: windowed build -> double-click opens the GUI with NO console window.
+          # One windowed binary: double-click opens the GUI with NO console window;
+          # command-line arguments run the CLI (attaches to the parent console on Windows).
           "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" --windowed \
             --name "AURIXON-Preset-Converter" \
             --distpath ../../build/pyinstaller/gui \
             --workpath ../../build/pyinstaller/work-gui --specpath . \
             "${ICON_ARGS[@]}" launcher.py
-          # CLI: separate console build (converter.py entry point).
-          "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" --console \
-            --name "AURIXON-Preset-Converter-CLI" \
-            --distpath ../../build/pyinstaller/cli \
-            --workpath ../../build/pyinstaller/work-cli --specpath . \
-            converter.py
 
-      - name: Package converter binaries for ${{ matrix.platform }}
+      - name: Package converter binary for ${{ matrix.platform }}
         id: package
         shell: bash
         run: |
@@ -174,42 +169,36 @@ jobs:
           STAGE="dist/${NAME}"
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
-          GUI="../../build/pyinstaller/gui/AURIXON-Preset-Converter"
-          CLI="../../build/pyinstaller/cli/AURIXON-Preset-Converter-CLI"
-          if [ "$PLATFORM" = "windows" ]; then GUI="${GUI}.exe"; CLI="${CLI}.exe"; fi
           if [ "$PLATFORM" = "macos" ]; then
             cp -R "../../build/pyinstaller/gui/AURIXON-Preset-Converter.app" "$STAGE/"
+            BIN="$STAGE/AURIXON-Preset-Converter.app/Contents/MacOS/AURIXON-Preset-Converter"
+            chmod +x "$BIN"
           else
-            cp "$GUI" "$STAGE/"
+            cp "../../build/pyinstaller/gui/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )" "$STAGE/"
+            if [ "$PLATFORM" = "linux" ]; then chmod +x "$STAGE/AURIXON-Preset-Converter"; fi
+            BIN="$STAGE/AURIXON-Preset-Converter$( [ "$PLATFORM" = "windows" ] && echo .exe )"
           fi
-          cp "$CLI" "$STAGE/"
           cp tools/serum_converter/README.md "$STAGE/README.md"
           cp tools/serum_converter/vendor/LICENSE-serum-to-vital.txt "$STAGE/LICENSE-serum-to-vital.txt"
           cp tools/serum_converter/assets/fonts/OFL.txt "$STAGE/OFL-NotoSansCJK.txt"
           cp "tools/serum_converter/assets/fonts/OPPO-Sans-4.0-License.txt" "$STAGE/OPPO-Sans-4.0-License.txt"
-          if [ "$PLATFORM" != "windows" ]; then
-            if [ "$PLATFORM" = "macos" ]; then
-              chmod +x "$STAGE/AURIXON-Preset-Converter.app/Contents/MacOS/AURIXON-Preset-Converter"
-            else
-              chmod +x "$STAGE/AURIXON-Preset-Converter"
-            fi
-            chmod +x "$STAGE/AURIXON-Preset-Converter-CLI"
-          fi
           cat > "$STAGE/QUICKSTART.txt" <<EOF
-          AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binaries)
+          AURIXON Preset Converter ${VERSION} - ${PLATFORM} (standalone binary)
 
           GUI (no console window):
             Windows: double-click AURIXON-Preset-Converter.exe
             macOS:   open AURIXON-Preset-Converter.app (right-click > Open first time if unsigned)
             Linux:   run ./AURIXON-Preset-Converter
-          CLI:
-            Windows: AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --mpc-presets
-                     AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --no-mpc-presets
-            macOS/Linux: ./AURIXON-Preset-Converter-CLI "<source folder>" --out "<output folder>" --mpc-presets
+          CLI (same binary with arguments):
+            AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --mpc-presets
+            AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --no-mpc-presets
+            AURIXON-Preset-Converter "<source folder>" --out "<output folder>" --direction from-aurixon --target vital
+            AURIXON-Preset-Converter --help
 
-          GUI toggle: CONVERT TO MPC PRESETS (XPL)
-            ON  -> .aurixon + .aurixontable + Presets/*.xpl (MPC built-in preset list)
-            OFF -> only AURIXON .aurixon presets + wavetables (no .xpl / MPC preset list entries)
+          GUI options:
+            DIRECTION: TO AURIXON (Serum 1/2, Vital -> .aurixon) | FROM AURIXON (export .vital / .SerumPreset / .fxp)
+            TARGET: VITAL / SERUM 2 / SERUM (used with FROM AURIXON)
+            CONVERT TO MPC PRESETS (XPL): ON -> Presets/*.xpl; OFF -> AURIXON presets only
 
           Python is NOT required. The conversion engine, GUI, OPPO Sans 4.0 (EN/中文) + Noto
           Sans CJK (日本語) fonts and plugin metadata are bundled. See README.md for details.
@@ -221,9 +210,8 @@ jobs:
             ARCHIVE="dist/${NAME}.tar.gz"
             tar -czf "$ARCHIVE" -C dist "$NAME"
           fi
-          # Smoke-test the console CLI binary (the GUI binary must not be launched headless).
-          if [ "$PLATFORM" = "windows" ]; then "$STAGE/AURIXON-Preset-Converter-CLI.exe" --help > /dev/null
-          else "$STAGE/AURIXON-Preset-Converter-CLI" --help > /dev/null; fi
+          # Smoke-test CLI mode of the single binary.
+          "$BIN" --help > /dev/null
           python - "$ARCHIVE" <<'PY'
           import hashlib, pathlib, sys
           p = pathlib.Path(sys.argv[1])

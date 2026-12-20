@@ -380,11 +380,27 @@ def _generate_xpls(out_dir: Path, preset_names: list[str], xpl_start: int, log) 
 
 
 def convert(inputs, out_dir, xpl_start: int = 16, generate_xpl: bool = True,
-            convert_wavetables: bool = True, log=None) -> dict:
+            convert_wavetables: bool = True, log=None,
+            direction: str = "to-aurixon", target: str = "vital") -> dict:
     log = log or (lambda m: None)
     inputs = [Path(x) for x in inputs]
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if direction in ("from-aurixon", "from_aurixon"):
+        import reverse as rev
+        r = rev.convert_from_aurixon(inputs, out_dir, target, log)
+        label = {"vital": "Vital (.vital)", "serum2": "Serum 2 (.SerumPreset)", "serum": "Serum 1 (.fxp)"}[target]
+        install = (f"AURIXON -> {label} export\n=============================\n"
+                   f"Exported {r['presets']} presets.\n\n"
+                   f"Import the files into {label} on a desktop computer. This export is an approximation:\n"
+                   "Vital keeps the full AURIXON/Vital state (first 3 oscillators); Serum 2 and Serum 1\n"
+                   "are reconstructed from templates and map core oscillator/envelope/filter/polyphony\n"
+                   "parameters; Serum-specific wavetables, effects and modulation are not fully reconstructed.\n")
+        (out_dir / "INSTALL.txt").write_text(install, encoding="utf-8", newline="\n")
+        zp = rev.export_zip(out_dir, target)
+        log("Packaged: %s" % zp)
+        return {"presets": r["presets"], "wavetables": 0, "xpl": 0,
+                "out_dir": str(out_dir), "zip": str(zp), "names": r["names"], "direction": direction, "target": target}
     # A conversion always writes a fresh pack.  Clear the managed outputs so a
     # run with MPC presets OFF cannot leave stale .xpl files from a previous run.
     for pattern, folder in (("*.aurixon", ("Content", "User", "Presets")),
@@ -510,6 +526,10 @@ def convert(inputs, out_dir, xpl_start: int = 16, generate_xpl: bool = True,
 def main(argv=None):
     ap = argparse.ArgumentParser(description="AURIXON preset converter (Serum 1/2, Vital, WAV wavetables)")
     ap.add_argument("inputs", nargs="+", help="preset files/folders (folders are scanned recursively)")
+    ap.add_argument("--direction", choices=["to-aurixon", "from-aurixon"], default="to-aurixon",
+                    help="to-aurixon: Serum/Vital -> AURIXON (default); from-aurixon: AURIXON .aurixon -> target format")
+    ap.add_argument("--target", choices=["vital", "serum2", "serum"], default="vital",
+                    help="target format for --direction from-aurixon (default: vital)")
     ap.add_argument("--out", default=str(DEFAULT_OUT), help="output folder (default: %(default)s)")
     ap.add_argument("--xpl-start", type=int, default=16, help="first MPC .xpl number (default 16; base plugin uses 001-015)")
     xg = ap.add_mutually_exclusive_group()
@@ -520,8 +540,9 @@ def main(argv=None):
     ap.add_argument("--no-wavetables", action="store_true", help="do not convert .wav wavetables")
     args = ap.parse_args(argv)
     log = lambda m: print(m, flush=True)
-    r = convert(args.inputs, args.out, args.xpl_start, args.xpl, not args.no_wavetables, log)
-    log("Done: %(presets)d presets, %(wavetables)d wavetables, %(xpl)d XPL; zip=%(zip)s" % r)
+    r = convert(args.inputs, args.out, args.xpl_start, args.xpl, not args.no_wavetables, log,
+                direction=args.direction, target=args.target)
+    log("Done: %(presets)d presets" % r + ("" if args.direction == "from-aurixon" else ", %(wavetables)d wavetables, %(xpl)d XPL" % r) + "; zip=%(zip)s" % r)
     return 0
 
 

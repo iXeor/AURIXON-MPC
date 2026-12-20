@@ -11,9 +11,9 @@ its vendored conversion engine and launcher scripts live here.
 
 Download the matching release archive from the GitHub Releases page:
 
-- `AURIXON-Preset-Converter-<version>-windows.zip` — GUI `AURIXON-Preset-Converter.exe` (no console window) + `AURIXON-Preset-Converter-CLI.exe`
-- `AURIXON-Preset-Converter-<version>-macos.tar.gz` — `AURIXON-Preset-Converter.app` + `AURIXON-Preset-Converter-CLI`
-- `AURIXON-Preset-Converter-<version>-linux.tar.gz` — GUI `AURIXON-Preset-Converter` + `AURIXON-Preset-Converter-CLI`
+- `AURIXON-Preset-Converter-<version>-windows.zip` — single `AURIXON-Preset-Converter.exe` (windowed GUI, no console; CLI when given arguments)
+- `AURIXON-Preset-Converter-<version>-macos.tar.gz` — `AURIXON-Preset-Converter.app` (CLI via `...app/Contents/MacOS/AURIXON-Preset-Converter <args>`)
+- `AURIXON-Preset-Converter-<version>-linux.tar.gz` — single `AURIXON-Preset-Converter` binary (GUI / CLI)
 
 The executable bundles the GUI, CLI, conversion engine, runtime and plugin metadata. The GUI uses the AURIXON logo and window icon, a flat MPC-style toggle (no Tk checkbutton/spinbox chrome), the window title **AURIXON Preset Converter**, and a **中文 / 日本語 / English** language switch in the header.
 Double-click (or run with no arguments) to open the GUI. On macOS, right-click → Open the first
@@ -31,12 +31,15 @@ MPC preset switch:
 CLI inside a binary archive (same executable as the GUI):
 
 ```powershell
-AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --mpc-presets
-AURIXON-Preset-Converter-CLI.exe "<source folder>" --out "<output folder>" --no-mpc-presets
-AURIXON-Preset-Converter-CLI.exe --help
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --mpc-presets
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --no-mpc-presets
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --direction from-aurixon --target vital
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --direction from-aurixon --target serum2
+AURIXON-Preset-Converter.exe "<source folder>" --out "<output folder>" --direction from-aurixon --target serum
+AURIXON-Preset-Converter.exe --help
 ```
 
-On macOS/Linux use `./AURIXON-Preset-Converter-CLI ...`.
+On macOS/Linux use `./AURIXON-Preset-Converter ...`. Support for `--direction from-aurixon` / `--target` is also available in the GUI (DIRECTION / TARGET selectors).
 
 ## Start the GUI from source (MPC-style dark / cyan / violet)
 
@@ -134,3 +137,18 @@ Each archive contains the windowed GUI binary (macOS `.app`), the console CLI bi
 `QUICKSTART.txt`, the engine licence, the OPPO Sans licence/notice and the Noto Sans CJK OFL licence — **no Python sources or
 runtime need to be installed by the user**. Every change bumps `plugin.json` (`python tools/bump_version.py`); release tags are
 `mpc-v<version>` and must match it. See `docs/RELEASING.md`.
+
+
+## Bidirectional conversion (AURIXON export)
+
+`--direction from-aurixon --target {vital,serum2,serum}` exports `.aurixon` files to:
+
+- **Vital** `.vital` — full AURIXON/Vital state for the first 3 oscillators (Vital has 3 oscillators; 8 LFOs / 64 mod lanes kept).
+- **Serum 2** `.SerumPreset` — template-based, maps ENV 1 ADSR, oscillator 1 level/octave/tuning/unison/table position/embedded wavetable, filter 1 enable/cutoff/resonance/drive and polyphony. Approximate: Serum-only effects/modulation are not rebuilt.
+- **Serum 1** `.fxp` — template state blob with normalized parameter mapping of oscillator A level/pan/tuning/unison/WT position, ENV 1, filter cutoff/resonance/drive, polyphony/mono/legato and names. Approximate; embedded table/effects/modulation are not fully reconstructed.
+
+GUI: choose **FROM AURIXON** under DIRECTION and pick **VITAL / SERUM 2 / SERUM** under TARGET. XPL/MPC and wavetable options are ignored in this direction.
+
+## Binary size
+
+The single Windows binary is ~28.6 MB; archive ~28.3 MB. The dominant item is the unmodified **OPPO Sans 4.0** TTF (21.7 MB): its licence forbids modifying/subsetting the font, so it cannot be shrunk legally. The Japanese Noto font is subset to the UI glyph set (SIL OFL 1.1) and is ~0.25 MB. Reaching <10 MB would require dropping OPPO Sans (or replacing it with an OFL font such as Noto Sans SC/JP) — the single-runtime binary already removes the former duplicate runtime.

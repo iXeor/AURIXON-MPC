@@ -91,6 +91,11 @@ STR = {
         "copy_hint": "Copy the ZIP contents into the AURIXON plugin folder on the MPC.",
         "error": "ERROR: %s",
         "running": "— %s —",
+        "dir_label": "DIRECTION", "dir_to": "→ AURIXON", "dir_from": "FROM AURIXON",
+        "target_label": "TARGET", "t_vital": "VITAL", "t_serum2": "SERUM 2", "t_serum": "SERUM",
+        "from_hint": "AURIXON export: .vital (full state, first 3 oscillators), .SerumPreset / .fxp (approximate core parameters). MPC/XPL options are ignored.",
+        "export_hint": "AURIXON export saved. Import the .vital / .SerumPreset / .fxp files into the desktop synth.",
+        "source_title2": "01  SOURCE  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
     },
     "zh": {
         "window": "AURIXON Preset Converter",
@@ -115,6 +120,11 @@ STR = {
         "copy_hint": "将 ZIP 内容合并复制到 MPC 上的 AURIXON 插件目录。",
         "error": "错误：%s",
         "running": "— %s —",
+        "dir_label": "转换方向", "dir_to": "→ AURIXON", "dir_from": "从 AURIXON 导出",
+        "target_label": "目标格式", "t_vital": "VITAL", "t_serum2": "SERUM 2", "t_serum": "SERUM",
+        "from_hint": "AURIXON 导出：.vital（完整状态，前 3 个振荡器）、.SerumPreset / .fxp（核心参数近似映射）。MPC/XPL 选项在此方向下无效。",
+        "export_hint": "AURIXON 导出完成。请把 .vital / .SerumPreset / .fxp 文件导入对应桌面合成器。",
+        "source_title2": "01  来源  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
     },
     "ja": {
         "window": "AURIXON Preset Converter",
@@ -139,6 +149,11 @@ STR = {
         "copy_hint": "ZIP の中身を MPC 上の AURIXON プラグインフォルダーへコピーしてください。",
         "error": "エラー：%s",
         "running": "— %s —",
+        "dir_label": "変換方向", "dir_to": "→ AURIXON", "dir_from": "AURIXON から書き出し",
+        "target_label": "出力形式", "t_vital": "VITAL", "t_serum2": "SERUM 2", "t_serum": "SERUM",
+        "from_hint": "AURIXON 書き出し：.vital（フル状態・先頭 3 オシレーター）、.SerumPreset / .fxp（主要パラメータの近似）。MPC/XPL 設定は無効です。",
+        "export_hint": "AURIXON 書き出し完了。.vital / .SerumPreset / .fxp を各デスクトップシンセへ読み込んでください。",
+        "source_title2": "01  ソース  —  Serum 1/2 · Vital · AURIXON .aurixon · wavetable .wav",
     },
 }
 
@@ -168,6 +183,30 @@ class Toggle(tk.Frame):
         self.caption.configure(fg=TEXT if on else MUTED)
 
 
+class Seg(tk.Frame):
+    """Flat segmented selector (MPC-style), no Tk radiobutton/dropdown chrome."""
+    def __init__(self, parent, options, var, bg=PANEL):
+        super().__init__(parent, bg=bg)
+        self.var = var
+        self.items = []
+        for value, label in options:
+            lb = tk.Label(self, text=label, bg=PANEL2, fg=MUTED, font=(FONT, 8, "bold"),
+                          padx=8, pady=3, cursor="hand2", highlightthickness=1,
+                          highlightbackground=BORDER, underline=0)
+            lb.pack(side="left", padx=(0, 4))
+            lb.bind("<Button-1>", lambda _e, v=value: self.var.set(v))
+            self.items.append((value, lb))
+        var.trace_add("write", lambda *_: self.refresh())
+        self.refresh()
+
+    def refresh(self):
+        cur = self.var.get()
+        for value, lb in self.items:
+            on = value == cur
+            lb.configure(bg=CYAN if on else PANEL2, fg=BG if on else MUTED,
+                         highlightbackground=CYAN if on else BORDER)
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -180,6 +219,8 @@ class App(tk.Tk):
         self.start_var = tk.StringVar(value="16")
         self.xpl_var = tk.BooleanVar(value=True)
         self.wt_var = tk.BooleanVar(value=True)
+        self.dir_var = tk.StringVar(value="to-aurixon")
+        self.target_var = tk.StringVar(value="vital")
         self.title("AURIXON Preset Converter")
         self.configure(bg=BG)
         self.geometry("980x700")
@@ -255,7 +296,7 @@ class App(tk.Tk):
                      padx=0, underline=0).pack(side="left", padx=(0, 28))
 
         # source
-        src = self._panel(self, self._t("source_title"))
+        src = self._panel(self, self._t("source_title2"))
         src.pack(fill="x", padx=28, pady=(0, 12))
         row = tk.Frame(src, bg=PANEL)
         row.pack(fill="x", padx=16, pady=(0, 12))
@@ -270,6 +311,12 @@ class App(tk.Tk):
         orow.pack(fill="x", padx=16, pady=(0, 10))
         self._entry(orow, self.out_var).pack(side="left", fill="x", expand=True, ipady=7)
         self._button(orow, self._t("output_folder"), self.pick_out, width=17).pack(side="left", padx=(8, 0))
+        drow = tk.Frame(opt, bg=PANEL)
+        drow.pack(fill="x", padx=16, pady=(0, 8))
+        tk.Label(drow, text=self._t("dir_label"), fg=MUTED, bg=PANEL, font=(FONT, 9)).pack(side="left", padx=(0, 8))
+        Seg(drow, (("to-aurixon", self._t("dir_to")), ("from-aurixon", self._t("dir_from"))), self.dir_var).pack(side="left", padx=(0, 16))
+        tk.Label(drow, text=self._t("target_label"), fg=MUTED, bg=PANEL, font=(FONT, 9)).pack(side="left", padx=(0, 8))
+        Seg(drow, (("vital", self._t("t_vital")), ("serum2", self._t("t_serum2")), ("serum", self._t("t_serum"))), self.target_var).pack(side="left")
         row2 = tk.Frame(opt, bg=PANEL)
         row2.pack(fill="x", padx=16, pady=(0, 8))
         Toggle(row2, self._t("xpl_toggle"), self.xpl_var).pack(side="left", padx=(0, 24))
@@ -284,6 +331,7 @@ class App(tk.Tk):
         self.xpl_state = tk.Label(opt, text="", fg=CYAN, bg=PANEL, font=(FONT, 9), justify="left", wraplength=900)
         self.xpl_state.pack(fill="x", padx=16, pady=(0, 10))
         self.xpl_var.trace_add("write", lambda *_: self._sync_xpl_state())
+        self.dir_var.trace_add("write", lambda *_: self._sync_xpl_state())
         self._sync_xpl_state()
 
         # action
@@ -330,12 +378,16 @@ class App(tk.Tk):
             self.log.configure(state="disabled")
 
     def _sync_xpl_state(self):
-        on = bool(self.xpl_var.get())
+        exporting = self.dir_var.get() == "from-aurixon"
+        on = bool(self.xpl_var.get()) and not exporting
         if hasattr(self, "start_entry"):
             self.start_entry.configure(state="normal" if on else "disabled", fg=TEXT if on else MUTED)
         if hasattr(self, "xpl_state"):
-            self.xpl_state.configure(text=self._t("xpl_on") if on else self._t("xpl_off"),
-                                     fg=CYAN if on else MUTED)
+            if exporting:
+                self.xpl_state.configure(text=self._t("from_hint"), fg=VIOLET)
+            else:
+                self.xpl_state.configure(text=self._t("xpl_on") if on else self._t("xpl_off"),
+                                         fg=CYAN if on else MUTED)
 
     # ---------- actions ----------
     def pick_source(self):
@@ -391,6 +443,7 @@ class App(tk.Tk):
             start = int(self.start_var.get())
         except Exception:
             start = 16
+        exporting = self.dir_var.get() == "from-aurixon"
         self.busy = True
         self.go_btn.configure(state="disabled", text=self._t("working"))
         self.status.configure(text=self._t("working_status"), fg=CYAN)
@@ -400,11 +453,13 @@ class App(tk.Tk):
 
         def work():
             try:
-                r = converter.convert(inputs, out, start, self.xpl_var.get(), self.wt_var.get(),
-                                      log=lambda m: self.log_queue.put(("muted", m)))
+                r = converter.convert(inputs, out, start,
+                                      self.xpl_var.get() and not exporting, self.wt_var.get() and not exporting,
+                                      log=lambda m: self.log_queue.put(("muted", m)),
+                                      direction=self.dir_var.get(), target=self.target_var.get())
                 self.log_queue.put(("ok", self._t("done") % (r["presets"], r["wavetables"], r["xpl"])))
                 self.log_queue.put(("ok", self._t("zip") % r["zip"]))
-                self.log_queue.put(("ok", self._t("copy_hint")))
+                self.log_queue.put(("ok", self._t("export_hint") if exporting else self._t("copy_hint")))
                 self.after(0, lambda: self.status.configure(text=self._t("done_status"), fg=CYAN))
             except Exception as e:
                 self.log_queue.put(("err", self._t("error") % str(e)))
