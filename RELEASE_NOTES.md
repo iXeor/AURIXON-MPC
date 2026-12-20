@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.10  
+**Version:** 1.4.11  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.10-mpc.zip` · 111998558 bytes (≈ 107 MiB)  
-**SHA-256:** `6A01D89F377C70EF84E31BF433A4DEE4525D51E2200A64090389D57EF315F60E`
+**Package:** `aurixon-1.4.11-mpc.zip` · 111998547 bytes (≈ 107 MiB)  
+**SHA-256:** `7FFE5689235A1554778C49BE4D74CACB279B6DBABDDE4F0AF91C01ABF1E68BB8`
+
+> **v1.4.11 (2026-12-20):** CI fixes for the converter: macOS no longer fails with `ICON_ARGS[@]: unbound variable` (safe empty-array expansion under bash 3.2); Linux is built with `--console` so CLI --help/stdout work (no console window concept on Linux); macOS/Windows windowed builds now reopen CLI stdio (/dev/tty or CONOUT$ / devnull) so `--help` exits 0; package step uses `$PYTHON_BIN` for zip/hash. Windows converter rebuilt; plugin 1.4.11 package refreshed.
 
 > **v1.4.10 (2026-12-20):** MATRIX: removed the non-functional MACRO SOURCES panel (and its read-only labels); routing summary moved up. MPE: fixed silence after enabling MPE — master-channel (channel 1 / 16) note-on/off events are now routed to the first member channel of the selected zone (Lower: ch 2, Upper: ch 1), while real per-note member-channel MPE events pass through. `setMpeSettings` is only called when MPE enabled/zone/channels/bend actually change, instead of every audio block resetting the zone layout. Zone switch now re-applies upper/lower layout and routing immediately. Test: 28 passed / 1 warning / 0 failures; preview 0 problems.
 

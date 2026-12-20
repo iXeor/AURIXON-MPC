@@ -1,7 +1,7 @@
 {
   "name": "AURIXON",
   "manufacturer": "AURIXON",
-  "version": "1.4.10",
+  "version": "1.4.11",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",

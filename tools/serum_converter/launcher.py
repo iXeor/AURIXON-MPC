@@ -27,12 +27,41 @@ def _attach_windows_console():
         pass
 
 
+def _ensure_cli_stdio():
+    """Windowed builds (.app / --windowed) can have stdout/stderr = None.
+
+    argparse --help and CLI output then fail silently with exit code 1.  Reopen
+    a console/tty when possible and fall back to os.devnull so CLI mode always
+    exits cleanly on every platform (including CI smoke tests).
+    """
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    stream = None
+    if sys.platform.startswith("win"):
+        _attach_windows_console()
+    try:
+        if not sys.platform.startswith("win"):
+            stream = open("/dev/tty", "w", encoding="utf-8", errors="replace", buffering=1)
+    except Exception:
+        stream = None
+    if stream is None:
+        import os
+        try:
+            stream = open(os.devnull, "w", encoding="utf-8")
+        except Exception:
+            return
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+
+
 def main():
     args = sys.argv[1:]
     if args and args[0] == "--gui":
         args = args[1:]
     if args:
-        _attach_windows_console()
+        _ensure_cli_stdio()
         import converter
         return converter.main(args)
     import gui

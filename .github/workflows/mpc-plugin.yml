@@ -146,17 +146,22 @@ jobs:
           if [ "${{ matrix.platform }}" = "windows" ]; then SEP=";"; fi
           ICON_ARGS=()
           if [ "${{ matrix.platform }}" = "windows" ]; then ICON_ARGS=(--icon assets/aurixon-icon.ico); fi
+          # Linux has no console-window concept: build a normal console binary so
+          # CLI --help / stdout work.  Windows uses --windowed (no console flash),
+          # macOS uses --windowed (.app bundle; launcher reopens CLI stdio).
+          WINDOW_ARG=--windowed
+          if [ "${{ matrix.platform }}" = "linux" ]; then WINDOW_ARG=--console; fi
           COMMON=(--noconfirm --clean --onefile --paths . --paths vendor --collect-all serum2vital
                   --add-data "vendor/plugin_meta.json${SEP}vendor"
                   --add-data "assets${SEP}assets"
                   --hidden-import converter --hidden-import gui)
           # One windowed binary: double-click opens the GUI with NO console window;
           # command-line arguments run the CLI (attaches to the parent console on Windows).
-          "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" --windowed \
+          "$PYTHON_BIN" -m PyInstaller "${COMMON[@]}" "$WINDOW_ARG" \
             --name "AURIXON-Preset-Converter" \
             --distpath ../../build/pyinstaller/gui \
             --workpath ../../build/pyinstaller/work-gui --specpath . \
-            "${ICON_ARGS[@]}" launcher.py
+            ${ICON_ARGS[@]+"${ICON_ARGS[@]}"} launcher.py
 
       - name: Package converter binary for ${{ matrix.platform }}
         id: package
@@ -203,14 +208,14 @@ jobs:
           EOF
           if [ "$PLATFORM" = "windows" ]; then
             ARCHIVE="dist/${NAME}.zip"
-            (cd dist && python -m zipfile -c "${NAME}.zip" "${NAME}")
+            (cd dist && "$PYTHON_BIN" -m zipfile -c "${NAME}.zip" "${NAME}")
           else
             ARCHIVE="dist/${NAME}.tar.gz"
             tar -czf "$ARCHIVE" -C dist "$NAME"
           fi
           # Smoke-test CLI mode of the single binary.
           "$BIN" --help > /dev/null
-          python - "$ARCHIVE" <<'PY'
+          "$PYTHON_BIN" - "$ARCHIVE" <<'PY'
           import hashlib, pathlib, sys
           p = pathlib.Path(sys.argv[1])
           h = hashlib.sha256(p.read_bytes()).hexdigest()
