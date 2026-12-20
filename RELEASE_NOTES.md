@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.4.5  
+**Version:** 1.4.6  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.4.5-mpc.zip` · 112135575 bytes (≈ 107 MiB)  
-**SHA-256:** `47B1A6837FBCD1D306ACED395DFF8E9B82F5F0419419735650B424C27AB80345`
+**Package:** `aurixon-1.4.6-mpc.zip` · 112090243 bytes (≈ 107 MiB)  
+**SHA-256:** `2273398168511DC3A0D4D5EC8FDFDB7EF781680038F4183AE4E6C0AF9C7A3021`
+
+> **v1.4.6 (2026-12-20):** Header MASTER is now a real rotary KNOB (48 px filmstrip, drag/tap like the panel knobs) bound to `volume`, with MASTER label and live value to its right. Replaces the temporary slider. Preview 0 problems.
 
 > **v1.4.5 (2026-12-20):** The header **MASTER** label is back with a real interactive horizontal slider bound to the synth `volume` parameter + live numeric readout (not a static display). Q-LINK MAP remains removed (no backing control). Preview 0 problems.
 

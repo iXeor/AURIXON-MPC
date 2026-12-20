@@ -187,26 +187,13 @@ def header_svg(parts, page):
         parts.append(txt(cx, 35, name, 15.5, colour, 700, "middle", 1.2))
         if i == fn:
             parts.append(rect(cx - 29, 46, 58, 3, ACCENT))
-    parts.append(rect(1024, 10, 1, 36, EDGE))
-    parts.append(txt(1034, 17, "MASTER", 9.5, MUTED, 600, spacing=1.1))
+    parts.append(rect(1002, 10, 1, 36, EDGE))
 
 
 def header_controls(gate=None):
-    # Real interactive synth volume control in the header (not a readout):
-    # a compact horizontal slider bound to the engine's `volume` parameter,
-    # plus a live numeric value.  Q-LINK MAP was removed (no backing control).
-    return [
-        se("master-display", "Label", {"version": 1, "textStyle": ts(12.0, "ffeef6f8"), "type": "Value",
-                                       "handleName": ph("volume")}, (1092, 7, 44, 22), gate=gate),
-        se("master-header-slider", "Slider", {"version": 2, "sliderType": "ColourBar",
-                                              "direction": "Horizontal",
-                                              "backgroundColour": "ff0c141a",
-                                              "outlineColour": "ff273b45",
-                                              "valueColour": "ff63e6df",
-                                              "isBipolar": False,
-                                              "handleName": ph("volume")},
-           (1034, 25, 84, 28), focus="Yes", invalid="Show", gate=gate),
-    ]
+    # Real interactive synth volume KNOB in the header (d_hdr family: 48 px
+    # filmstrip + MASTER name + live value to its right), bound to `volume`.
+    return [G["slot_entry"]("volume", "MASTER", 1010, 4, 200, 50, family="d_hdr", gate=gate)]
 
 
 # ---------------------------------------------------------------------------
@@ -317,6 +304,19 @@ def make_switch_family(width=70, height=28):
     ])
 
 
+def make_header_knob():
+    """Compact header knob: 48 px filmstrip on the left, MASTER + value on the right."""
+    children = [
+        G["focus_entry"](200, 50),
+        se("knob", "Knob", G["knob_data"]("aurixon-knob-48.png"), (0, 1, 48, 48)),
+        se("name", "Label", led("Label", "Name", 9.5, "ff9bb0ba", "left verticallyCentred", style="SemiBold"),
+           (98, 8, 92, 18)),
+        se("value", "Label", led("Data", "Value", 12.0, "ffeef6f8", "left verticallyCentred"),
+           (98, 25, 92, 22)),
+    ]
+    return comp(G["overlay_actions"]("knob_overlay"), children)
+
+
 def slot_definitions():
     defs = G["_base_slots_for_bare"]()
     defs.extend([
@@ -329,6 +329,7 @@ def slot_definitions():
         ("d_fx", make_knob_family(72, 94, 48, "aurixon-knob-48.png", (0, 0, 72, 22), (0, 72, 72, 22), 22.0, 22.0)),
         ("d_fx_menu", make_knob_family(72, 94, 48, "aurixon-knob-48.png", (0, 0, 72, 22), (0, 72, 72, 22), 22.0, 22.0, True)),
         ("d_adv", make_knob_family(100, 94, 48, "aurixon-knob-48.png", (0, 0, 100, 22), (0, 72, 100, 22), 22.0, 22.0)),
+        ("d_hdr", make_header_knob()),
         ("d_adv_menu", make_knob_family(100, 94, 48, "aurixon-knob-48.png", (0, 0, 100, 22), (0, 72, 100, 22), 22.0, 22.0, True)),
         ("d_pg", make_knob_family(130, 94, 48, "aurixon-knob-48.png", (0, 0, 130, 22), (0, 72, 130, 22), 22.0, 22.0)),
         ("d_pg_menu", make_knob_family(130, 94, 48, "aurixon-knob-48.png", (0, 0, 130, 22), (0, 72, 130, 22), 22.0, 22.0, True)),
@@ -341,6 +342,7 @@ def slot_definitions():
     existing = dict(defs)
     for alias, src in (("d_osc_knob", "d_osc"), ("d_env_knob", "d_env"), ("d_ctl_knob", "d_ctl"),
                        ("d_fx_knob", "d_fx"), ("d_adv_knob", "d_adv"), ("d_pg_knob", "d_pg"),
+                       ("d_hdr_knob", "d_hdr"),
                        ("d_ctl_menu_menu", "d_ctl_menu")):
         if src in existing:
             defs.append((alias, existing[src]))
