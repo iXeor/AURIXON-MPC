@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.5  
+**Version:** 1.6.6  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.5-mpc.zip` · 112,017,633 bytes (≈ 107 MiB)  
-**SHA-256:** `04302BF715F1FDCD9FA2137A5221794ADF2468F2055C9171D7D9F7F3F7DF738E`
+**Package:** `aurixon-1.6.6-mpc.zip` · 112,020,653 bytes (≈ 107 MiB)  
+**SHA-256:** `DAA45F167AFD438A6C5094FB5E39FA0A0148B120EB9DB1CE4FB9C6FA57B672D9`
+
+> **v1.6.6:** License corrected to match the original AURIXON repository: **GPL-3.0-or-later** (GNU General Public License, version 3 or later) instead of GPL-3.0-only. The ABOUT page now shows `GPL-3.0-or-later`, "GNU General Public License, version 3 or later" and the standard "either version 3 of the License, or (at your option) any later version" notice. `plugin.json`'s license field and the project README license section were updated to "version 3 or later". Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.5:** ABOUT page now shows the **AURIXON wordmark logo** (`aurixon-wordmark.png`) instead of the plain `AURIXON` title text; layout below it is unchanged (version 1.6.5, author HIGH28, MPC port 39milli, GPL-3.0-only license). The SOURCE CODE block now points to the original AURIXON repository **github.com/high28hutaba/AURIXON**; the MPC port repository github.com/iXeor/AURIXON-MPC is listed in the credits column. Only the ABOUT page background `bg-5-0.svg/.png` was regenerated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
 

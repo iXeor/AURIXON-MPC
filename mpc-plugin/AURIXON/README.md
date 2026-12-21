@@ -24,7 +24,7 @@ edge `#273b45`, accent `#63e6df`, secondary `#b9a7ff`, text `#eef6f8`, muted
 | MATRIX | routing table (lanes 01-08: source, polarity, amount, destination, bypass), LFO/RAND source monitors and ROUTING SUMMARY; MOD REMAP and the lane-bank pager expose every lane's parameters | 01-16 |
 | ADVANCE | Filter 1 / Filter 2 response, Voice Level, Pitch & Glide, Voice Allocation | 01-13 |
 | AFTERTOUCH | channel pressure + poly aftertouch switch and 3 destination / amount routes | 01-07 |
-| ABOUT | version, open-source license (GPL-3.0-only) and credits: author HIGH28, MPC port 39milli | 01-00 |
+| ABOUT | version, open-source license (GPL-3.0-or-later) and credits: author HIGH28, MPC port 39milli | 01-00 |
 
 `Q-Links.json` has exactly 10 / 12 / 16 / 13 / 7 / 0 useful Q-Link assignments
 for VOICE / EFFECTS / MATRIX / ADVANCE / AFTERTOUCH / ABOUT; the header string is

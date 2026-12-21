@@ -1,7 +1,7 @@
 {
   "name": "AURIXON",
   "manufacturer": "AURIXON",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -15,5 +15,5 @@
   "description": "AURIXON open-source wavetable synthesizer by Futaba and HIGH28, Ported by 39milli",
   "author": "high28hutaba & 39milli",
   "url": "https://github.com/iXeor/AURIXON-MPC",
-  "license": "GPL-3.0-only"
+  "license": "GPL-3.0-or-later"
 }

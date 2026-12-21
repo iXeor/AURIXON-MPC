@@ -38,7 +38,7 @@ Middle-click a preset in the browser to audition one second of C4 without loadin
 
 ## License and attribution
 
-AURIXON is a modified distribution of the [upstream synthesizer](https://github.com/mtytel/vital), originally developed by Matt Tytel and contributors. The original copyright and licensing notices are retained. This project is licensed under the [GNU General Public License, version 3](LICENSE). The applicable notices for bundled dependencies remain with their sources.
+AURIXON is a modified distribution of the [upstream synthesizer](https://github.com/mtytel/vital), originally developed by Matt Tytel and contributors. The original copyright and licensing notices are retained. This project is licensed under the [GNU General Public License, version 3 or later](LICENSE). The applicable notices for bundled dependencies remain with their sources.
 
 ## Star history
 
