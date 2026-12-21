@@ -21,13 +21,13 @@ edge `#273b45`, accent `#63e6df`, secondary `#b9a7ff`, text `#eef6f8`, muted
 | --- | --- | --- |
 | VOICE | OSCILLATOR 834 px + ENVELOPE / LFO 398 px columns: OSC 1-4 plus `+` (a compact 5-tab strip only when all five oscillators exist), live wavetable, Frame slider and 8 knobs; ENV 1-3 ADSR plot and 6 knobs; LFO 1-4 / RAND 1-2 plot and 4 knobs | 01-10 |
 | EFFECTS | 8-slot effect chain plus Compressor / Reverb / EQ / Delay / Distortion / Chorus cards | 01-12 |
-| MATRIX | routing table (lanes 01-08: source, polarity, amount, destination, bypass) and LFO/RAND + Macro monitors; MOD REMAP and the lane-bank pager expose every lane's parameters | 01-16 |
+| MATRIX | routing table (lanes 01-08: source, polarity, amount, destination, bypass), LFO/RAND source monitors and ROUTING SUMMARY; MOD REMAP and the lane-bank pager expose every lane's parameters | 01-16 |
 | ADVANCE | Filter 1 / Filter 2 response, Voice Level, Pitch & Glide, Voice Allocation | 01-13 |
-| LEGACY | the 15 real factory preset cards in a 5 x 3 grid with category tabs; FILE ACTIONS keeps the file browser | 01 |
-| MPE | MPE Zone, Pressure & Slide, Note Expression timeline, Expression Mapping | 01-08 |
+| AFTERTOUCH | channel pressure + poly aftertouch switch and 3 destination / amount routes | 01-07 |
+| ABOUT | version, open-source license (GPL-3.0-only) and credits: author HIGH28, MPC port 39milli | 01-00 |
 
-`Q-Links.json` has exactly 10 / 12 / 16 / 13 / 1 / 8 useful Q-Link assignments
-for VOICE / EFFECTS / MATRIX / ADVANCE / LEGACY / MPE; the header string is
+`Q-Links.json` has exactly 10 / 12 / 16 / 13 / 7 / 0 useful Q-Link assignments
+for VOICE / EFFECTS / MATRIX / ADVANCE / AFTERTOUCH / ABOUT; the header string is
 generated from the same table, so the two cannot drift.
 
 Every control on a design page binds an existing parameter id or a real local

@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.3  
+**Version:** 1.6.4  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.3-mpc.zip` · 111,938,900 bytes (≈ 107 MiB)  
-**SHA-256:** `C0588A6E06A447ADC22D440CBAF07553816CD4E0482F1226A1BCED5FE2E6893C`
+**Package:** `aurixon-1.6.4-mpc.zip` · 112,007,426 bytes (≈ 107 MiB)  
+**SHA-256:** `15E3AE77308D173EF6B8BAD75C938D03BD18E11C089AB667F00A3801E7D94681`
+
+> **v1.6.4:** New English **ABOUT** page as the sixth main tab (after AFTERTOUCH). It shows the plugin version read from `plugin.json` (1.6.4), the open-source license (`GPL-3.0-only`, GNU General Public License version 3 notice and warranty disclaimer), author **HIGH28** and MPC port **39milli**, the project URL and the Vital/GPL credit. Implemented with `about_bg()` / `about_controls()` in `design_ui.py` and an `about` tab kind in `generate_skin.py` (new `bg-5-0.svg/.png`, six header nav labels, Q-Links map for 6 tabs). README tab table updated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.3:** MATRIX page layout fix. The right column overlapped: the obsolete `MACRO SOURCES` panel was still drawn from the v2 background routine and was painted over the `ROUTING SUMMARY` panel. Removed the macro-source monitor (the eight macros are not modulation sources on this revision) and gave `ROUTING SUMMARY` its own panel below the LFO / RAND source list. Regenerated the nine matrix page backgrounds (`skins/bg-2-0*.svg` / `.png`) from `design_ui.py`; TUI.json / Q-Links.json unchanged (minified form kept). validate 0 errors / 0 warnings; preview 0 problems; parameters unchanged (1945); converter meta refreshed for 1.6.3.
 

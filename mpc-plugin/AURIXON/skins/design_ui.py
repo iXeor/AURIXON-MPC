@@ -12,7 +12,9 @@ the functions here then override the old generators by name.
 """
 
 import html
+import json
 import math
+import os
 
 G = None
 
@@ -38,7 +40,7 @@ WARM = "#ff9a8f"
 FONT = "Roboto, Arial, sans-serif"
 MONO = "Consolas, 'Courier New', monospace"
 
-FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "AFTERTOUCH"]
+FUNCTION_KEYS = ["VOICE", "EFFECTS", "MATRIX", "ADVANCE", "AFTERTOUCH", "ABOUT"]
 HEADER_RANGE = {0: "01-10", 1: "01-12", 2: "01-16", 3: "01-13", 4: "01", 5: "01-08"}
 FACTORY_PRESETS = [
     "Init", "Faded Chord", "Faded Lead", "Soul Lead Pluck", "Soul Lead",
@@ -2552,4 +2554,74 @@ def aftertouch_controls(gate=None):
         controls.append(G["slot_entry"]("ui_at_%d_dest" % (i + 1), "Destination", 48, y + 6, 200, 94, family="d_ctl_menu"))
         controls.append(slider_h("at-amt-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (560, y + 36, 300, 48), bipolar=True))
         controls.append(val_label("at-amt-val-%d" % (i + 1), "ui_at_%d_amount" % (i + 1), (880, y + 44, 110, 32), 17.0, "ffeef6f8", "left verticallyCentred"))
+    return controls
+
+
+# ---------------------------------------------------------------------------
+# ABOUT (version, license and credits; English only)
+# ---------------------------------------------------------------------------
+def _plugin_manifest():
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "plugin.json")
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        return {}
+
+
+def about_bg():
+    manifest = _plugin_manifest()
+    version = str(manifest.get("version", "") or "")
+    license_id = str(manifest.get("license", "") or "GPL-3.0-only")
+    parts = start_svg()
+    header_svg(parts, {"fn": 5, "panel_index": 0})
+    parts.append(rect(0, 56, 1280, 52, "#0a1319d9"))
+    parts.append(rect(0, 107, 1280, 1, EDGE))
+    parts.append(txt(32, 88, "ABOUT", 17, TEXT, 700, spacing=1.4))
+    parts.append(txt(1246, 86, "VERSION \u00b7 LICENSE \u00b7 CREDITS", 8.5, MUTED, 600, "end", 1.0))
+
+    # Identity, version and credits.
+    parts.append(rect(16, 120, 606, 492, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(48, 180, "AURIXON", 36, TEXT, 700, spacing=2.4))
+    parts.append(rect(48, 198, 56, 3, ACCENT))
+    parts.append(txt(48, 224, "OPEN-SOURCE WAVETABLE SYNTHESIZER FOR MPC", 10.5, MUTED, 600, spacing=1.0))
+    parts.append(rect(48, 242, 542, 1, EDGE_SOFT))
+    parts.append(txt(48, 270, "VERSION", 9, MUTED, 600, spacing=1.2))
+    parts.append(txt(48, 312, version, 34, ACCENT, 700, spacing=1.6))
+    parts.append(rect(48, 340, 542, 1, EDGE_SOFT))
+    parts.append(txt(48, 366, "AUTHOR", 9, MUTED, 600, spacing=1.2))
+    parts.append(txt(48, 402, "HIGH28", 24, TEXT, 700, spacing=1.2))
+    parts.append(txt(48, 446, "MPC PORT", 9, MUTED, 600, spacing=1.2))
+    parts.append(txt(48, 482, "39milli", 24, TEXT, 700, spacing=1.2))
+    parts.append(rect(48, 508, 542, 1, EDGE_SOFT))
+    parts.append(txt(48, 538, "AURIXON is an open-source wavetable synthesizer.", 8.8, MUTED, 500))
+    parts.append(txt(48, 558, "Project: github.com/iXeor/AURIXON-MPC", 8.8, DIM, 500))
+    parts.append(txt(48, 586, "Built for Akai MPC  \u00b7  VST2 instrument", 8.0, DIM, 500, spacing=0.6))
+
+    # License information.
+    parts.append(rect(636, 120, 628, 492, PANEL_DARK, EDGE, 1, 0))
+    parts.append(txt(668, 158, "OPEN-SOURCE LICENSE", 9.5, MUTED, 700, spacing=1.2))
+    parts.append(txt(668, 202, license_id, 28, ACCENT, 700, spacing=1.4))
+    parts.append(txt(668, 234, "GNU General Public License, version 3", 12, TEXT, 700, spacing=0.6))
+    parts.append(rect(668, 252, 564, 1, EDGE_SOFT))
+    parts.append(txt(668, 282, "This program is free software: you can redistribute it and/or modify it", 8.8, MUTED, 500))
+    parts.append(txt(668, 302, "under the terms of the GNU General Public License as published by the", 8.8, MUTED, 500))
+    parts.append(txt(668, 322, "Free Software Foundation, version 3.", 8.8, MUTED, 500))
+    parts.append(txt(668, 348, "This program is distributed in the hope that it will be useful, but", 8.8, MUTED, 500))
+    parts.append(txt(668, 368, "WITHOUT ANY WARRANTY; without even the implied warranty of", 8.8, MUTED, 500))
+    parts.append(txt(668, 388, "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the", 8.8, MUTED, 500))
+    parts.append(txt(668, 408, "GNU General Public License for more details.", 8.8, MUTED, 500))
+    parts.append(rect(668, 432, 564, 1, EDGE_SOFT))
+    parts.append(txt(668, 460, "The AURIXON engine is derived from the open-source Vital synthesizer", 8.8, MUTED, 500))
+    parts.append(txt(668, 480, "by Matt Tytel, licensed under the GNU General Public License v3.0.", 8.8, MUTED, 500))
+    parts.append(txt(668, 512, "SOURCE CODE", 9, MUTED, 600, spacing=1.2))
+    parts.append(txt(668, 538, "github.com/iXeor/AURIXON-MPC", 11.0, TEXT, 700, spacing=0.8))
+    parts.append(txt(668, 566, "Full license text: the LICENSE file in the source repository.", 8.0, DIM, 500))
+    parts.append(txt(668, 586, "The software is provided without warranty; see the license for details.", 8.0, DIM, 500))
+    return end_svg(parts)
+
+
+def about_controls(gate=None):
+    controls = [ie("skin-background", "bg-5-0.png", (0, 0, 1280, 628))]
+    controls.extend(header_controls(None))
     return controls
