@@ -1,17 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.7  
+**Version:** 1.6.4  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.7-mpc.zip` · 112,020,677 bytes (≈ 107 MiB)  
-**SHA-256:** `07B0796A658149FE0091AA87A99B14B0EEFE2F41EA66D1ADEBB3F84E6076400F`
+**Package:** `aurixon-1.6.4-mpc.zip` · 112,020,698 bytes (≈ 107 MiB)  
+**SHA-256:** `586839432A0E3A015A8BB1F9C35F0569B39226095EA81DD03D0D9E6EC5088419`
 
-> **v1.6.7:** ABOUT page now also shows the upstream **Vital** repository link `github.com/mtytel/vital` in the attribution column (Vital by Matt Tytel, GNU General Public License). The SOURCE CODE block continues to point at the original AURIXON repository `github.com/high28hutaba/AURIXON`, and the credits column lists the MPC port repository. Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
-
-> **v1.6.6:** License corrected to match the original AURIXON repository: **GPL-3.0-or-later** (GNU General Public License, version 3 or later) instead of GPL-3.0-only. The ABOUT page now shows `GPL-3.0-or-later`, "GNU General Public License, version 3 or later" and the standard "either version 3 of the License, or (at your option) any later version" notice. `plugin.json`'s license field and the project README license section were updated to "version 3 or later". Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
-
-> **v1.6.5:** ABOUT page now shows the **AURIXON wordmark logo** (`aurixon-wordmark.png`) instead of the plain `AURIXON` title text; layout below it is unchanged (version 1.6.5, author HIGH28, MPC port 39milli, GPL-3.0-only license). The SOURCE CODE block now points to the original AURIXON repository **github.com/high28hutaba/AURIXON**; the MPC port repository github.com/iXeor/AURIXON-MPC is listed in the credits column. Only the ABOUT page background `bg-5-0.svg/.png` was regenerated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
-
-> **v1.6.4:** New English **ABOUT** page as the sixth main tab (after AFTERTOUCH). It shows the plugin version read from `plugin.json` (1.6.4), the open-source license (`GPL-3.0-only`, GNU General Public License version 3 notice and warranty disclaimer), author **HIGH28** and MPC port **39milli**, the project URL and the Vital/GPL credit. Implemented with `about_bg()` / `about_controls()` in `design_ui.py` and an `about` tab kind in `generate_skin.py` (new `bg-5-0.svg/.png`, six header nav labels, Q-Links map for 6 tabs). README tab table updated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
+> **v1.6.4:** English **ABOUT** page (sixth main tab, after AFTERTOUCH) with the AURIXON wordmark logo, plugin version read from `plugin.json` (1.6.4), author **HIGH28**, MPC port **39milli**, and the open-source license corrected to **GPL-3.0-or-later** (GNU General Public License, version 3 or later; standard "either version 3 … or any later version" notice and warranty disclaimer). Links: SOURCE CODE → original AURIXON repository `github.com/high28hutaba/AURIXON`; credits column lists `Original project` (high28hutaba/AURIXON) and `MPC port` (iXeor/AURIXON-MPC); attribution column lists upstream Vital `github.com/mtytel/vital`. `plugin.json` license and README license section updated to GPL-3.0-or-later / "version 3 or later"; Q-Links map extended for 6 tabs, header nav labels and all page backgrounds regenerated with the new tab. Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.3:** MATRIX page layout fix. The right column overlapped: the obsolete `MACRO SOURCES` panel was still drawn from the v2 background routine and was painted over the `ROUTING SUMMARY` panel. Removed the macro-source monitor (the eight macros are not modulation sources on this revision) and gave `ROUTING SUMMARY` its own panel below the LFO / RAND source list. Regenerated the nine matrix page backgrounds (`skins/bg-2-0*.svg` / `.png`) from `design_ui.py`; TUI.json / Q-Links.json unchanged (minified form kept). validate 0 errors / 0 warnings; preview 0 problems; parameters unchanged (1945); converter meta refreshed for 1.6.3.
 
