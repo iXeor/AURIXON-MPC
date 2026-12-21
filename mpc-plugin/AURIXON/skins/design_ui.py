@@ -2615,10 +2615,10 @@ def about_bg():
     parts.append(rect(668, 442, 564, 1, EDGE_SOFT))
     parts.append(txt(668, 470, "The AURIXON engine is derived from the open-source Vital synthesizer", 8.8, MUTED, 500))
     parts.append(txt(668, 490, "by Matt Tytel, licensed under the GNU General Public License.", 8.8, MUTED, 500))
-    parts.append(txt(668, 518, "SOURCE CODE", 9, MUTED, 600, spacing=1.2))
-    parts.append(txt(668, 542, "github.com/high28hutaba/AURIXON", 11.0, TEXT, 700, spacing=0.8))
-    parts.append(txt(668, 568, "Full license text: the LICENSE file in the source repository.", 8.0, DIM, 500))
-    parts.append(txt(668, 588, "The software is provided without warranty; see the license for details.", 8.0, DIM, 500))
+    parts.append(txt(668, 510, "Vital: github.com/mtytel/vital", 8.8, ACCENT, 600, spacing=0.4))
+    parts.append(txt(668, 538, "SOURCE CODE", 9, MUTED, 600, spacing=1.2))
+    parts.append(txt(668, 562, "github.com/high28hutaba/AURIXON", 11.0, TEXT, 700, spacing=0.8))
+    parts.append(txt(668, 588, "Full license text: the LICENSE file in the source repository.", 8.0, DIM, 500))
     return end_svg(parts)
 
 

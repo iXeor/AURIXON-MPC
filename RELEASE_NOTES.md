@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.6  
+**Version:** 1.6.7  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.6-mpc.zip` · 112,020,653 bytes (≈ 107 MiB)  
-**SHA-256:** `DAA45F167AFD438A6C5094FB5E39FA0A0148B120EB9DB1CE4FB9C6FA57B672D9`
+**Package:** `aurixon-1.6.7-mpc.zip` · 112,020,677 bytes (≈ 107 MiB)  
+**SHA-256:** `07B0796A658149FE0091AA87A99B14B0EEFE2F41EA66D1ADEBB3F84E6076400F`
+
+> **v1.6.7:** ABOUT page now also shows the upstream **Vital** repository link `github.com/mtytel/vital` in the attribution column (Vital by Matt Tytel, GNU General Public License). The SOURCE CODE block continues to point at the original AURIXON repository `github.com/high28hutaba/AURIXON`, and the credits column lists the MPC port repository. Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.6:** License corrected to match the original AURIXON repository: **GPL-3.0-or-later** (GNU General Public License, version 3 or later) instead of GPL-3.0-only. The ABOUT page now shows `GPL-3.0-or-later`, "GNU General Public License, version 3 or later" and the standard "either version 3 of the License, or (at your option) any later version" notice. `plugin.json`'s license field and the project README license section were updated to "version 3 or later". Parameters unchanged (1945); validate 0 errors / 0 warnings; preview 0 problems.
 
