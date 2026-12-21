@@ -2582,8 +2582,7 @@ def about_bg():
 
     # Identity, version and credits.
     parts.append(rect(16, 120, 606, 492, PANEL_DARK, EDGE, 1, 0))
-    parts.append(txt(48, 180, "AURIXON", 36, TEXT, 700, spacing=2.4))
-    parts.append(rect(48, 198, 56, 3, ACCENT))
+    parts.append('<image href="aurixon-wordmark.png" x="48" y="138" width="250" height="72" preserveAspectRatio="xMidYMid meet"/>')
     parts.append(txt(48, 224, "OPEN-SOURCE WAVETABLE SYNTHESIZER FOR MPC", 10.5, MUTED, 600, spacing=1.0))
     parts.append(rect(48, 242, 542, 1, EDGE_SOFT))
     parts.append(txt(48, 270, "VERSION", 9, MUTED, 600, spacing=1.2))
@@ -2594,9 +2593,10 @@ def about_bg():
     parts.append(txt(48, 446, "MPC PORT", 9, MUTED, 600, spacing=1.2))
     parts.append(txt(48, 482, "39milli", 24, TEXT, 700, spacing=1.2))
     parts.append(rect(48, 508, 542, 1, EDGE_SOFT))
-    parts.append(txt(48, 538, "AURIXON is an open-source wavetable synthesizer.", 8.8, MUTED, 500))
-    parts.append(txt(48, 558, "Project: github.com/iXeor/AURIXON-MPC", 8.8, DIM, 500))
-    parts.append(txt(48, 586, "Built for Akai MPC  \u00b7  VST2 instrument", 8.0, DIM, 500, spacing=0.6))
+    parts.append(txt(48, 536, "AURIXON is an open-source wavetable synthesizer.", 8.8, MUTED, 500))
+    parts.append(txt(48, 556, "Original project: github.com/high28hutaba/AURIXON", 8.8, DIM, 500))
+    parts.append(txt(48, 576, "MPC port: github.com/iXeor/AURIXON-MPC", 8.8, DIM, 500))
+    parts.append(txt(48, 598, "Built for Akai MPC  \u00b7  VST2 instrument", 8.0, DIM, 500, spacing=0.6))
 
     # License information.
     parts.append(rect(636, 120, 628, 492, PANEL_DARK, EDGE, 1, 0))
@@ -2615,7 +2615,7 @@ def about_bg():
     parts.append(txt(668, 460, "The AURIXON engine is derived from the open-source Vital synthesizer", 8.8, MUTED, 500))
     parts.append(txt(668, 480, "by Matt Tytel, licensed under the GNU General Public License v3.0.", 8.8, MUTED, 500))
     parts.append(txt(668, 512, "SOURCE CODE", 9, MUTED, 600, spacing=1.2))
-    parts.append(txt(668, 538, "github.com/iXeor/AURIXON-MPC", 11.0, TEXT, 700, spacing=0.8))
+    parts.append(txt(668, 538, "github.com/high28hutaba/AURIXON", 11.0, TEXT, 700, spacing=0.8))
     parts.append(txt(668, 566, "Full license text: the LICENSE file in the source repository.", 8.0, DIM, 500))
     parts.append(txt(668, 586, "The software is provided without warranty; see the license for details.", 8.0, DIM, 500))
     return end_svg(parts)

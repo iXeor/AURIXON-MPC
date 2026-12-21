@@ -1,9 +1,11 @@
 # AURIXON for MPC — Release Notes / リリースノート / 发布说明
 
-**Version:** 1.6.4  
+**Version:** 1.6.5  
 **Date:** 2026-12-20  
-**Package:** `aurixon-1.6.4-mpc.zip` · 112,007,426 bytes (≈ 107 MiB)  
-**SHA-256:** `15E3AE77308D173EF6B8BAD75C938D03BD18E11C089AB667F00A3801E7D94681`
+**Package:** `aurixon-1.6.5-mpc.zip` · 112,017,633 bytes (≈ 107 MiB)  
+**SHA-256:** `04302BF715F1FDCD9FA2137A5221794ADF2468F2055C9171D7D9F7F3F7DF738E`
+
+> **v1.6.5:** ABOUT page now shows the **AURIXON wordmark logo** (`aurixon-wordmark.png`) instead of the plain `AURIXON` title text; layout below it is unchanged (version 1.6.5, author HIGH28, MPC port 39milli, GPL-3.0-only license). The SOURCE CODE block now points to the original AURIXON repository **github.com/high28hutaba/AURIXON**; the MPC port repository github.com/iXeor/AURIXON-MPC is listed in the credits column. Only the ABOUT page background `bg-5-0.svg/.png` was regenerated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
 
 > **v1.6.4:** New English **ABOUT** page as the sixth main tab (after AFTERTOUCH). It shows the plugin version read from `plugin.json` (1.6.4), the open-source license (`GPL-3.0-only`, GNU General Public License version 3 notice and warranty disclaimer), author **HIGH28** and MPC port **39milli**, the project URL and the Vital/GPL credit. Implemented with `about_bg()` / `about_controls()` in `design_ui.py` and an `about` tab kind in `generate_skin.py` (new `bg-5-0.svg/.png`, six header nav labels, Q-Links map for 6 tabs). README tab table updated; parameters unchanged (1945). validate 0 errors / 0 warnings; preview 0 problems.
 
